@@ -1,14 +1,14 @@
 ---
 name: discord
 description: >-
-  Discord の REST API を curl で叩いてサーバ (ギルド) を操作する手順。メッセージの送信・取得・検索、自分の投稿の編集・削除、メッセージのピン止め・解除、リアクション付与、スレッドの作成・名前変更、チャンネルやメンバーの一覧・検索が対象。「Discord にメッセージを送る」「チャンネルの発言を読む」「スレッドを立てる」「スレッド名を変える」「メンバーを検索する」「さっきの投稿を直して」「自分の投稿を消して」「この投稿をピン止めして」「ピンを外して」などで使う。
+  Discord の REST API を curl で叩いてサーバ (ギルド) を操作する手順。メッセージの送信 (添付ファイル付きを含む)・取得・検索、添付ファイルの読み取り、自分の投稿の編集・削除、メッセージのピン止め・解除、リアクション付与、スレッドの作成・名前変更、チャンネルやメンバーの一覧・検索が対象。「Discord にメッセージを送る」「チャンネルの発言を読む」「スレッドを立てる」「スレッド名を変える」「メンバーを検索する」「さっきの投稿を直して」「自分の投稿を消して」「この投稿をピン止めして」「ピンを外して」「画像を付けて送って」などで使う。
   bot トークンを Authorization の Bot ヘッダで渡し、 https://discord.com/api/v10 を叩く。トークンは環境変数 DISCORD_BOT_TOKEN から取る。メッセージ検索の API は bot に無いため、履歴を取得して jq でフィルタする。
-  対象は bot トークンで操作できる範囲のサーバ機能。レート制限 (429) は自前で body の retry_after (秒) を見て待つ。ユーザ DM や OAuth が要る操作、Gateway (リアルタイム受信) は扱わない。
+  対象は bot トークンで操作できる範囲のサーバ機能。レート制限 (429) は自前で body の retry_after (秒) を見て待つ。ユーザ DM や OAuth が要る操作と Gateway (リアルタイム受信) は扱わない。interaction の発行 (slash command の実行、ボタンや select の操作、modal の送信) もできない。
 ---
 
 # Discord REST API 操作
 
-Discord の REST API を curl で叩き、サーバ (ギルド) のチャンネル・メッセージ・スレッド・メンバーを操作する手順。実体は `https://discord.com/api/v10` で、bot トークンを使う。bot トークンで通常の Bot ができる範囲を対象とし、ユーザ DM・OAuth 専用エンドポイント・Gateway (WebSocket でのリアルタイムイベント受信) は扱わない。
+Discord の REST API を curl で叩き、サーバ (ギルド) のチャンネル・メッセージ・スレッド・メンバーを操作する手順。実体は `https://discord.com/api/v10` で、bot トークンを使う。bot トークンで通常の Bot ができる範囲を対象とし、ユーザ DM・OAuth 専用エンドポイント・Gateway (WebSocket でのリアルタイムイベント受信) は扱わない。interaction の発行 (slash command の実行、ボタンや select の操作、modal の送信) もできない (「注意」を参照)。
 
 ## 情報源
 
@@ -17,6 +17,7 @@ Discord の REST API を curl で叩き、サーバ (ギルド) のチャンネ�
 - メッセージ: <https://discord.com/developers/docs/resources/message>
 - ギルド (メンバー含む): <https://discord.com/developers/docs/resources/guild>
 - レート制限: <https://discord.com/developers/docs/topics/rate-limits>
+- interaction: <https://discord.com/developers/docs/interactions/receiving-and-responding>
 
 ## 前提条件
 
@@ -35,6 +36,11 @@ Discord の REST API を curl で叩き、サーバ (ギルド) のチャンネ�
 - 主手段の curl がトークン未設定等の前提条件で止まった場合も、同等機能の別ツール (MCP 等) へフォールバックしない。別 bot・別権限で動いている可能性があり、対象サーバの前提が崩れる。設定を依頼して待つ。
 - bot が対象サーバに参加していること。操作には対応する権限 (例: メッセージ送信に Send Messages、スレッド作成に Create Public Threads) が要る。権限不足は `403 Missing Permissions` で返る。
 - メンバー一覧 (`GET /guilds/{guild_id}/members`) には Privileged Gateway Intent の Server Members Intent を Developer Portal で有効化する必要がある。検索 (`/members/search`) はこの intent 無しでも通る。
+- Message Content Intent について、実機で次の挙動を観測した (2026-12-01)。公式ドキュメントの該当箇所は確認していない。
+  - この intent を有効にしていない bot のトークンで履歴を取得すると、その bot への mention を含まない他者の投稿は `content` が空文字で返った。
+  - その bot への mention を含む投稿と、bot 自身の投稿は本文が返った。
+  - intent を有効にしている別の bot のトークンでは、同じ投稿の本文が返った。
+  - 取得したメッセージの本文が空で返る場合は、Developer Portal の Bot のページで Message Content Intent が有効かを確かめる。
 - `guild_id`/`channel_id`/`message_id` は呼び出し側のコンテキスト (システムプロンプトのテンプレート変数、ユーザ提示の URL 等) から得る。
   - Discord の URL `https://discord.com/channels/{guild_id}/{channel_id}/{message_id}` の各セグメントがそれにあたる。
   - 判別できない場合はユーザに確認する。
@@ -55,7 +61,7 @@ curl -sS 'https://discord.com/api/v10/users/@me' \
 ```
 
 - ベース URL は `https://discord.com/api/v10`。バージョン `v10` を明示する。
-- 書き込み (POST/PUT/PATCH/DELETE) で body を送るときは `-H 'Content-Type: application/json'` と `--data` を付ける。
+- 書き込み (POST/PUT/PATCH/DELETE) で body を送るときは `-H 'Content-Type: application/json'` と `--data` を付ける。添付ファイル付きの送信は例外で、`multipart/form-data` を使う (「添付ファイル付きの送信」を参照)。
 - 応答は JSON。成功は `2xx`、失敗は `4xx`/`5xx` で `{"code": ..., "message": ...}` 形式のエラーを返す。
 - snowflake ID (チャンネル・メッセージ・ユーザ等の ID) は 64bit 整数だが、文字列として扱う。`-r` で文字列のまま扱う。理由: jq で数値化すると桁落ちする。
 
@@ -207,6 +213,82 @@ fi
   - これにより欠落なく順序を保つ。
   - 外側の `while read` ループも直列実行なので、前のチャンク (再試行を含む) が完了してから次を送る。
 
+### 添付ファイル付きの送信
+
+ファイルを添付して送るときは、JSON ではなく `multipart/form-data` で送る。本文は「メッセージ送信」と同じく本文ファイルから `jq -Rs` で JSON ファイルを作り、それを `payload_json` というフォーム項目の値として読み込ませる。ファイルは `files[0]`、`files[1]` … という名前のフォーム項目で送る。
+
+```bash
+# /tmp/discord-message.txt・/tmp/small.png・/tmp/doc.pdf は例。実際の絶対パスに置き換える (シェル変数にしない)
+jq -Rs '{content: .}' /tmp/discord-message.txt > /tmp/discord-body.json
+JQ_STATUS=$?
+if [ "$JQ_STATUS" -ne 0 ] || [ ! -s /tmp/discord-body.json ]; then
+  echo "本文の JSON 化に失敗した (jq exit=$JQ_STATUS)。本文ファイルの有無・パスを確認する。curl は実行しない。" >&2
+else
+  curl -sS -X POST "https://discord.com/api/v10/channels/${CHANNEL_ID}/messages" \
+    -H "Authorization: Bot ${DISCORD_BOT_TOKEN}" \
+    -F 'payload_json=</tmp/discord-body.json;type=application/json' \
+    -F 'files[0]=@/tmp/small.png' \
+    -F 'files[1]=@/tmp/doc.pdf' \
+  | jq '{id, channel_id, attachments: [.attachments[] | {filename, content_type, size}]}'
+fi
+```
+
+- このブロックも 1 回の実行単位として実行する。本文の JSON 化の失敗で空メッセージを送らないための確認 (`JQ_STATUS` と出力サイズ) は、添付付きでも「メッセージ送信」と同じく行う。
+- `-H 'Content-Type: application/json'` は付けない。理由: curl が `multipart/form-data` と boundary を付ける。
+- curl の `-F 'name=<file'` はファイルの中身を値にし、`-F 'name=@file'` はファイルをアップロードする。`payload_json` には `<`、添付するファイルには `@` を使う。
+
+#### 公式ドキュメントの仕様
+
+出典: <https://discord.com/developers/docs/reference> の「Uploading Files」と <https://discord.com/developers/docs/resources/message> の Create Message (公式リポジトリ discord/discord-api-docs の main の `developers/reference.mdx`・`developers/resources/message.mdx`、2026-11-30 時点で確認)。
+
+- ファイルを送るエンドポイントは `multipart/form-data` を使う。ファイル以外の引数は個別のフォーム項目で送るか、`payload_json` というフォーム項目に JSON でまとめて送る。
+- ファイルは `files[n]` (`files[0]`、`files[1]` …) という名前のパートで送る。各パートは `Content-Disposition` に `filename` と、重複しない `name` を持つ必要がある。
+- `payload_json` の `attachments` 配列は任意である。要素の `id` を `files[n]` の `n` に合わせると、`filename` や `description` (代替テキスト、最大 1024 文字) を指定できる。
+- ファイルサイズの上限は 1 ファイルごとに掛かり、既定は 20 MiB。サーバのブースト等で上がる。メッセージ送信のリクエスト全体の上限は 25 MiB。
+- 1 メッセージあたりの添付数の上限は、上記のページでは確認できなかった。
+- `content`・`embeds`・`files[n]` 等のうち少なくとも 1 つが要る。ファイルだけの投稿もできる。
+
+#### 実機での確認
+
+API v10・bot トークンで確認した (2026-12-01)。
+
+- 上のコマンドの形で送れた。`attachments` 配列を付けなくても、ファイルは添付として付いた。
+- 応答の `content_type` は、Discord がファイル名の拡張子から決めていた。`.txt` は `text/plain; charset=utf-8`、`.tiff` は `image/tiff` になった。中身がテキストの `fake.png` は `image/png` になった (中身は検査されない)。
+
+実レスポンス例 (取得日: 2026-12-01)。取得コマンド: `curl -sS -X POST "https://discord.com/api/v10/channels/${CHANNEL_ID}/messages" -H "Authorization: Bot ${DISCORD_BOT_TOKEN}" -F 'payload_json=</tmp/discord-body.json;type=application/json' -F 'files[0]=@/tmp/small.png' -F 'files[1]=@/tmp/doc.pdf'` の応答を、jq で `'{id, channel_id, content, attachments}'` 相当に絞ったもの。
+
+```json
+{
+  "id": "<MESSAGE_ID>",
+  "channel_id": "<CHANNEL_ID>",
+  "content": "skill sample 2026-12-01 attachment (will be deleted)",
+  "attachments": [
+    {
+      "id": "<ATTACHMENT_ID>",
+      "filename": "small.png",
+      "size": 5163,
+      "content_type": "image/png",
+      "url": "https://cdn.discordapp.com/attachments/<CHANNEL_ID>/<ATTACHMENT_ID>/small.png?<署名付きクエリ>",
+      "width": 400,
+      "height": 200,
+      "…": "…"
+    },
+    {
+      "id": "<ATTACHMENT_ID>",
+      "filename": "doc.pdf",
+      "size": 390,
+      "content_type": "application/pdf",
+      "url": "https://cdn.discordapp.com/attachments/<CHANNEL_ID>/<ATTACHMENT_ID>/doc.pdf?<署名付きクエリ>",
+      "width": null,
+      "height": null,
+      "…": "…"
+    }
+  ]
+}
+```
+
+各 ID と `url` の署名付きクエリはプレースホルダに置き換えた (値は伏せた)。`attachments` の各要素で省略した `…` の位置には、`proxy_url`・`placeholder`・`placeholder_version`・`content_scan_version` が入る。画像以外の添付 (`doc.pdf`) は `width`/`height` が `null` になる。
+
 ## メッセージ取得 (履歴)
 
 ```bash
@@ -281,6 +363,12 @@ curl -sS "https://discord.com/api/v10/channels/${CHANNEL_ID}/messages/${MESSAGE_
   -H "Authorization: Bot ${DISCORD_BOT_TOKEN}" \
 | jq '{id, author: .author, content, timestamp, edited_timestamp, attachments, reactions}'
 ```
+
+### 添付の読み方
+
+- `attachments` は配列で、要素は `filename`・`content_type`・`size`・`url`・`width`/`height` を持つ。`size` はバイト数で、`width`/`height` は画像以外では `null` になる。応答の形は「添付ファイル付きの送信」の実レスポンス例を参照。
+- 添付の一覧だけを見る jq の例: `.attachments[] | {filename, content_type, size, url}`。
+- `url` は署名付きのクエリを含む。2026-12-01 に実機で、取得直後の `url` を認証ヘッダなしの `curl -sS -o <保存先> "<url>"` でダウンロードできた。状態コードは `200` で、ダウンロードしたファイルのサイズは `size` と一致した。署名の有効期限の長さは確認していない。
 
 ## リアクション付与
 
@@ -379,6 +467,10 @@ fi
 - `content` は全体置換であり、既存の本文への追記・部分置換はできない。新しい本文は既存の内容を踏まえて全文を組み立てる。
 - 新しい本文が「2000 文字超の分割」で使っている 2000 文字の閾値を超える場合は編集しない。編集ではなく、その節の手順に従って新規メッセージとして分割送信する。理由: 編集時の `content` の上限は公式ドキュメントで確認できておらず、送信の閾値を上限として扱う。
 - 権限は元の投稿者本人であること (「自分の投稿かの判定」を参照)。他者の投稿は編集できない。
+- 添付を持つ投稿を編集した場合の挙動を実機で確認した (2026-12-01)。
+  - 上の手順どおり `{"content": "..."}` だけを `PATCH` すると、添付は 2 件とも残った。
+  - `{"attachments": [{"id": "<残す添付の ID>"}]}` を `PATCH` すると、列挙した添付だけが残り、ほかは外れた。
+- 公式ドキュメントによると、API v10 では `attachments` を渡す場合、編集後に残したい添付をすべて列挙する必要がある (残すものと新しく足すものの両方)。出典: <https://discord.com/developers/docs/reference> の「Editing Message Attachments」と <https://discord.com/developers/docs/resources/message> の Edit Message。
 
 実レスポンス例 (取得日: 2026-09-08)。取得コマンド: `jq -Rs '{content: .}' /tmp/discord-edit.txt > /tmp/discord-edit-body.json && curl -sS -X PATCH "https://discord.com/api/v10/channels/${CHANNEL_ID}/messages/${MESSAGE_ID}" -H "Authorization: Bot ${DISCORD_BOT_TOKEN}" -H 'Content-Type: application/json' --data @/tmp/discord-edit-body.json`
 
@@ -787,3 +879,7 @@ fi
 - 絵文字の URL エンコードは「リアクション付与」を参照。
 - スレッド作成の引数差は「スレッド作成 (チャンネル直下)」と「スレッド作成 (メッセージから派生)」を参照。スレッド名等の必須パラメータがユーザの依頼から決まらない場合は、どちらの作成手順でも推測で発明せずユーザに確認する。最終的な値だけが判明している場合 (例: 変更後の名前だけ指定された) は、その値で最初から作成して後続の変更を省く選択肢を併せて提示する。
 - 取得・操作した内容をユーザに示す際は対象のチャンネル・メッセージを明示する。値を捏造しない。
+- slash command の実行、ボタンや select の操作、modal の送信 (以下、interaction と呼ぶ) は、この skill では行えない。依頼された場合は、実施できない旨と次の理由を伝える。
+  - interaction は、利用者が Discord 上で操作したときに Discord がアプリへ送るものである。出典: <https://discord.com/developers/docs/interactions/receiving-and-responding> の「An Interaction is the message that your application receives when a user uses an application command or a message component.」。
+  - 同ページのエンドポイントは、受け取った interaction への応答・編集用だけで、interaction を作るものは無い (discord/discord-api-docs の main、2026-11-30 時点で、interactions と components の各ページを確認した範囲)。
+  - ボタン付きの投稿の `components` は REST API で読め、ラベルと `custom_id` を取り出せる (実機で確認、2026-12-01)。「単一メッセージ取得」の応答に jq で `.components[].components[] | {type, label, custom_id}` をかける。
