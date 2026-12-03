@@ -1,11 +1,37 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    directories:
-      - "/infra-architecture/scripts"
-      - "/mountain-weather/scripts"
-      - "/google-health/scripts"
-      - "/ja-tech-proofread/scripts"
+    directory: "/infra-architecture/scripts"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: "npm"
+    directory: "/mountain-weather/scripts"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: "npm"
+    directory: "/google-health/scripts"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: "npm"
+    directory: "/ja-tech-proofread/scripts"
     schedule:
       interval: "weekly"
     cooldown:
