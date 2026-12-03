@@ -21,7 +21,6 @@ jobs:
         # scripts/ に lint task を持つ skill を足したら、ここと
         # .github/dependabot.yml の npm の update ブロック (skill ごとに 1 つ) の両方に足す。
         dir:
-          - discord/scripts
           - google-health/scripts
           - infra-architecture/scripts
           - mountain-weather/scripts
