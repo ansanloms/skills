@@ -46,5 +46,6 @@ AGENT_SKILLS_SRC=result/share/agent-skills AGENT_SKILLS_DEST=data/workspace/.cla
 - 同期元が無いとき、または同期元の直下に skill (`*/SKILL.md`) が 1 つも無いときは、何も変えずに exit 1 で止まる。
 - 同期先に同名の symlink、または `.nix-managed` の無い既存のディレクトリやファイルがある skill は、警告を出して飛ばす。exit status は 0 のまま。
 - `.nix-managed` を持つディレクトリだけを掃除対象にする。同期元から消えた skill でも、印の無いディレクトリは消さない。
-- `.gitignore` に挙げたもの (実行時に作る `node_modules` やキャッシュ) は同期で送らず、同期先にあっても消さず上書きもしない。`!` による否定や force-add で再包含したファイルは届かない。`.gitignore` の各行は rsync の除外パターンとして読むので、gitignore と解釈が一致しない場合がある。
+- `.gitignore` に挙げたもの (実行時に作る `node_modules` やキャッシュ) は同期で送らない。`!` による否定や force-add で再包含したファイルは届かない。`.gitignore` の各行は rsync の除外パターンとして読むので、gitignore と解釈が一致しない場合がある。
+- 同期先で消すのは、以前の同期で届けた物 (`.nix-manifest` に記録) のうち同期元から無くなった物だけで、実行時に作った物は消さない。ただし、実行時に作った物と同じパスに同期元が配布物を置くと上書きし、配布物のディレクトリがファイルまたは symlink に変わると、そのディレクトリを中身ごと消す。`.nix-manifest` の無い同期先では、初回だけ同期先の `.gitignore` に挙げた物を残して同期元に無い物を消す。
 - 実行時の依存 (`scripts/node_modules`) は入れない。skill 側で用意する。
