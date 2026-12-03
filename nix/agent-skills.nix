@@ -28,13 +28,18 @@ let
       or (throw "agent-skills: ${input} が sources に無い (使えるもの: ${lib.concatStringsSep ", " (builtins.attrNames sources)})");
 
   # skill 1 件の derivation。取り出し元に SKILL.md が無ければ失敗する (上流の改名・削除を build gate で止める)。
-  # skill 名は path の basename。別 repo の同名 skill は buildEnv で衝突して失敗する。
+  # skill 名は path の basename。.nix-managed の中身は "<input>:<path>" で取得元ごとに異なるので、
+  # 別の取得元の同名 skill は、優先度を揃えた通常の buildEnv / nix profile では衝突して build が止まる。
+  # 優先度 (--priority) に差がある場合や ignoreCollisions = true の buildEnv では衝突せず、片方が黙って勝つ。
   agent-skill =
     input: path:
     let
       name = baseNameOf path;
       src = "${fetchSource input}/${path}";
     in
+    assert
+      (name != "" && name != "." && name != "..")
+      || throw "agent-skills: path から skill 名を決められない: ${input}: ${path}";
     runCommand "agent-skill-${name}" { } ''
       if [ ! -f ${src}/SKILL.md ]; then
         echo "SKILL.md が無い: ${name} (${input}: ${path})" >&2
@@ -43,7 +48,7 @@ let
       mkdir -p $out/share/agent-skills
       cp -a ${src} $out/share/agent-skills/${name}
       chmod -R u+w $out/share/agent-skills/${name}
-      : > $out/share/agent-skills/${name}/.nix-managed
+      echo ${lib.escapeShellArg "${input}:${path}"} > $out/share/agent-skills/${name}/.nix-managed
     '';
 
   # shebang と errexit nounset pipefail は writeShellApplication が付け、ビルド時に shellcheck を通す。

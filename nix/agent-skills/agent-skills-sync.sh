@@ -27,10 +27,19 @@ fi
 
 mkdir -p -- "$dest"
 
+# 同期元の dangling symlink のエントリは同期も掃除もされず古いまま残る。無言にしない。
+for e in "$src_root"/*; do
+  if [ -L "$e" ] && [ ! -e "$e" ]; then
+    echo "警告: 同期元のエントリが壊れた symlink のため同期も掃除もしない: $e" >&2
+  fi
+done
+
 # 同期元の各 skill は store への symlink になりうる。末尾 / を付けて中身を同期する。
 # --checksum: store のファイルは mtime が固定で、サイズと mtime の比較では同サイズの変更を取りこぼす。
 # --chmod=u+w: store の読み取り専用 mode を引き継ぐと、辞書キャッシュなどを書けない。
-# --filter=':- .gitignore': skill が .gitignore に挙げたもの (実行時に作る node_modules やキャッシュ) は、同期で消さず上書きもしない。
+# --filter=':- .gitignore': .gitignore に挙げたもの (実行時に作る node_modules やキャッシュ) は送らず、同期先にあっても消さず上書きもしない。
+#   `:-` は全行を除外として読むので、! による否定や force-add で再包含したファイルは届かない。
+#   .gitignore の各行は rsync の除外パターンとして読むので、gitignore と解釈が一致しない場合がある (エスケープ、末尾の空白など)。
 # --delete-after (--delete を含意): 削除の判定は配置先の .gitignore を読む。転送を終えて新しい .gitignore を置いてから削除し、配置先に無い・古い場合でも同期元の .gitignore で判定させる。
 for src in "$src_root"/*/; do
   [ -d "$src" ] || continue
@@ -55,9 +64,10 @@ done
 
 # 同期元に無くなった skill の掃除。配置先の直下のディレクトリ (symlink は辿らない) のうち、
 # .nix-managed を持つものだけが対象。印の無いディレクトリには触れない。
+# 同期元の dangling symlink は「無い」とみなさない (-e は先が無いと偽になるので -L も見る)。
 while IFS= read -r -d "" dir; do
   name="$(basename -- "$dir")"
-  if [ -f "$dir/.nix-managed" ] && [ ! -e "$src_root/$name" ]; then
+  if [ -f "$dir/.nix-managed" ] && [ ! -e "$src_root/$name" ] && [ ! -L "$src_root/$name" ]; then
     rm -rf -- "${dest:?}/${name:?}"
   fi
 done < <(find "$dest" -mindepth 1 -maxdepth 1 -type d -print0)

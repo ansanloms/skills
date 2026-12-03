@@ -67,7 +67,7 @@ final: prev: {
 }
 ```
 
-返り値は `{ agent-skill, agent-skills-sync }`。入れる skill は `agent-skill "<input 名>" "<path>"` で 1 件ずつ宣言し、profile やパッケージ一覧に足す。skill 名は path の basename になる。取り出し元に `SKILL.md` が無いと build が失敗する。
+返り値は `{ agent-skill, agent-skills-sync }`。入れる skill は `agent-skill "<input 名>" "<path>"` で 1 件ずつ宣言し、profile やパッケージ一覧に足す。skill 名は path の basename になる。取り出し元に `SKILL.md` が無いと build が失敗する。skill 名が同じで取得元 (`<input>:<path>`) が異なる skill を一緒に入れると、優先度を揃えた通常の buildEnv や profile では build が失敗する。優先度に差がある場合や `ignoreCollisions = true` の buildEnv では、片方が黙って勝つ。basename が空・`.`・`..` になる path (リポジトリ直下の `.` など) は渡せない。
 
 ```nix
 home.packages = [
@@ -94,5 +94,5 @@ AGENT_SKILLS_SRC=result/share/agent-skills AGENT_SKILLS_DEST=data/workspace/.cla
 - 同期元が無いとき、または同期元の直下に skill (`*/SKILL.md`) が 1 つも無いときは、何も変えずに exit 1 で止まる。
 - 同期先に同名の symlink、または `.nix-managed` の無い既存のディレクトリやファイルがある skill は、警告を出して飛ばす。exit status は 0 のまま。
 - `.nix-managed` を持つディレクトリだけを掃除対象にする。同期元から消えた skill でも、印の無いディレクトリは消さない。
-- skill の `.gitignore` に挙げたものは同期で消さず、上書きもしない。
+- `.gitignore` に挙げたもの (実行時に作る `node_modules` やキャッシュ) は同期で送らず、同期先にあっても消さず上書きもしない。`!` による否定や force-add で再包含したファイルは届かない。`.gitignore` の各行は rsync の除外パターンとして読むので、gitignore と解釈が一致しない場合がある。
 - 実行時の依存 (`scripts/node_modules`) は入れない。skill 側で用意する。
