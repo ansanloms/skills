@@ -20,7 +20,7 @@ apm install ansanloms/skills/worktree --target claude
 
 ## 依存を持つ skill
 
-`scripts/package.json` に `dependencies` を持つ skill (discord、google-health、mountain-weather、ja-tech-proofread) は、実行時に `scripts/node_modules` が要る。`apm install`/`apm update` はこれを入れず、`apm update` は既存の `node_modules` も消す。依存 skill 自身の `lifecycle:` も利用側では実行されない。そこで、利用側プロジェクトの `apm.yml` に次の `lifecycle:` を足す。
+`scripts/package.json` に `dependencies` を持つ skill (google-health、mountain-weather、ja-tech-proofread) は、実行時に `scripts/node_modules` が要る。`apm install`/`apm update` はこれを入れず、`apm update` は既存の `node_modules` も消す。依存 skill 自身の `lifecycle:` も利用側では実行されない。そこで、利用側プロジェクトの `apm.yml` に次の `lifecycle:` を足す。
 
 ```yaml
 lifecycle:
