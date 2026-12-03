@@ -30,6 +30,7 @@ done
 - 複数ヒットしたら先に見つかったものを使う。
 - 0 件のときは実際のインストール先を確認してから進める (推測でパスを組み立てない)。
 - 以降のコマンド例中の `<scripts の絶対パス>` はここで確定した絶対パスに読み替える。呼び出すたびにこのパスをリテラルで書き下し、変数には入れない。
+- この探索コマンドは `$PWD`・`$HOME` の展開と `for` を含むので、下の「実行形式と事前許可」の許可規則には当たらず、実行するたびに承認が要る。承認を出す人がいない実行形態 (Agent SDK・`claude -p`) では、呼び出し側が scripts の絶対パスを与え、この探索を省く。
 
 ## 実行形式と事前許可
 
@@ -49,6 +50,12 @@ npx --no --prefix "<scripts の絶対パス>" -- discord <サブコマンド> [-
   ```
 
   `<scripts の絶対パス>` は上で確定した値に置き換える。この規則は書き込み系を含むすべてのサブコマンドを許可する。書き込みの送り先を絞りたいときは `DISCORD_ALLOWED_GUILD_IDS` を併用する。
+
+  規則が適用される実行形態は、規則を置く場所によって変わる。project の `.claude/settings.json` に置いた `permissions.allow` は、そのフォルダの workspace trust を受け入れた後にだけ適用される。Agent SDK と `claude -p` は信頼のダイアログを出さないので、信頼していないフォルダでは project の allow 規則が使われない (deny と ask は信頼に関係なく適用される)。
+  - 対話のセッションで使う: project の `.claude/settings.json` に置いてよい。
+  - Agent SDK・`claude -p` から使う: user settings (`~/.claude/settings.json`。`CLAUDE_CONFIG_DIR` を設定しているなら `$CLAUDE_CONFIG_DIR/settings.json`) に置く。または対象のフォルダを信頼済みにする (`~/.claude.json` の `projects["<path>"].hasTrustDialogAccepted` を `true` にする。`<path>` はリポジトリのルート)。
+
+  出典: Claude Code のドキュメント <https://code.claude.com/docs/en/permissions> の「Project allow rules and workspace trust」「What runs before you trust a folder」。
 
 - すべての ID (`--guild`・`--channel`・`--message`・`--thread`) は数字の文字列。CLI は数字以外を受け付けず、URL を組み替えるような値は送信前に弾く。
 

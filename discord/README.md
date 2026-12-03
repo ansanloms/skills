@@ -6,7 +6,7 @@
 
 メッセージの送信・取得・検索ができる。検索は履歴を取得して jq でフィルタする。理由: 検索 API は bot に無い。メッセージには添付ファイルを付けて送れ、2000 文字を超える本文は分割して送る。取得したメッセージの添付ファイルも読める。自分の投稿の編集・削除、メッセージのピン止め・解除、ピン一覧の取得、リアクション付与にも対応する。スレッドの作成・名前変更、チャンネルやメンバーの一覧・検索も扱える。
 
-bot トークンは環境変数 `DISCORD_BOT_TOKEN` から CLI が読む。トークンをコマンドラインに展開しないので、`Bash(npx --no --prefix "<scripts の絶対パス>" -- discord *)` の許可規則で事前許可できる。環境変数 `DISCORD_ALLOWED_GUILD_IDS` (カンマ区切りのギルド ID) を設定すると、書き込み系の送り先をそのギルドに制限できる。
+bot トークンは環境変数 `DISCORD_BOT_TOKEN` から CLI が読む。トークンをコマンドラインに展開しないので、`Bash(npx --no --prefix "<scripts の絶対パス>" -- discord *)` の許可規則で事前許可できる。Agent SDK や `claude -p` から使う場合は、この規則を project の `.claude/settings.json` ではなく user settings (`~/.claude/settings.json`) に置く。理由: SDK と `-p` は workspace trust のダイアログを出さず、信頼していないフォルダでは project の allow 規則が適用されない。環境変数 `DISCORD_ALLOWED_GUILD_IDS` (カンマ区切りのギルド ID) を設定すると、書き込み系の送り先をそのギルドに制限できる。
 
 レート制限 (429) の待機は CLI が自動で行う。5xx・タイムアウトの再試行は読み取り (GET) に限り、書き込みは重複を避けるため再試行しない。
 
