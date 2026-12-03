@@ -1,0 +1,27 @@
+{
+  "name": "discord-scripts",
+  "private": true,
+  "bin": {
+    "discord": "./cli/discord.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "oxlint && oxfmt --check && tsc --noEmit",
+    "fix": "oxlint --fix && oxfmt"
+  },
+  "dependencies": {
+    "@discordjs/rest": "2.6.3",
+    "discord-api-types": "0.38.60",
+    "gunshi": "0.37.3"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
