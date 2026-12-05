@@ -14,10 +14,4 @@ JARTIC (日本道路交通情報センター) が公開する渋滞「予測」�
 
 行楽期の高速道路の渋滞予測やピーク日時、イベント周辺の一般道渋滞と迂回路を聞かれたとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/jartic-traffic-jam-forecast --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

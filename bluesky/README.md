@@ -14,10 +14,4 @@
 
 「最近何を投稿したか」「旅行の写真を見たい」「誰をフォローしているか」「フォロワーは誰か」など、公開情報の把握を求められたとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/bluesky --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。
