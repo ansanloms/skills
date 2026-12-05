@@ -20,10 +20,4 @@ worktree の配置先 (base) の供給・`git status` 非汚染の保証は呼�
 
 ファイルを変更する作業で専用ブランチを切るとき、main から切られた別ブランチを調べるとき、作業の節目で description を更新するとき、マージ済み worktree を片付けるとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/worktree --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

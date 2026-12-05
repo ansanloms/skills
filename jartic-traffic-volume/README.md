@@ -14,10 +14,4 @@
 
 特定の道路や地点の最新交通量を聞かれたとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/jartic-traffic-volume --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

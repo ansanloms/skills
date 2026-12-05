@@ -37,9 +37,3 @@ skill 内の textlint と `oxfmt` を実行し、その結果を機械層とし�
 ## 出力
 
 報告はファイルに書き、会話にはパスと集計 1 行だけを返す。出力先は呼び出し側が指定でき、指定が無ければ非汚染領域に書く。書式は `SKILL.md` の「報告書式」節にある。
-
-## 導入
-
-```sh
-apm install ansanloms/skills/ja-tech-proofread --target claude
-```

@@ -32,10 +32,4 @@ killer 項目への絞り込み・妥協の禁止・致命的項目の先頭配�
 
 `[critical]` タグと成否判定は mizchi/skills の empirical-prompt-tuning の requirements checklist に拠る。機械判定の実行規定 (取得形・実行不可の扱い・ハッシュ比較)・要判断・同型反復の集約は ansanloms/skills の ja-tech-proofread の運用知見の移植に拠る。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/checklist --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

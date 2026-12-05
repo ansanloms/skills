@@ -41,10 +41,4 @@ workflow を新しく書くとき、既存の workflow に job や step を足�
 
 workflow lockfile は GitHub Enterprise Server では使えない。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/github-actions --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

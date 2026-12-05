@@ -14,10 +14,4 @@ Discord 等への整形・投稿は対象外である。理由: 呼び出し側�
 
 「バイクの最新ニュースを集めて」「セキュリティ分野の注目記事を要約して」「最近の登山界隈の動きをまとめて」など、特定テーマの新着記事を収集して要約したいとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/news-digest --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。
