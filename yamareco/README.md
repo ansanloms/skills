@@ -16,10 +16,4 @@
 
 登山計画の所要時間予測、過去実績からのペース倍率の集計、登録済み計画の予定行程・距離・累積標高の確認を求められたとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/yamareco --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

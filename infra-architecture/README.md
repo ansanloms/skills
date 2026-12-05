@@ -18,12 +18,6 @@ AWS・Google Cloud・Azure のサービスアイコン、オンプレミス (汎
 
 インフラ構成図 (アーキテクチャ図) を draw.io 形式で作成・編集する場面。システム構成・インフラ設計・ネットワーク構成・クラスタ構成を図にする場面、構成図の `.drawio` ファイルを操作する場面。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/infra-architecture --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。
 
 ## 開発

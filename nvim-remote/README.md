@@ -12,10 +12,4 @@ socket の解決 (導出・発見・生存確認・複数時の選択) とフォ
 
 nvim でファイルを開く/diff を見せる/長文出力を見せる際に、呼び出し側から socket パスを受け取って実行するとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/nvim-remote --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

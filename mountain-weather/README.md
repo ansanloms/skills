@@ -16,10 +16,4 @@
 
 「◯◯山の天気」「登山の天気」「明日山に登れるか」「登山指数」「山頂の気温」などを聞かれたとき。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/mountain-weather --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。

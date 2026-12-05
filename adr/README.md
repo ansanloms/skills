@@ -20,10 +20,4 @@ status は proposed から accepted/rejected へ、accepted から deprecated/su
 
 「ADR を書いて」「この決定を記録して」と頼まれたとき、または層の境界・データモデル・外部依存に触れる決定や、スコープの切り捨てを記録する場面。
 
-## 導入
-
-```sh
-apm install ansanloms/skills/adr --target claude
-```
-
 詳細は [SKILL.md](./SKILL.md) を参照。
