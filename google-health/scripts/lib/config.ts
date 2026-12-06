@@ -1,9 +1,14 @@
 /**
- * 環境変数から Google Health API の設定を読み込む。
+ * Google Health API の設定を読み込む。
+ * OAuth client (client_id・client_secret) は `auth-setup` で取り込んだ client ファイルから読む。
+ * トークンファイルの場所は環境変数 GOOGLE_HEALTH_TOKEN_PATH で上書きでき、未設定なら client ファイルと同じディレクトリ。
  * 用途 (auth-url / token・datapoints・daily-rollup) ごとに必須項目が違うため、関数を分けてある。
- * redirect_uri は環境変数にせず、localhost リスナー (`auth` コマンド) の port から組み立てる
+ * redirect_uri は設定にせず、localhost リスナー (`auth` コマンド) の port から組み立てる
  * (`http://localhost:<port>`)。port は呼び出し側 (CLI の `--port`) から渡し、省略時は DEFAULT_PORT を使う。
  */
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
+import { readClientFile } from "./client-file.ts";
 
 /** redirect_uri・`auth` コマンドの既定 listen port。 */
 export const DEFAULT_PORT = 8765;
@@ -13,13 +18,27 @@ export function redirectUriForPort(port: number): string {
   return `http://localhost:${port}`;
 }
 
-/** 必須環境変数を読む。無ければ変数名を含むエラーを投げる。 */
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (value === undefined || value === "") {
-    throw new Error(`環境変数 ${name} が未設定`);
-  }
-  return value;
+/**
+ * client ファイル・トークンファイルを置くディレクトリ。
+ * XDG_STATE_HOME が絶対パスならその下、それ以外 (未設定・空・相対パス) は `~/.local/state` の下の google-health。
+ */
+export function stateDir(): string {
+  const xdg = process.env["XDG_STATE_HOME"];
+  const base =
+    xdg !== undefined && isAbsolute(xdg)
+      ? xdg
+      : join(homedir(), ".local", "state");
+  return join(base, "google-health");
+}
+
+/** `auth-setup` が取り込んだ OAuth client ファイルの場所。 */
+export function clientPath(): string {
+  return join(stateDir(), "client_credentials.json");
+}
+
+/** トークンファイルの既定の場所。 */
+export function defaultTokenPath(): string {
+  return join(stateDir(), "token.json");
 }
 
 /** auth-url コマンド向けの設定。client_secret は不要。 */
@@ -30,7 +49,7 @@ export type AuthUrlConfig = {
 
 export function loadAuthUrlConfig(port: number = DEFAULT_PORT): AuthUrlConfig {
   return {
-    clientId: requireEnv("GOOGLE_HEALTH_CLIENT_ID"),
+    clientId: readClientFile(clientPath()).clientId,
     redirectUri: redirectUriForPort(port),
   };
 }
@@ -44,10 +63,15 @@ export type TokenConfig = {
 };
 
 export function loadTokenConfig(port: number = DEFAULT_PORT): TokenConfig {
+  const { clientId, clientSecret } = readClientFile(clientPath());
+  const envTokenPath = process.env["GOOGLE_HEALTH_TOKEN_PATH"];
   return {
-    clientId: requireEnv("GOOGLE_HEALTH_CLIENT_ID"),
-    clientSecret: requireEnv("GOOGLE_HEALTH_CLIENT_SECRET"),
+    clientId,
+    clientSecret,
     redirectUri: redirectUriForPort(port),
-    tokenPath: requireEnv("GOOGLE_HEALTH_TOKEN_PATH"),
+    tokenPath:
+      envTokenPath !== undefined && envTokenPath !== ""
+        ? envTokenPath
+        : defaultTokenPath(),
   };
 }

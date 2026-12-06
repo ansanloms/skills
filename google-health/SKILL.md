@@ -4,7 +4,7 @@ description: >-
   Google Health API (REST v4) から Fitbit・Pixel Watch の歩数・運動・消費カロリー・心拍・睡眠・体重・体脂肪率を取得し、食事の記録など書き込み系のデータ型を登録・削除する手順。
   表に無いデータ型も `--filter` 生指定・`get`・`rollup` で読める。
   「歩数」「今日の運動」「消費カロリー」「心拍」「睡眠時間」「体重」「体脂肪率」「Fitbit」「Pixel Watch」「Google Health」「食事の記録」「食事を登録」「食事を削除」「記録を消して」「摂取カロリー」などを聞かれた際に使う。
-  初回は認可コードの取得とトークン交換が必要。
+  初回は OAuth client の取り込み (`auth-setup`) と認可が必要。
   Fitbit Web API を直接叩く用途・Google Fit (廃止済み)・Health Connect (端末内 API でサーバから読めない) の代替ではない。ただし体重・体脂肪率は Health Connect 経由 (Health Planet アプリ由来) でも取得できる。データ源としての Fitbit 機器・Pixel Watch は対象。
 ---
 
@@ -16,7 +16,7 @@ Google Health API (REST v4) から、Fitbit・Pixel Watch が記録した歩数�
 
 ### 実行方法
 
-コマンド (`auth` ・ `auth-url` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete`) は、`google-health/scripts` を `npx --no --prefix` に指定して実行する。形は次のとおり。
+コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete`) は、`google-health/scripts` を `npx --no --prefix` に指定して実行する。形は次のとおり。
 
 ```sh
 npx --no --prefix "<scripts の絶対パス>" -- <コマンド> [引数]
@@ -40,32 +40,36 @@ done
 
 Node.js 24.2 以上が要る。依存 (gunshi) は `<scripts の絶対パス>/node_modules` が無いときに `npm ci --omit=dev --prefix "<scripts の絶対パス>"` で入れる。devDependencies は実行に不要なので入れない。`--prefix` は bin の解決先を指定するだけで、CLI の cwd は呼び出し元のまま変わらない。
 
-### 環境変数
+### OAuth client と環境変数
 
-| 変数名                        | 必須                  | 意味                                                                                                                                |
-| ----------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `GOOGLE_HEALTH_CLIENT_ID`     | 必須                  | OAuth クライアントの client_id                                                                                                      |
-| `GOOGLE_HEALTH_CLIENT_SECRET` | `auth-url` 以外で必須 | OAuth クライアントの client_secret (`auth-url` では不要)                                                                            |
-| `GOOGLE_HEALTH_TOKEN_PATH`    | `auth-url` 以外で必須 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。推奨値: `$HOME/.local/state/google-health/token.json` |
+OAuth client (client_id・client_secret) は環境変数では渡さない。Google Cloud からダウンロードした client JSON (Desktop app 型) を、初回に `auth-setup --oauth-client-file <path>` で 1 回取り込む。以後のコマンドは取り込んだ写し `${XDG_STATE_HOME:-$HOME/.local/state}/google-health/client_credentials.json` を読むので、環境変数もフラグも要らない。手順は `references/setup.md` にある。
+
+`XDG_STATE_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.local/state` を使う。置き場所のディレクトリが無ければ、途中の親ディレクトリも含めて `auth-setup` が 0700 で作る。既にあるディレクトリのパーミッションは変えない。写しは 0600 にする。
+
+任意の環境変数は次の 1 つ。
+
+| 変数名                     | 必須 | 意味                                                                                                                                                      |
+| -------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_HEALTH_TOKEN_PATH` | 任意 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。未設定なら `${XDG_STATE_HOME:-$HOME/.local/state}/google-health/token.json` |
 
 `redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。
 
-環境変数がシェルに設定されていなければ、各コマンドの前に次の形で前置する。以降のコマンド例は、環境変数が設定済みとして前置を省く。
+`GOOGLE_HEALTH_TOKEN_PATH` で既定と別の場所を指すときは、cwd に依存しないよう絶対パスで設定する。スクリプトは値をそのままパスとして使い、`~` を展開しない。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。`auth-setup --oauth-client-file` だけがファイルのパスを引数に取る (`--body` は JSON 文字列か `-` で標準入力)。
+
+既存のトークンファイルを使い続けられるのは、そのトークンを取得したときの OAuth client の JSON を `auth-setup` で取り込んだ場合に限る。その場合は、各コマンドの前に `GOOGLE_HEALTH_TOKEN_PATH` を次の形で前置する。認可し直すときの `auth` ・ `token` にも同じ前置きを付ける。理由: 前置きが無いと、新しいトークンは既定の `token.json` に保存される。
 
 ```sh
-GOOGLE_HEALTH_CLIENT_ID=<client_id> \
-  GOOGLE_HEALTH_CLIENT_SECRET=<client_secret> \
-  GOOGLE_HEALTH_TOKEN_PATH=<トークンファイルの絶対パス> \
+GOOGLE_HEALTH_TOKEN_PATH=<既存のトークンファイルの絶対パス> \
   npx --no --prefix "<scripts の絶対パス>" -- <コマンド> [引数]
 ```
 
-`GOOGLE_HEALTH_TOKEN_PATH` は cwd に依存しないよう絶対パスで設定する。スクリプトは値をそのままパスとして使い、`~` を展開しない。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。推奨パスの場合は `mkdir -p -m 700 ~/.local/state/google-health` で作る。この skill の CLI にファイルパス引数は無い (`--body` は JSON 文字列か `-` で標準入力)。
+トークンファイルは取り込んだ OAuth client で取得したものを使う。アクセストークンの更新が HTTP 401 (`unauthorized_client`) で失敗したら、`references/setup.md` を読み、取り込んだ client で認可し直す。
 
 ### 認証
 
 - 全スコープが Restricted。OAuth 同意画面の user type は Personal (Personal mode) を前提にする。審査は不要で、認可できるのはアプリを作成した Google アカウント 1 つだけ。
-- 認可用の 3 コマンド (`auth` ・ `auth-url` ・ `token`) を除く各コマンドは、アクセストークンの期限切れ (`obtained_at` + `expires_in` 秒 - 60 秒のマージンを過ぎた場合) を実行前に自動検出し、リフレッシュトークンで更新する。更新後のトークンはトークンファイルへ書き戻す。
-- トークンファイルが無いとき、再認可を促されたとき、`SERVICE_DISABLED` (HTTP 403) が返ったときは、`references/setup.md` を読んで認可する。認可は人手のブラウザ操作を含む。
+- 認可用の 4 コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token`) を除く各コマンドは、アクセストークンの期限切れ (`obtained_at` + `expires_in` 秒 - 60 秒のマージンを過ぎた場合) を実行前に自動検出し、リフレッシュトークンで更新する。更新後のトークンはトークンファイルへ書き戻す。
+- OAuth client が未設定のエラーが出たとき、トークンファイルが無いとき、再認可を促されたとき、`SERVICE_DISABLED` (HTTP 403) が返ったときは、`references/setup.md` を読んで認可する。認可は人手のブラウザ操作を含む。
 
 ### 制約
 
@@ -77,7 +81,7 @@ GOOGLE_HEALTH_CLIENT_ID=<client_id> \
 
 ## コマンド
 
-`auth` ・ `auth-url` ・ `token` は認可用で、手順は `references/setup.md` にある。ここでは取得・登録系の 7 コマンドを定型で並べる。
+`auth-setup` ・ `auth` ・ `auth-url` ・ `token` は認可用で、手順と `auth-setup` の出力の実例は `references/setup.md` にある。ここでは取得・登録系の 7 コマンドを定型で並べる。
 
 ### datapoints
 
@@ -273,8 +277,8 @@ npx --no --prefix "<scripts の絶対パス>" -- batch-delete nutrition-log user
 ## エラー時の挙動
 
 - 認可用を除く各コマンドと `/token` へのリクエストのいずれも、非 2xx レスポンス (429 を含む) は HTTP ステータスと生のレスポンスボディを stderr に出力し、exit code 1 で終了する。リトライしない。値を捏造しない。
-- アクセストークンの更新 (refresh) に失敗した場合 (リフレッシュトークンの取り消し等) は、リフレッシュトークンが失効している可能性がある旨と `npx --no --prefix "<scripts の絶対パス>" -- auth` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。再認可の手順は `references/setup.md` にある。
-- 非 2xx の応答ボディの実例 (401・400・`invalid_grant`・403・429) は `references/errors.md` にある。
+- アクセストークンの更新 (refresh) に失敗した場合 (リフレッシュトークンの取り消し、取り込んだ OAuth client で取得していないトークンファイル等) は、リフレッシュトークンが失効している可能性がある旨と `npx --no --prefix "<scripts の絶対パス>" -- auth` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。再認可の手順は `references/setup.md` にある。
+- 非 2xx の応答ボディの実例 (401・400・`invalid_grant`・`unauthorized_client`・403・429) は `references/errors.md` にある。
 
 ## 対象外
 
