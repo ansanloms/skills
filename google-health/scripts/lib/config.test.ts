@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  loadAuthUrlConfig,
-  loadTokenConfig,
-  loadTokenPathConfig,
-} from "./config.ts";
+import { loadAuthUrlConfig, loadTokenConfig } from "./config.ts";
 
 const VARS = [
   "GOOGLE_HEALTH_CLIENT_ID",
@@ -129,17 +125,4 @@ test("loadTokenConfig: port を渡すと redirectUri がその port になる", 
       assert.deepEqual(config.redirectUri, "http://localhost:9999");
     },
   );
-});
-
-test("loadTokenPathConfig: GOOGLE_HEALTH_TOKEN_PATH 未設定は変数名を含む例外", () => {
-  withEnv({}, () => {
-    assert.throws(() => loadTokenPathConfig(), /GOOGLE_HEALTH_TOKEN_PATH/);
-  });
-});
-
-test("loadTokenPathConfig: TOKEN_PATH が揃えば読める", () => {
-  withEnv({ GOOGLE_HEALTH_TOKEN_PATH: "/tmp/t.json" }, () => {
-    const config = loadTokenPathConfig();
-    assert.deepEqual(config.tokenPath, "/tmp/t.json");
-  });
 });

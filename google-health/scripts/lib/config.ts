@@ -1,11 +1,11 @@
 /**
  * 環境変数から Google Health API の設定を読み込む。
- * 用途 (auth-url / token-status / token・datapoints・daily-rollup) ごとに必須項目が違うため、関数を分けてある。
+ * 用途 (auth-url / token・datapoints・daily-rollup) ごとに必須項目が違うため、関数を分けてある。
  * redirect_uri は環境変数にせず、localhost リスナー (`auth` コマンド) の port から組み立てる
  * (`http://localhost:<port>`)。port は呼び出し側 (CLI の `--port`) から渡し、省略時は DEFAULT_PORT を使う。
  */
 
-/** redirect_uri・`auth` コマンドの既定 listen port。Cloud Console にはこの port の URI を登録する。 */
+/** redirect_uri・`auth` コマンドの既定 listen port。 */
 export const DEFAULT_PORT = 8765;
 
 /** port から redirect_uri を組み立てる。 */
@@ -48,17 +48,6 @@ export function loadTokenConfig(port: number = DEFAULT_PORT): TokenConfig {
     clientId: requireEnv("GOOGLE_HEALTH_CLIENT_ID"),
     clientSecret: requireEnv("GOOGLE_HEALTH_CLIENT_SECRET"),
     redirectUri: redirectUriForPort(port),
-    tokenPath: requireEnv("GOOGLE_HEALTH_TOKEN_PATH"),
-  };
-}
-
-/** token-status コマンド向けの設定。refresh を行わないため client_id・client_secret は不要。 */
-export type TokenPathConfig = {
-  tokenPath: string;
-};
-
-export function loadTokenPathConfig(): TokenPathConfig {
-  return {
     tokenPath: requireEnv("GOOGLE_HEALTH_TOKEN_PATH"),
   };
 }

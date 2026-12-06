@@ -15,17 +15,10 @@ export type StoredToken = {
   access_token: string;
   expires_in: number;
   refresh_token: string;
-  refresh_token_expires_in: number;
   scope: string;
   token_type: string;
   /** トークンを取得・更新した時刻 (RFC3339, UTC)。 */
   obtained_at: string;
-  /**
-   * refresh_token を取得・更新した時刻 (RFC3339, UTC)。refresh 応答に refresh_token_expires_in が
-   * 含まれるときだけ obtained_at とともに更新する。旧形式のファイル (このフィールドが無い) を読んだ場合は
-   * obtained_at を fallback として使う。
-   */
-  refresh_token_obtained_at?: string;
 };
 
 const REQUIRED_STRING_FIELDS = [
@@ -35,10 +28,7 @@ const REQUIRED_STRING_FIELDS = [
   "token_type",
   "obtained_at",
 ] as const;
-const REQUIRED_NUMBER_FIELDS = [
-  "expires_in",
-  "refresh_token_expires_in",
-] as const;
+const REQUIRED_NUMBER_FIELDS = ["expires_in"] as const;
 
 /** トークンファイルを読む。無い・壊れている場合は例外。 */
 export async function readTokenFile(path: string): Promise<StoredToken> {
@@ -202,20 +192,16 @@ export function toStoredToken(
     access_token: resp.access_token,
     expires_in: resp.expires_in,
     refresh_token: resp.refresh_token,
-    refresh_token_expires_in: resp.refresh_token_expires_in,
     scope: resp.scope,
     token_type: resp.token_type,
     obtained_at: now.toISOString(),
-    refresh_token_obtained_at: now.toISOString(),
   };
 }
 
 /**
  * refresh 成功時に StoredToken を更新する。access_token・expires_in・obtained_at は必ず更新する。
  * refresh_token はレスポンスに含まれていればそれで差し替え (無ければ前回の値を維持)、
- * refresh_token_expires_in・refresh_token_obtained_at はレスポンスに refresh_token_expires_in が
- * 含まれているときだけ組で更新する (含まれていなければ両方とも据え置く。obtained_at だけ更新すると
- * token-status の残り日数が refresh のたびに延びてしまう)。
+ * scope・token_type は前回の値を維持する。StoredToken のフィールドだけを明示して組み立てる。
  */
 export function applyRefresh(
   prev: StoredToken,
@@ -223,64 +209,12 @@ export function applyRefresh(
   now: Date,
 ): StoredToken {
   return {
-    ...prev,
     access_token: resp.access_token,
     expires_in: resp.expires_in,
-    obtained_at: now.toISOString(),
     refresh_token: resp.refresh_token ?? prev.refresh_token,
-    ...(resp.refresh_token_expires_in !== undefined
-      ? {
-          refresh_token_expires_in: resp.refresh_token_expires_in,
-          refresh_token_obtained_at: now.toISOString(),
-        }
-      : {}),
-  };
-}
-
-export type TokenStatus = {
-  access_token_expires_in_sec: number;
-  refresh_token_expires_in_days: number;
-  refresh_token_expired: boolean;
-};
-
-/**
- * token-status コマンド向けの残り時間計算。refresh_token_expires_in_days は小数第 1 位に丸める。
- * refresh_token の残り日数は refresh_token_obtained_at (旧形式ファイルで無ければ obtained_at を
- * fallback) + refresh_token_expires_in で計算する。expired の判定は表示用に丸めた日数ではなく、
- * 生の残り秒数 (<= 0) で行う (丸めた日数で判定すると、残り 1 時間でも 0.0 日に丸まって失効扱いになる)。
- * obtained_at・refresh_token_obtained_at (fallback 込み) が日時として解釈できない場合はトークンファイルが
- * 壊れているとみなして例外を投げる。
- */
-export function computeTokenStatus(
-  token: StoredToken,
-  now: Date = new Date(),
-): TokenStatus {
-  const obtainedAt = new Date(token.obtained_at).getTime();
-  const refreshTokenObtainedAt = new Date(
-    token.refresh_token_obtained_at ?? token.obtained_at,
-  ).getTime();
-  if (
-    !Number.isFinite(obtainedAt) ||
-    !Number.isFinite(refreshTokenObtainedAt)
-  ) {
-    throw new Error(
-      `トークンファイルが壊れている (obtained_at を解釈できない)。\`npx --no --prefix "${SCRIPTS_DIR}" -- auth\` で再認可すること (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
-    );
-  }
-  const accessTokenExpiresInSec = Math.round(
-    (obtainedAt + token.expires_in * 1000 - now.getTime()) / 1000,
-  );
-  const refreshTokenExpiresInRawSec =
-    (refreshTokenObtainedAt +
-      token.refresh_token_expires_in * 1000 -
-      now.getTime()) /
-    1000;
-  const refreshTokenExpiresInDays =
-    Math.round((refreshTokenExpiresInRawSec / (60 * 60 * 24)) * 10) / 10;
-  return {
-    access_token_expires_in_sec: accessTokenExpiresInSec,
-    refresh_token_expires_in_days: refreshTokenExpiresInDays,
-    refresh_token_expired: refreshTokenExpiresInRawSec <= 0,
+    scope: prev.scope,
+    token_type: prev.token_type,
+    obtained_at: now.toISOString(),
   };
 }
 
