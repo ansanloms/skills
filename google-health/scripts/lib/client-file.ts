@@ -1,6 +1,6 @@
 /**
  * OAuth client (Google Cloud からダウンロードした client JSON) の検査・取り込み・読み込み。
- * 取り込んだ写しは stateDir 配下に置き、以後のコマンドはそれを読む。
+ * 取り込んだ写しは configDir 配下に置き、以後のコマンドはそれを読む。
  * エラー文に client_secret の値を載せない (JSON.parse の例外メッセージも入力の断片を含み得るため載せない)。
  */
 import { readFileSync } from "node:fs";

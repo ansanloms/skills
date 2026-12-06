@@ -21,7 +21,7 @@ Data Access への googlehealth スコープの登録は不要。既定の 8 ス
 
 ## auth-setup (初回に 1 回)
 
-ダウンロードした client JSON を検査し、以後のコマンドが読む場所 `${XDG_STATE_HOME:-$HOME/.local/state}/google-health/client_credentials.json` へ写す。`XDG_STATE_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.local/state` を使う。
+ダウンロードした client JSON を検査し、以後のコマンドが読む場所 `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/client_credentials.json` へ写す。`XDG_CONFIG_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.config` を使う。
 
 ```sh
 npx --no --prefix "<scripts の絶対パス>" -- auth-setup --oauth-client-file <ダウンロードした JSON>
@@ -34,6 +34,7 @@ npx --no --prefix "<scripts の絶対パス>" -- auth-setup --oauth-client-file 
 - トークンファイルの既定の場所は同じディレクトリの `token.json`。`GOOGLE_HEALTH_TOKEN_PATH` で別の場所に変えられる。
 - トークンファイルは取り込んだ OAuth client で取得したものを使う。取り込み前から持っていたトークンファイルで、アクセストークンの更新が HTTP 401 (`unauthorized_client`) になったら、取り込んだ client で認可し直す。実例は `references/errors.md` の「エラー応答 (非 2xx 全般)」節にある。
 - `GOOGLE_HEALTH_TOKEN_PATH` を指定している場合は、認可し直すときの `auth` ・ `token` にも同じ値を付ける。理由: 付けないと、新しいトークンは既定の `token.json` に保存される。
+- 置き場所のディレクトリには client_secret とリフレッシュトークンが入る。dotfiles のリポジトリやバックアップの同期の対象に含めない。
 
 実測 (2026-12-06 取得): `auth-setup` の標準出力。`client_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
 
@@ -43,7 +44,7 @@ npx --no --prefix "<scripts の絶対パス>" -- auth-setup --oauth-client-file 
 
 ```json
 {
-  "client_path": "/home/<user>/.local/state/google-health/client_credentials.json"
+  "client_path": "/home/<user>/.config/google-health/client_credentials.json"
 }
 ```
 
@@ -69,7 +70,7 @@ npx --no --prefix "<scripts の絶対パス>" -- auth
 4. 既定スコープは `activity_and_fitness` ・ `health_metrics_and_measurements` ・ `sleep` ・ `nutrition` の readonly・writeonly 計 8 種。絞る・広げる場合は `--scope` を繰り返し指定する (`-s <scope> -s <scope> ...`)。
 5. `--port` (既定 8765) で待ち受け port を変えられる (`npx --no --prefix "<scripts の絶対パス>" -- auth --port <n>`)。Desktop app 型 client は redirect URI の登録が不要なので、port を変えても Cloud Console での作業は無い。
 
-成功するとトークンファイル (既定は `${XDG_STATE_HOME:-$HOME/.local/state}/google-health/token.json`、`GOOGLE_HEALTH_TOKEN_PATH` で変更できる) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。トークン自体は標準出力に出さない。標準出力には認可 URL の行を出し、成功時にはその後に次を出す。
+成功するとトークンファイル (既定は `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/token.json`、`GOOGLE_HEALTH_TOKEN_PATH` で変更できる) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。トークン自体は標準出力に出さない。標準出力には認可 URL の行を出し、成功時にはその後に次を出す。
 
 実測 (2026-12-06 取得): `auth` の標準出力のうち、成功時の出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
 
@@ -79,7 +80,7 @@ npx --no --prefix "<scripts の絶対パス>" -- auth
 
 ```json
 {
-  "token_path": "/home/<user>/.local/state/google-health/token.json"
+  "token_path": "/home/<user>/.config/google-health/token.json"
 }
 ```
 
@@ -94,9 +95,9 @@ jq '.access_token="<masked>" | .refresh_token="<masked>"' <トークンファイ
   "access_token": "<masked>",
   "expires_in": 3599,
   "refresh_token": "<masked>",
-  "scope": "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly https://www.googleapis.com/auth/googlehealth.activity_and_fitness.writeonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.writeonly https://www.googleapis.com/auth/googlehealth.nutrition.readonly https://www.googleapis.com/auth/googlehealth.sleep.readonly https://www.googleapis.com/auth/googlehealth.nutrition.writeonly https://www.googleapis.com/auth/googlehealth.sleep.writeonly",
+  "scope": "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.writeonly https://www.googleapis.com/auth/googlehealth.nutrition.readonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.writeonly https://www.googleapis.com/auth/googlehealth.nutrition.writeonly https://www.googleapis.com/auth/googlehealth.sleep.writeonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly https://www.googleapis.com/auth/googlehealth.sleep.readonly",
   "token_type": "Bearer",
-  "obtained_at": "2026-12-06T06:32:54.033Z"
+  "obtained_at": "2026-12-06T13:18:22.216Z"
 }
 ```
 
@@ -176,7 +177,7 @@ curl -sS https://oauth2.googleapis.com/token \
 
    ```json
    {
-     "token_path": "/home/<user>/.local/state/google-health/token.json",
+     "token_path": "/home/<user>/.config/google-health/token.json",
      "expires_in": 3599,
      "obtained_at": "2026-12-06T06:31:40.075Z"
    }

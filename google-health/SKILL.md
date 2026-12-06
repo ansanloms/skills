@@ -42,15 +42,15 @@ Node.js 24.2 以上が要る。依存 (gunshi) は `<scripts の絶対パス>/no
 
 ### OAuth client と環境変数
 
-OAuth client (client_id・client_secret) は環境変数では渡さない。Google Cloud からダウンロードした client JSON (Desktop app 型) を、初回に `auth-setup --oauth-client-file <path>` で 1 回取り込む。以後のコマンドは取り込んだ写し `${XDG_STATE_HOME:-$HOME/.local/state}/google-health/client_credentials.json` を読むので、環境変数もフラグも要らない。手順は `references/setup.md` にある。
+OAuth client (client_id・client_secret) は環境変数では渡さない。Google Cloud からダウンロードした client JSON (Desktop app 型) を、初回に `auth-setup --oauth-client-file <path>` で 1 回取り込む。以後のコマンドは取り込んだ写し `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/client_credentials.json` を読むので、環境変数もフラグも要らない。手順は `references/setup.md` にある。
 
-`XDG_STATE_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.local/state` を使う。置き場所のディレクトリが無ければ、途中の親ディレクトリも含めて `auth-setup` が 0700 で作る。既にあるディレクトリのパーミッションは変えない。写しは 0600 にする。
+`XDG_CONFIG_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.config` を使う。置き場所のディレクトリが無ければ、途中の親ディレクトリも含めて `auth-setup` が 0700 で作る。既にあるディレクトリのパーミッションは変えない。写しは 0600 にする。このディレクトリには client_secret とリフレッシュトークンが入るので、dotfiles のリポジトリやバックアップの同期の対象に含めない。
 
 任意の環境変数は次の 1 つ。
 
-| 変数名                     | 必須 | 意味                                                                                                                                                      |
-| -------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GOOGLE_HEALTH_TOKEN_PATH` | 任意 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。未設定なら `${XDG_STATE_HOME:-$HOME/.local/state}/google-health/token.json` |
+| 変数名                     | 必須 | 意味                                                                                                                                                  |
+| -------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_HEALTH_TOKEN_PATH` | 任意 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。未設定なら `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/token.json` |
 
 `redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。
 
