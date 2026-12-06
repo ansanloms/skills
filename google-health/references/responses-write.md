@@ -99,6 +99,8 @@
 
 ## create の検証記録 (実測)
 
+`interval` の `startUtcOffset`/`endUtcOffset` を省き、`+09:00` 付きの `startTime`/`endTime` だけを渡した body も通った (2026-10-13 実測。取得コマンドは下の「update (実測、失敗)」にある)。ただし公式リファレンスは両フィールドを Required としている。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints> (2026-12-06 取得)
+
 `nutrition-log` の body の形 (2026-09-27 実測、サンプルは上の「create nutrition-log (実測)」): `nutritionLog.energy` ・ `totalCarbohydrate` ・ `totalFat` は公式例どおり `{"kcal": <数値>}` ・ `{"grams": <数値>}` で通る。`nutrients[]` は `{"nutrient": "<enum 名、例 PROTEIN>", "quantity": {"grams": <数値>}}` (`quantity` の型は `WeightQuantity`。エラーメッセージから型名が判明した)。`interval` に `startUtcOffset`/`endUtcOffset` (JST なら `"32400s"`) を足すか、`startTime`/`endTime` 自体を `+09:00` のようなオフセット付き RFC3339 で渡すと、応答の `startTime`/`endTime` は UTC (`Z`) に正規化されるが `civilStartTime`/`civilEndTime` は指定したオフセットの暦日時刻になる。
 
 `mealType` は公式リファレンスの enum: `MEAL_TYPE_UNSPECIFIED` ・ `BREAKFAST` ・ `LUNCH` ・ `DINNER` ・ `SNACK` (出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints#DataPoint>)。実測済みは `LUNCH` と `SNACK`。`nutrients[].nutrient` は実測済みが `PROTEIN` のみで、他の値は同ページの Nutrient enum を参照する。
