@@ -792,6 +792,8 @@ filter は `nutrition_log.interval.civil_start_time` (日付) のみ通る。`st
 - `dataPoints:reconcile` も `dataPoints` (list) と同じ `pageSize` を受ける (2026-09-26 実測: sleep に `pageSize=25`、steps・heart-rate に `pageSize=10000` を付けて HTTP 200、件数も list と整合)。
 - `heart-rate` は `pageSize` 未指定で 50 件/ページだった (2026-09-26 実測)。既定値は型によって公式リファレンスの記載 (既定 1440・最大 10000、`exercise` と `sleep` は既定・最大とも 25) と異なりうる。
 - weight・body-fat は `--reconcile` を付けると空になる (2026-09-27 実測)。nutrition-log は RFC3339・終了基準の filter がいずれも 400 になる (2026-09-27 実測)。
+- 日付の filter は記録時のローカル時刻の暦日で切られる (2026-12-06 実測)。`datapoints sleep --from=2026-11-29 --to=2026-12-06` の応答に、起床時刻が UTC では前日 (JST では 11-29 の朝) の記録が含まれた。公式リファレンスは civil time を "in the timezone the subject is in" と説明している。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints>
+- 主睡眠でない sleep のレコードは `metadata` に `mainSleep` キーが無かった (2026-12-06 実測、同じ応答の 9 件中 2 件)。`false` の値を持つレコードは無かった。
 - filter の組み立ては `lib/filter.ts` の表に集約してある (2026-09-26、Pixel Watch 4 で実測)。
   - steps・active-minutes・distance は `<snake>.interval.start_time` (RFC3339) と `<snake>.interval.civil_start_time` (日付) の両方が通る。active-zone-minutes は未実測で同じ表に乗せてあるだけ。
   - exercise は `exercise.interval.civil_start_time` (日付) のみ通る。nutrition-log も同じで、`nutrition_log.interval.civil_start_time` (日付) のみ通る。nutrition-log の `pageSize` は 10000 が通った (`pageSize=25` は未検証。いずれも 2026-09-27 実測)。
@@ -804,3 +806,4 @@ filter は `nutrition_log.interval.civil_start_time` (日付) のみ通る。`st
 
 - `daily-rollup` の dataType は identifier (kebab-case、例 `total-calories`) をそのまま URL パスに使う (2026-09-26 実測)。
 - `rollup` は値が 0 の窓を応答に含まない (2026-09-27 実測、steps の 10 分窓)。
+- `daily-rollup steps --from=2026-12-05 --to=2026-12-05` の `countSum` は `datapoints steps --from=2026-12-05 --to=2026-12-06` の `count` の合計と一致した (2026-12-06 実測)。1 日窓と日付の filter は同じ暦日で切られている。
