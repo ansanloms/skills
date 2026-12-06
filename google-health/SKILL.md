@@ -4,7 +4,7 @@ description: >-
   Google Health API (REST v4) から Fitbit・Pixel Watch の歩数・運動・消費カロリー・心拍・睡眠・体重・体脂肪率を取得し、食事の記録など書き込み系のデータ型を登録・削除する手順。
   表に無いデータ型も `--filter` 生指定・`get`・`rollup` で読める。
   「歩数」「今日の運動」「消費カロリー」「心拍」「睡眠時間」「体重」「体脂肪率」「Fitbit」「Pixel Watch」「Google Health」「食事の記録」「食事を登録」「食事を削除」「記録を消して」「摂取カロリー」などを聞かれた際に使う。
-  初回は認可コードの取得とトークン交換が必要で、Testing 状態のリフレッシュトークンは同意から 7 日で失効するため定期的な再認可が要る。
+  初回は認可コードの取得とトークン交換が必要。
   Fitbit Web API を直接叩く用途・Google Fit (廃止済み)・Health Connect (端末内 API でサーバから読めない) の代替ではない。ただし体重・体脂肪率は Health Connect 経由 (Health Planet アプリ由来) でも取得できる。データ源としての Fitbit 機器・Pixel Watch は対象。
 ---
 
@@ -14,7 +14,7 @@ Google Health API (REST v4) から、Fitbit・Pixel Watch が記録した歩数�
 
 ## scripts の絶対パスを確定する
 
-この skill のコマンド (`auth` ・ `auth-url` ・ `token` ・ `token-status` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete`、いずれも後述) は `google-health/scripts` を `npx --no --prefix` に指定して実行する。`--no` は未インストールのパッケージを registry から取りに行かないための指定で、bin 名が汎用名のため必須。パスは変数に代入せず、最初に 1 度だけ次のコマンドで絶対パスを確定し、以降の各コマンド例ではその結果をそのままリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。`--` は必須。無いと npm 11 が `--config` 等のフラグを自分の設定として取り込む。
+この skill のコマンド (`auth` ・ `auth-url` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete`、いずれも後述) は `google-health/scripts` を `npx --no --prefix` に指定して実行する。`--no` は未インストールのパッケージを registry から取りに行かないための指定で、bin 名が汎用名のため必須。パスは変数に代入せず、最初に 1 度だけ次のコマンドで絶対パスを確定し、以降の各コマンド例ではその結果をそのままリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。`--` は必須。無いと npm 11 が `--config` 等のフラグを自分の設定として取り込む。
 
 ```sh
 for d in "$PWD/.claude/skills/google-health" "$HOME/.claude/skills/google-health" "$PWD/google-health"; do
@@ -34,8 +34,9 @@ done
 - Node.js 24.2 以上。依存 (gunshi) は `<scripts の絶対パス>/node_modules` が無いときに `npm ci --omit=dev --prefix "<scripts の絶対パス>"` で入れる。devDependencies は実行に不要なので入れない。 `--prefix` は bin の解決先を指定するだけで、CLI の cwd は呼び出し元のまま変わらない。本 skill の CLI にファイルパス引数は無い (`--body` は JSON 文字列か `-` で標準入力) が、`GOOGLE_HEALTH_TOKEN_PATH` は cwd に依存しないよう絶対パスで設定する。
 - Google Fit REST API は廃止済み (新規登録は 2024-05-01 終了、サポートは 2026 年末まで、代替なし)。Health Connect は端末内 API でサーバから読めない。Google Health API がサーバから叩ける唯一の公式手段。出典: <https://developer.android.com/health-and-fitness/health-connect/migration/fit/faq>
 - データ源は Fitbit・Pixel Watch と、Health Connect 経由の一部データ型。公式ドキュメントでは Health Connect のデータ型は 2026 Q4 に追加予定で未提供とされていた。出典: <https://developers.google.com/health/about>。ただし 2026-09-27 時点の実測では、少なくとも体重 (`weight`) と体脂肪率 (`body-fat`) は取得できた。Health Planet アプリが Health Connect に書き込んだデータで、`dataSource.platform` が `HEALTH_CONNECT` として返る。
-- 全スコープが Restricted だが、OAuth 同意画面を Testing (External) のままにし自分をテストユーザに登録すれば審査なしで使える (100 ユーザ上限)。出典: <https://developers.google.com/health/setup>, <https://developers.google.com/health/app-verification>
-- Testing 状態のリフレッシュトークンは同意から 7 日で失効する。出典: <https://developers.google.com/health/setup>, <https://support.google.com/cloud/answer/15549945>。Internal (Google Cloud Organization 必須) や審査は使わない前提で、週 1 回の再認可を運用で受け入れる。再認可の手順は「初回認可」節と同じ。
+- 全スコープが Restricted。OAuth 同意画面の user type は Personal (Personal mode) を前提にする。Personal mode のアプリは OAuth app verification (審査) が不要で、ユーザ数上限と 7 日のトークン失効の対象外。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
+- Personal mode のプロジェクトはアプリを作成した Google アカウント 1 つだけに認可を限定する。別の Google アカウントで認可しようとすると `client_user_mismatch` エラーになる。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
+- Personal mode は新規アプリの設定時に 1 回だけ選べる。既存の External・Internal のアプリからは切り替えられないので、Personal mode のプロジェクトを新規に作る。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
 - レート制限: ユーザ単位 300 requests/minute。超過時は 429 (「エラー時の挙動」参照)。出典: <https://developers.google.com/health/rate-limits>
 - 料金の記載は公式ページ上に見当たらない (`/health/pricing` は 404)。
 - データの登録・削除は「サブコマンド」節の汎用コマンド (`create` ・ `update` ・ `batch-delete`) で行う。writeonly スコープは自分が書いたデータの編集・削除のみ可で、他ソース由来のデータは編集・削除できない。
@@ -44,15 +45,21 @@ done
 
 ## 設定
 
-Cloud Console で `health.googleapis.com` を有効化し、OAuth クライアント (Web Server、Authorized redirect URIs に `http://localhost:8765`) を作成、同意画面を Testing (External) にして自分をテストユーザに追加、Data Access に googlehealth のスコープを登録する (具体的なスコープ名 8 つは「初回認可」節の既定スコープ、または「データ型とスコープ」表を参照)。これらは人手の作業で、詳細は出典の setup ページにある。
+Cloud Console での作業は次の 3 つで、いずれも人手で行う。
 
-次の環境変数を用意する。`redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。`--port` で port を変えた場合は、Cloud Console の Authorized redirect URIs も同じ port の `http://localhost:<port>` に変更しておく。
+1. Personal mode の onboarding ページ <https://console.cloud.google.com/auth/overview/personal> からプロジェクトを作る。
+2. Desktop app 型の OAuth client を作り、client_id と client_secret を得る。
+3. `health.googleapis.com` (Google Health API) をそのプロジェクトで有効化する。有効化の前に API を呼ぶと HTTP 403 (`SERVICE_DISABLED`) が返る。実サンプルは「エラー応答 (非 2xx 全般)」節にある。
 
-| 変数名                        | 必須                                                                                                                                        | 意味                                                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GOOGLE_HEALTH_CLIENT_ID`     | 必須                                                                                                                                        | OAuth クライアントの client_id                                                                                                  |
-| `GOOGLE_HEALTH_CLIENT_SECRET` | `auth` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete` で必須                   | OAuth クライアントの client_secret (`auth-url` ・ `token-status` では不要)                                                      |
-| `GOOGLE_HEALTH_TOKEN_PATH`    | `auth` ・ `token` ・ `token-status` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete` で必須 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。推奨値: `~/.local/state/google-health/token.json` |
+Data Access への googlehealth スコープの登録は不要。既定の 8 スコープの名前は「初回認可」節の既定スコープ、または「データ型とスコープ」表にある。Desktop app 型 client は redirect URI の登録も不要。
+
+次の環境変数を用意する。`redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。
+
+| 変数名                        | 必須                                                                                                                      | 意味                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_HEALTH_CLIENT_ID`     | 必須                                                                                                                      | OAuth クライアントの client_id                                                                                                  |
+| `GOOGLE_HEALTH_CLIENT_SECRET` | `auth` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete` で必須 | OAuth クライアントの client_secret (`auth-url` では不要)                                                                        |
+| `GOOGLE_HEALTH_TOKEN_PATH`    | `auth` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete` で必須 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。推奨値: `~/.local/state/google-health/token.json` |
 
 `GOOGLE_HEALTH_TOKEN_PATH` の親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。推奨パスの場合は次のとおり。
 
@@ -77,22 +84,65 @@ GOOGLE_HEALTH_CLIENT_ID=<client_id> \
 2. 認可後 `http://localhost:8765/?code=...` へリダイレクトされ、`auth` がそれを受信して自動でトークン交換・保存まで行い、ブラウザには「認可完了。このタブは閉じてよい」の HTML を返して終了する (exit 0)。
 3. 認可がエラーだった場合 (`?error=...`) は標準エラーにエラー内容を出し、ブラウザには 400 の HTML を返して終了する (exit 1)。5 分以内に応答が無ければタイムアウトとして exit 1 になる。
 4. 既定スコープは `activity_and_fitness` ・ `health_metrics_and_measurements` ・ `sleep` ・ `nutrition` の readonly・writeonly 計 8 種。絞る・広げる場合は `--scope` を繰り返し指定する (`-s <scope> -s <scope> ...`)。
-5. `--port` (既定 8765) で待ち受け port を変えられる (`npx --no --prefix "<scripts の絶対パス>" -- auth --port <n>`)。変えた場合は Cloud Console の Authorized redirect URIs (登録 URI) も同じ port の `http://localhost:<port>` に変更しておく。
+5. `--port` (既定 8765) で待ち受け port を変えられる (`npx --no --prefix "<scripts の絶対パス>" -- auth --port <n>`)。Desktop app 型 client は redirect URI の登録が不要なので、port を変えても Cloud Console での作業は無い。
 
-成功するとトークンファイル (`GOOGLE_HEALTH_TOKEN_PATH`) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `refresh_token_expires_in` ・ `scope` ・ `token_type` ・ `obtained_at` ・ `refresh_token_obtained_at` を書き込む。`obtained_at` ・ `refresh_token_obtained_at` はいずれも RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。トークン自体は標準出力に出さない。
+成功するとトークンファイル (`GOOGLE_HEALTH_TOKEN_PATH`) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。トークン自体は標準出力に出さない。標準出力には認可 URL の行を出し、成功時にはその後に次を出す。
 
-実際のトークンファイルの構造 (`access_token` ・ `refresh_token` の値は `<masked>` に置換、他は実物、2026-09-27 取得)。今回は `auth` で新規に 8 スコープを認可したため、`obtained_at` と `refresh_token_obtained_at` が同時刻になっている (`computeTokenStatus` は `refresh_token_obtained_at` が無い旧形式ファイルでは `obtained_at` を fallback に使って動く)。
+実測 (2026-12-06 取得): `auth` の標準出力のうち、成功時の出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
+
+```sh
+GOOGLE_HEALTH_CLIENT_ID=<client_id> GOOGLE_HEALTH_CLIENT_SECRET=<client_secret> GOOGLE_HEALTH_TOKEN_PATH=<トークンファイルの絶対パス> npx --no --prefix "<scripts の絶対パス>" -- auth
+```
+
+```json
+{
+  "token_path": "/home/<user>/.local/state/google-health/token-personal.json"
+}
+```
+
+実際のトークンファイルの構造 (`access_token` ・ `refresh_token` の値は `<masked>` に置換、他は実物、2026-12-06 取得)。上の `auth` の実行で保存されたファイルで、表示に使ったコマンドは次のとおり。
+
+```sh
+jq '.access_token="<masked>" | .refresh_token="<masked>"' <トークンファイルの絶対パス>
+```
 
 ```jsonc
 {
   "access_token": "<masked>",
   "expires_in": 3599,
   "refresh_token": "<masked>",
-  "refresh_token_expires_in": 604799,
-  "scope": "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.writeonly https://www.googleapis.com/auth/googlehealth.activity_and_fitness.writeonly https://www.googleapis.com/auth/googlehealth.nutrition.readonly https://www.googleapis.com/auth/googlehealth.sleep.readonly https://www.googleapis.com/auth/googlehealth.sleep.writeonly https://www.googleapis.com/auth/googlehealth.nutrition.writeonly",
+  "scope": "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly https://www.googleapis.com/auth/googlehealth.activity_and_fitness.writeonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.writeonly https://www.googleapis.com/auth/googlehealth.nutrition.readonly https://www.googleapis.com/auth/googlehealth.sleep.readonly https://www.googleapis.com/auth/googlehealth.nutrition.writeonly https://www.googleapis.com/auth/googlehealth.sleep.writeonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
   "token_type": "Bearer",
-  "obtained_at": "2026-09-27T11:27:38.848Z",
-  "refresh_token_obtained_at": "2026-09-27T11:27:38.848Z"
+  "obtained_at": "2026-12-06T02:12:52.409Z"
+}
+```
+
+`/token` (authorization_code 交換) の応答のキーと型は次の 5 つ。`refresh_token_expires_in` は含まれない。この応答の 5 キーを `toStoredToken` がそのまま写し、スクリプトが保存時に付ける `obtained_at` を足して保存したものが、上のトークンファイルの実例である。`obtained_at` は応答のキーではない。
+
+| キー            | 型     | 備考                   |
+| --------------- | ------ | ---------------------- |
+| `access_token`  | string |                        |
+| `expires_in`    | number | 3599                   |
+| `refresh_token` | string |                        |
+| `scope`         | string | 8 スコープの空白区切り |
+| `token_type`    | string | `Bearer`               |
+
+次はアクセストークンの更新 (`grant_type=refresh_token`) の応答の実サンプルで、`lib/oauth.ts` の `refreshToken` がパースする。取得日は 2026-12-06 で、`access_token` の値は `<masked>` に置換し、他は実物である。応答に `refresh_token` と `refresh_token_expires_in` は含まれず、`applyRefresh` は前回の `refresh_token` を引き継ぐ。取得に使ったリクエストを `curl` で書くと次のとおり。
+
+```sh
+curl -sS https://oauth2.googleapis.com/token \
+  -d client_id=<client_id> \
+  -d client_secret=<client_secret> \
+  -d grant_type=refresh_token \
+  -d refresh_token=<refresh_token>
+```
+
+```json
+{
+  "access_token": "<masked>",
+  "expires_in": 3599,
+  "scope": "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly https://www.googleapis.com/auth/googlehealth.activity_and_fitness.writeonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.writeonly https://www.googleapis.com/auth/googlehealth.nutrition.readonly https://www.googleapis.com/auth/googlehealth.sleep.readonly https://www.googleapis.com/auth/googlehealth.nutrition.writeonly https://www.googleapis.com/auth/googlehealth.sleep.writeonly https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+  "token_type": "Bearer"
 }
 ```
 
@@ -117,58 +167,23 @@ GOOGLE_HEALTH_CLIENT_ID=<client_id> \
      npx --no --prefix "<scripts の絶対パス>" -- token <認可コード>
    ```
 
-   成功するとトークンファイル (`GOOGLE_HEALTH_TOKEN_PATH`) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `refresh_token_expires_in` ・ `scope` ・ `token_type` ・ `obtained_at` ・ `refresh_token_obtained_at` を書き込む (構造は「auth (主)」節のトークンファイルの実例を参照)。`obtained_at` ・ `refresh_token_obtained_at` はいずれも RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。標準出力へは次を返し、トークン自体は出力しない。
+   成功するとトークンファイル (`GOOGLE_HEALTH_TOKEN_PATH`) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む (構造は「auth (主)」節のトークンファイルの実例を参照)。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。標準出力へは次を返し、トークン自体は出力しない。
 
-   ```jsonc
+   実測 (2026-12-06 取得): `token --port 8766 <認可コード>` の標準出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
+
+   ```sh
+   GOOGLE_HEALTH_CLIENT_ID=<client_id> GOOGLE_HEALTH_CLIENT_SECRET=<client_secret> GOOGLE_HEALTH_TOKEN_PATH=<トークンファイルの絶対パス> npx --no --prefix "<scripts の絶対パス>" -- token --port 8766 <認可コード>
+   ```
+
+   ```json
    {
-     "token_path": "...",
-     "expires_in": 3600,
-     "refresh_token_expires_in": 604800,
-     "obtained_at": "2026-09-26T00:00:00.000Z"
+     "token_path": "/home/<user>/.local/state/google-health/token-personal.json",
+     "expires_in": 3599,
+     "obtained_at": "2026-12-06T02:08:41.039Z"
    }
    ```
 
    `auth-url` で `--port` を変えた場合は `token` にも同じ `--port` を渡す。
-
-### 再認可
-
-7 日ごとの再認可が必要。`token-status` でリフレッシュトークンの残り日数を確認し、失効前 (目安 1〜2 日前) に上記の認可を繰り返す。手段は `auth` が主で、退路は `auth-url` + `token`。
-
-```sh
-GOOGLE_HEALTH_TOKEN_PATH=<トークンファイルの絶対パス> \
-  npx --no --prefix "<scripts の絶対パス>" -- token-status
-```
-
-実行結果 (実測、2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- token-status`。
-
-```json
-{
-  "access_token_expires_in_sec": 3556,
-  "refresh_token_expires_in_days": 7,
-  "refresh_token_expired": false
-}
-```
-
-`refresh_token_expired` が `true` のとき (残り日数が 0 以下) は、標準エラーに再認可が必要な旨を出して exit code 2 で終了する。このとき JSON は出力しない。exit code の全体は次のとおり。
-
-| exit code | 意味                                                                                                           |
-| --------- | -------------------------------------------------------------------------------------------------------------- |
-| 0         | 有効。標準出力に上の JSON を出す                                                                               |
-| 2         | リフレッシュトークンが失効している (再認可が必要)                                                              |
-| 1         | 判定できなかった。依存 (gunshi) 未インストール・環境変数の欠落・トークンファイルが読めない・フィールド欠落など |
-
-### skill の外から非対話で呼ぶ
-
-cron・監視スクリプトなど skill の外から `token-status` を呼ぶ場合の入口は次のコマンドで固定する。
-
-```sh
-npx --no --prefix "<scripts の絶対パス>" -- token-status
-```
-
-- 標準出力の JSON の形は上の実測サンプルのとおり。
-- 呼び出し側は exit code 2 を「再認可が必要」と扱う。1 は「判定できなかった」であり、失効とは限らない。理由: 依存未インストールでも Node が exit code 1 で落ちるため、1 を失効とみなすと誤検知する。
-- `token-status` はサーバへ問い合わせず、トークンファイルに記録されたリフレッシュトークンの取得時刻 (`refresh_token_obtained_at`、無ければ `obtained_at`) と `refresh_token_expires_in` から期限を計算する。公称の期限より前にサーバ側で失効したリフレッシュトークンは検出できず、exit code 0 になる。その場合は他のコマンドが refresh で exit code 1 になる。
-- exit code 1 を無視しない。セットアップや設定の不備で判定できなかった状態 (依存未導入・未認可でトークンファイルが無い・環境変数の欠落等) なので、exit code 2 とは別に通知する。原因は stderr で見分ける。依存未導入は `node_modules` が無い状態で、モジュール解決エラーで exit code 1 になるので、`npm ci --omit=dev --prefix "<scripts の絶対パス>"` で解消する。
 
 ## サブコマンド
 
@@ -359,7 +374,7 @@ GOOGLE_HEALTH_CLIENT_ID=<client_id> \
 
 公開リポジトリのため、サンプル中の測定値・ID・日時はダミー値に置き換えている。構造と型は実測のまま。
 
-次のサンプルは、いずれも現行のコマンド `npx --no --prefix "<scripts の絶対パス>" -- <サブコマンド>` で実測したもの。`datapoints` ・ `daily-rollup` の各サンプル (sleep・steps・active-minutes・distance・exercise・heart-rate・weight・body-fat・total-calories・daily-rollup steps) は 2026-10-12 に取得した。`token-status` の出力例は「再認可」節にあり、同日に取得した。書き込み系の `create nutrition-log` ・ `get` ・ `update` ・ `datapoints nutrition-log` ・ `batch-delete` のサンプルは 2026-10-13 に取得した。書き込み系ではテスト用の記録を作成し、検証後に `batch-delete` で削除した。削除後の `datapoints nutrition-log` で残存なしを確認済み。
+次のサンプルは、いずれも現行のコマンド `npx --no --prefix "<scripts の絶対パス>" -- <サブコマンド>` で実測したもの。`datapoints` ・ `daily-rollup` の各サンプル (sleep・steps・active-minutes・distance・exercise・heart-rate・weight・body-fat・total-calories・daily-rollup steps) は 2026-10-12 に取得した。書き込み系の `create nutrition-log` ・ `get` ・ `update` ・ `datapoints nutrition-log` ・ `batch-delete` のサンプルは 2026-10-13 に取得した。書き込み系ではテスト用の記録を作成し、検証後に `batch-delete` で削除した。削除後の `datapoints nutrition-log` で残存なしを確認済み。
 
 ### datapoints sleep --reconcile (公式ドキュメント掲載の例)
 
@@ -1359,21 +1374,42 @@ invalid_grant (実測、2026-09-26 JST 取得): OAuth token endpoint (`https://o
 }
 ```
 
+403 (実測、2026-12-06 取得): Google Health API を有効化する前に `datapoints steps` を実行した際の応答。取得コマンドは `npx --no --prefix "<scripts の絶対パス>" -- datapoints steps --from 2026-12-05 --to 2026-12-06`。`details` の 2 番目以降の要素は省略した。プロジェクト番号は `<project_number>` に置換してある。
+
+```json
+{
+  "error": {
+    "code": 403,
+    "message": "Google Health API has not been used in project <project_number> before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/health.googleapis.com/overview?project=<project_number> then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.",
+    "status": "PERMISSION_DENIED",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "SERVICE_DISABLED",
+        "domain": "googleapis.com",
+        "metadata": {
+          "consumer": "projects/<project_number>",
+          "service": "health.googleapis.com",
+          "containerInfo": "<project_number>",
+          "serviceTitle": "Google Health API",
+          "activationUrl": "https://console.developers.google.com/apis/api/health.googleapis.com/overview?project=<project_number>"
+        }
+      }
+    ]
+  }
+}
+```
+
 429 (レート制限): 実測できていない (300 requests/minute を短時間で使い切る手段が無い)。公式ドキュメントにも 429 時の JSON 形の記載が見当たらない。`datapoints`・`daily-rollup` は非 2xx 全般を同じ経路 (HTTP ステータスと生のレスポンスボディをそのまま stderr に出力) で扱うため、429 が来ても body をそのまま出す。
 
 ## エラー時の挙動
 
 - `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete` ・ `/token` のいずれも、非 2xx レスポンス (429 を含む) は HTTP ステータスと生のレスポンスボディを stderr に出力し、exit code 1 で終了する。リトライしない。値を捏造しない。
-- アクセストークンの更新 (refresh) に失敗した場合は、リフレッシュトークンが失効している可能性がある旨と `npx --no --prefix "<scripts の絶対パス>" -- auth` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。失効しているかどうかは区別せず、失効していても exit code 1 になる。再認可の要否は `token-status` の exit code 2 を基準に判断する。ただし `token-status` はサーバへ問い合わせず、トークンファイルに記録されたリフレッシュトークンの取得時刻 (`refresh_token_obtained_at`、無ければ `obtained_at`) と `refresh_token_expires_in` から期限を計算するだけである。公称の期限より前にサーバ側で失効したリフレッシュトークンは検出できず、`token-status` は exit code 0 を返す。その場合は他のコマンドが refresh で exit code 1 になる。
-- `token-status` はリフレッシュトークンが失効済み (残り日数 0 以下) なら再認可が必要な旨を stderr に出力し、exit code 2 で終了する。このとき JSON は出力しない。
-- `token-status` でトークンファイルが読めない・必要なフィールドが揃っていない・環境変数が欠落している・依存が未インストールの場合は、失効とは区別して exit code 1 で終了する。stderr に出るものは原因ごとに異なる。
-  - 環境変数の欠落・トークンファイルが読めない・フィールドの欠落: この skill が理由を日本語で出力する。
-  - 依存の未インストール: Node の `ERR_MODULE_NOT_FOUND` のスタックが出る。skill 側は理由を出力できない。
-- 呼び出し側は exit code 2 を「再認可が必要」と扱う。サーバ側で先に失効した場合は exit code 0 のままなので、他のコマンドの refresh 失敗 (exit code 1) も再認可の要否の判断材料にする。
+- アクセストークンの更新 (refresh) に失敗した場合 (リフレッシュトークンの取り消し等) は、リフレッシュトークンが失効している可能性がある旨と `npx --no --prefix "<scripts の絶対パス>" -- auth` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。再認可の手順は「初回認可」節と同じ。
 
 ## 対象外
 
-- loms-claw 側の組み込み (compose の環境変数、トークンファイルの置き場、system-prompt、再認可を促す cron)。
+- loms-claw 側の組み込み (compose の環境変数、トークンファイルの置き場、system-prompt)。
 - Health Planet (別 skill `healthplanet`)、筋トレメニュー管理、PFC やカロリーの推定 (bot 側)。
 - プロフィール・ペアリング済みデバイス情報の取得・変更。
 - Fitbit Web API・Google Fit (廃止済み)・Health Connect (端末内 API) を直接扱うこと。
