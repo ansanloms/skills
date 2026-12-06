@@ -8,13 +8,14 @@ import {
   defaultTokenPath,
   loadAuthUrlConfig,
   loadTokenConfig,
-  stateDir,
+  configDir,
 } from "./config.ts";
 
 const VARS = [
   "GOOGLE_HEALTH_CLIENT_ID",
   "GOOGLE_HEALTH_CLIENT_SECRET",
   "GOOGLE_HEALTH_TOKEN_PATH",
+  "XDG_CONFIG_HOME",
   "XDG_STATE_HOME",
 ] as const;
 
@@ -57,8 +58,8 @@ after(() => {
   }
 });
 
-/** XDG_STATE_HOME 用の一時ディレクトリを作り、client ファイルを置く (body が無ければ置かない)。 */
-function makeStateHome(body?: string): string {
+/** XDG_CONFIG_HOME 用の一時ディレクトリを作り、client ファイルを置く (body が無ければ置かない)。 */
+function makeConfigHome(body?: string): string {
   const xdg = mkdtempSync(join(tmpdir(), "gh-config-"));
   tmpDirs.push(xdg);
   if (body !== undefined) {
@@ -72,9 +73,9 @@ const CLIENT_JSON = JSON.stringify({
   installed: { client_id: "cid", client_secret: "secret" },
 });
 
-test("stateDir: XDG_STATE_HOME が絶対パスならその下の google-health", () => {
-  withEnv({ XDG_STATE_HOME: "/tmp/xdg" }, () => {
-    assert.equal(stateDir(), "/tmp/xdg/google-health");
+test("configDir: XDG_CONFIG_HOME が絶対パスならその下の google-health", () => {
+  withEnv({ XDG_CONFIG_HOME: "/tmp/xdg" }, () => {
+    assert.equal(configDir(), "/tmp/xdg/google-health");
     assert.equal(
       clientPath(),
       "/tmp/xdg/google-health/client_credentials.json",
@@ -83,32 +84,37 @@ test("stateDir: XDG_STATE_HOME が絶対パスならその下の google-health",
   });
 });
 
-test("stateDir: XDG_STATE_HOME が未設定なら HOME 配下", () => {
+test("configDir: XDG_CONFIG_HOME が未設定なら HOME 配下", () => {
   withEnv({}, () => {
-    assert.equal(
-      stateDir(),
-      join(homedir(), ".local", "state", "google-health"),
-    );
+    assert.equal(configDir(), join(homedir(), ".config", "google-health"));
   });
 });
 
-test("stateDir: XDG_STATE_HOME が相対パスなら無視して HOME 配下", () => {
-  withEnv({ XDG_STATE_HOME: "relative/dir" }, () => {
+test("configDir: XDG_CONFIG_HOME が相対パスなら無視して HOME 配下", () => {
+  withEnv({ XDG_CONFIG_HOME: "relative/dir" }, () => {
+    assert.equal(configDir(), join(homedir(), ".config", "google-health"));
+  });
+});
+
+test("clientPath: XDG_STATE_HOME を設定しても置き場所に影響しない", () => {
+  const stateHome = mkdtempSync(join(tmpdir(), "gh-state-"));
+  tmpDirs.push(stateHome);
+  withEnv({ XDG_STATE_HOME: stateHome }, () => {
     assert.equal(
-      stateDir(),
-      join(homedir(), ".local", "state", "google-health"),
+      clientPath(),
+      join(homedir(), ".config", "google-health", "client_credentials.json"),
     );
   });
 });
 
 test("loadAuthUrlConfig: client ファイルが無ければ auth-setup を含む例外", () => {
-  withEnv({ XDG_STATE_HOME: makeStateHome() }, () => {
+  withEnv({ XDG_CONFIG_HOME: makeConfigHome() }, () => {
     assert.throws(() => loadAuthUrlConfig(), /auth-setup/);
   });
 });
 
 test("loadAuthUrlConfig: client ファイルから読める (redirectUri は既定 port から組み立て)", () => {
-  withEnv({ XDG_STATE_HOME: makeStateHome(CLIENT_JSON) }, () => {
+  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
     const config = loadAuthUrlConfig();
     assert.deepEqual(config.clientId, "cid");
     assert.deepEqual(config.redirectUri, "http://localhost:8765");
@@ -116,21 +122,21 @@ test("loadAuthUrlConfig: client ファイルから読める (redirectUri は既�
 });
 
 test("loadAuthUrlConfig: port を渡すと redirectUri がその port になる", () => {
-  withEnv({ XDG_STATE_HOME: makeStateHome(CLIENT_JSON) }, () => {
+  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
     const config = loadAuthUrlConfig(9999);
     assert.deepEqual(config.redirectUri, "http://localhost:9999");
   });
 });
 
 test("loadTokenConfig: client ファイルが無ければ auth-setup を含む例外", () => {
-  withEnv({ XDG_STATE_HOME: makeStateHome() }, () => {
+  withEnv({ XDG_CONFIG_HOME: makeConfigHome() }, () => {
     assert.throws(() => loadTokenConfig(), /auth-setup/);
   });
 });
 
-test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH 未設定なら <stateDir>/token.json", () => {
-  const xdg = makeStateHome(CLIENT_JSON);
-  withEnv({ XDG_STATE_HOME: xdg }, () => {
+test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH 未設定なら <configDir>/token.json", () => {
+  const xdg = makeConfigHome(CLIENT_JSON);
+  withEnv({ XDG_CONFIG_HOME: xdg }, () => {
     const config = loadTokenConfig();
     assert.deepEqual(
       config.tokenPath,
@@ -142,7 +148,7 @@ test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH 未設定なら <stateDir>/token
 test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH を設定するとその値になる", () => {
   withEnv(
     {
-      XDG_STATE_HOME: makeStateHome(CLIENT_JSON),
+      XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON),
       GOOGLE_HEALTH_TOKEN_PATH: "/tmp/t.json",
     },
     () => {
@@ -152,8 +158,8 @@ test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH を設定するとその値に�
 });
 
 test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH が空なら既定に戻る", () => {
-  const xdg = makeStateHome(CLIENT_JSON);
-  withEnv({ XDG_STATE_HOME: xdg, GOOGLE_HEALTH_TOKEN_PATH: "" }, () => {
+  const xdg = makeConfigHome(CLIENT_JSON);
+  withEnv({ XDG_CONFIG_HOME: xdg, GOOGLE_HEALTH_TOKEN_PATH: "" }, () => {
     assert.deepEqual(
       loadTokenConfig().tokenPath,
       join(xdg, "google-health", "token.json"),
@@ -162,7 +168,7 @@ test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH が空なら既定に戻る", ()
 });
 
 test("loadTokenConfig: client ファイルから読める (redirectUri は既定 port から組み立て)", () => {
-  withEnv({ XDG_STATE_HOME: makeStateHome(CLIENT_JSON) }, () => {
+  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
     const config = loadTokenConfig();
     assert.deepEqual(config.clientId, "cid");
     assert.deepEqual(config.clientSecret, "secret");
@@ -171,7 +177,7 @@ test("loadTokenConfig: client ファイルから読める (redirectUri は既定
 });
 
 test("loadTokenConfig: port を渡すと redirectUri がその port になる", () => {
-  withEnv({ XDG_STATE_HOME: makeStateHome(CLIENT_JSON) }, () => {
+  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
     const config = loadTokenConfig(9999);
     assert.deepEqual(config.redirectUri, "http://localhost:9999");
   });
@@ -180,7 +186,7 @@ test("loadTokenConfig: port を渡すと redirectUri がその port になる", 
 test("loadTokenConfig: 旧環境変数を設定しても client ファイルの値が使われる", () => {
   withEnv(
     {
-      XDG_STATE_HOME: makeStateHome(CLIENT_JSON),
+      XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON),
       GOOGLE_HEALTH_CLIENT_ID: "old-id",
       GOOGLE_HEALTH_CLIENT_SECRET: "old-secret",
     },

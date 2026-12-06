@@ -28,7 +28,7 @@ Fitbit Web API を直接叩く用途・Google Fit・Health Connect の代替で�
 
 ## 導入
 
-初回認可の前に、Google Cloud からダウンロードした OAuth client の JSON を `auth-setup --oauth-client-file <path>` で取り込む。`auth-setup` が既定のディレクトリ (`${XDG_STATE_HOME:-$HOME/.local/state}/google-health`) を作る。`GOOGLE_HEALTH_TOKEN_PATH` で別の場所を指すときだけ、その親ディレクトリを作成しておく (例: `mkdir -p -m 700 <親ディレクトリ>`)。
+初回認可の前に、Google Cloud からダウンロードした OAuth client の JSON を `auth-setup --oauth-client-file <path>` で取り込む。`auth-setup` が既定のディレクトリ (`${XDG_CONFIG_HOME:-$HOME/.config}/google-health`) を作る。`GOOGLE_HEALTH_TOKEN_PATH` で別の場所を指すときだけ、その親ディレクトリを作成しておく (例: `mkdir -p -m 700 <親ディレクトリ>`)。
 
 詳細は [SKILL.md](./SKILL.md) を参照。必要な場面でだけ読む詳細は `references/` にある。
 
