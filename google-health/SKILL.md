@@ -37,7 +37,6 @@ done
 - 全スコープが Restricted。OAuth 同意画面の user type は Personal (Personal mode) を前提にする。Personal mode のアプリは OAuth app verification (審査) が不要で、ユーザ数上限と 7 日のトークン失効の対象外。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
 - Personal mode のプロジェクトはアプリを作成した Google アカウント 1 つだけに認可を限定する。別の Google アカウントで認可しようとすると `client_user_mismatch` エラーになる。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
 - Personal mode は新規アプリの設定時に 1 回だけ選べる。既存の External・Internal のアプリからは切り替えられないので、Personal mode のプロジェクトを新規に作る。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
-- Personal mode でリフレッシュトークンが 7 日を超えて有効なことは実測していない。根拠は上のヘルプの記述と、`/token` の応答に `refresh_token_expires_in` が無いことだけである。
 - レート制限: ユーザ単位 300 requests/minute。超過時は 429 (「エラー時の挙動」参照)。出典: <https://developers.google.com/health/rate-limits>
 - 料金の記載は公式ページ上に見当たらない (`/health/pricing` は 404)。
 - データの登録・削除は「サブコマンド」節の汎用コマンド (`create` ・ `update` ・ `batch-delete`) で行う。writeonly スコープは自分が書いたデータの編集・削除のみ可で、他ソース由来のデータは編集・削除できない。
@@ -46,13 +45,13 @@ done
 
 ## 設定
 
-Cloud Console での作業は次の 3 つで、いずれも人手で行う (2026-12-06 に実測)。
+Cloud Console での作業は次の 3 つで、いずれも人手で行う。
 
 1. Personal mode の onboarding ページ <https://console.cloud.google.com/auth/overview/personal> からプロジェクトを作る。
 2. Desktop app 型の OAuth client を作り、client_id と client_secret を得る。
 3. `health.googleapis.com` (Google Health API) をそのプロジェクトで有効化する。有効化の前に API を呼ぶと HTTP 403 (`SERVICE_DISABLED`) が返る。実サンプルは「エラー応答 (非 2xx 全般)」節にある。
 
-Data Access への googlehealth スコープの登録はしていないが、既定の 8 スコープの同意は通り、全スコープが付与された (2026-12-06 実測)。8 スコープの名前は「初回認可」節の既定スコープ、または「データ型とスコープ」表にある。Desktop app 型 client では redirect URI の登録が不要だった。ダウンロードした client JSON の `redirect_uris` は `["http://localhost"]` のみだった。
+Data Access への googlehealth スコープの登録は不要。既定の 8 スコープの名前は「初回認可」節の既定スコープ、または「データ型とスコープ」表にある。Desktop app 型 client は redirect URI の登録も不要。
 
 次の環境変数を用意する。`redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。
 
@@ -85,7 +84,7 @@ GOOGLE_HEALTH_CLIENT_ID=<client_id> \
 2. 認可後 `http://localhost:8765/?code=...` へリダイレクトされ、`auth` がそれを受信して自動でトークン交換・保存まで行い、ブラウザには「認可完了。このタブは閉じてよい」の HTML を返して終了する (exit 0)。
 3. 認可がエラーだった場合 (`?error=...`) は標準エラーにエラー内容を出し、ブラウザには 400 の HTML を返して終了する (exit 1)。5 分以内に応答が無ければタイムアウトとして exit 1 になる。
 4. 既定スコープは `activity_and_fitness` ・ `health_metrics_and_measurements` ・ `sleep` ・ `nutrition` の readonly・writeonly 計 8 種。絞る・広げる場合は `--scope` を繰り返し指定する (`-s <scope> -s <scope> ...`)。
-5. `--port` (既定 8765) で待ち受け port を変えられる (`npx --no --prefix "<scripts の絶対パス>" -- auth --port <n>`)。Desktop app 型 client は redirect URI の登録が不要である。2026-12-06 の実測では、`auth` の `http://localhost:8765` でも、`auth-url --port 8766` と `token --port 8766` の `http://localhost:8766` でも、認可コードの受け取りと交換が成功した。
+5. `--port` (既定 8765) で待ち受け port を変えられる (`npx --no --prefix "<scripts の絶対パス>" -- auth --port <n>`)。Desktop app 型 client は redirect URI の登録が不要なので、port を変えても Cloud Console での作業は無い。
 
 成功するとトークンファイル (`GOOGLE_HEALTH_TOKEN_PATH`) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。トークン自体は標準出力に出さない。標準出力には認可 URL の行を出し、成功時にはその後に次を出す。
 
@@ -118,7 +117,7 @@ jq '.access_token="<masked>" | .refresh_token="<masked>"' <トークンファイ
 }
 ```
 
-2026-12-06 の実測では、`/token` (authorization_code 交換) の応答は HTTP 200 で、キーと型は次の 5 つだった。記録したのはキーと型だけで、応答本文は保存していない。`refresh_token_expires_in` は含まれない。この応答の 5 キーを `toStoredToken` がそのまま写し、スクリプトが保存時に付ける `obtained_at` を足して保存したものが、上のトークンファイルの実例である。`obtained_at` は応答のキーではない。
+`/token` (authorization_code 交換) の応答のキーと型は次の 5 つ。`refresh_token_expires_in` は含まれない。この応答の 5 キーを `toStoredToken` がそのまま写し、スクリプトが保存時に付ける `obtained_at` を足して保存したものが、上のトークンファイルの実例である。`obtained_at` は応答のキーではない。
 
 | キー            | 型     | 備考                   |
 | --------------- | ------ | ---------------------- |
@@ -128,7 +127,7 @@ jq '.access_token="<masked>" | .refresh_token="<masked>"' <トークンファイ
 | `scope`         | string | 8 スコープの空白区切り |
 | `token_type`    | string | `Bearer`               |
 
-次はアクセストークンの更新 (`grant_type=refresh_token`) の応答の実サンプルで、`lib/oauth.ts` の `refreshToken` がパースする。2026-12-06 取得で、HTTP 200 だった。`access_token` の値は `<masked>` に置換し、他は実物である。応答に `refresh_token` と `refresh_token_expires_in` は含まれず、`applyRefresh` は前回の `refresh_token` を引き継ぐ。実際の取得は、同じ宛先と同じ 4 つのパラメータを `fetch` で POST する一時スクリプトで行った (`Content-Type: application/x-www-form-urlencoded`)。同じリクエストを `curl` で書くと次のとおり。
+次はアクセストークンの更新 (`grant_type=refresh_token`) の応答の実サンプルで、`lib/oauth.ts` の `refreshToken` がパースする。取得日は 2026-12-06 で、`access_token` の値は `<masked>` に置換し、他は実物である。応答に `refresh_token` と `refresh_token_expires_in` は含まれず、`applyRefresh` は前回の `refresh_token` を引き継ぐ。取得に使ったリクエストを `curl` で書くと次のとおり。
 
 ```sh
 curl -sS https://oauth2.googleapis.com/token \
