@@ -1,6 +1,6 @@
 # Google Health のエラー応答の実例
 
-非 2xx のレスポンスボディの実サンプル (401・400・`invalid_grant`・403・429) と、`--filter` の 400 のエラー理由の対応表を置く。
+非 2xx のレスポンスボディの実サンプル (401・400・`invalid_grant`・`unauthorized_client`・403・429) と、`--filter` の 400 のエラー理由の対応表を置く。
 コマンドが非 2xx で終了したとき、エラーの原因を切り分けるときに読む。
 
 ## エラー応答 (非 2xx 全般)
@@ -58,6 +58,19 @@ invalid_grant (実測、2026-09-26 JST 取得): OAuth token endpoint (`https://o
 {
   "error": "invalid_grant",
   "error_description": "Bad Request"
+}
+```
+
+unauthorized_client (実測、2026-12-06 取得): `auth-setup` で OAuth client を取り込む前に取得してあったトークンファイルを `GOOGLE_HEALTH_TOKEN_PATH` で指し、アクセストークンが期限切れの状態で `daily-rollup steps` を実行した際に、トークン更新が HTTP 401 で返した本文。取り込んだ client で認可し直して取得したトークンファイルは、同じ手順で更新できた。取得コマンドは次のとおり。
+
+```sh
+GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンファイル> npx --no --prefix "<scripts の絶対パス>" -- daily-rollup steps --from=2026-12-06 --to=2026-12-06
+```
+
+```json
+{
+  "error": "unauthorized_client",
+  "error_description": "Unauthorized"
 }
 ```
 
