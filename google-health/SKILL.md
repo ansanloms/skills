@@ -42,11 +42,11 @@ Node.js 24.2 以上が要る。依存 (gunshi) は `<scripts の絶対パス>/no
 
 ### 環境変数
 
-| 変数名                        | 必須                  | 意味                                                                                                                            |
-| ----------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `GOOGLE_HEALTH_CLIENT_ID`     | 必須                  | OAuth クライアントの client_id                                                                                                  |
-| `GOOGLE_HEALTH_CLIENT_SECRET` | `auth-url` 以外で必須 | OAuth クライアントの client_secret (`auth-url` では不要)                                                                        |
-| `GOOGLE_HEALTH_TOKEN_PATH`    | `auth-url` 以外で必須 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。推奨値: `~/.local/state/google-health/token.json` |
+| 変数名                        | 必須                  | 意味                                                                                                                                |
+| ----------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `GOOGLE_HEALTH_CLIENT_ID`     | 必須                  | OAuth クライアントの client_id                                                                                                      |
+| `GOOGLE_HEALTH_CLIENT_SECRET` | `auth-url` 以外で必須 | OAuth クライアントの client_secret (`auth-url` では不要)                                                                            |
+| `GOOGLE_HEALTH_TOKEN_PATH`    | `auth-url` 以外で必須 | トークン (access_token・refresh_token 等) を保存する JSON ファイルの絶対パス。推奨値: `$HOME/.local/state/google-health/token.json` |
 
 `redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。
 
@@ -59,7 +59,7 @@ GOOGLE_HEALTH_CLIENT_ID=<client_id> \
   npx --no --prefix "<scripts の絶対パス>" -- <コマンド> [引数]
 ```
 
-`GOOGLE_HEALTH_TOKEN_PATH` は cwd に依存しないよう絶対パスで設定する。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。推奨パスの場合は `mkdir -p -m 700 ~/.local/state/google-health` で作る。この skill の CLI にファイルパス引数は無い (`--body` は JSON 文字列か `-` で標準入力)。
+`GOOGLE_HEALTH_TOKEN_PATH` は cwd に依存しないよう絶対パスで設定する。スクリプトは値をそのままパスとして使い、`~` を展開しない。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。推奨パスの場合は `mkdir -p -m 700 ~/.local/state/google-health` で作る。この skill の CLI にファイルパス引数は無い (`--body` は JSON 文字列か `-` で標準入力)。
 
 ### 認証
 
@@ -101,7 +101,10 @@ npx --no --prefix "<scripts の絶対パス>" -- datapoints steps --from=2026-04
 - `heart-rate` ・ `weight` ・ `body-fat` (いずれも Sample 型) は RFC3339 のみ受け付ける。日付形式を渡すとエラーになる。
 - `exercise` ・ `nutrition-log` は日付 (`YYYY-MM-DD`) のみ受け付ける。RFC3339 を渡すとエラーになる。理由: 実 API が `<型>.interval.start_time` を filter member として認めない。
 - `sleep` は `--from`/`--to` が起床時刻 (interval の終端) で切られる。理由: 実 API は開始基準の filter member (`civil_start_time`・`start_time`) を認めない。
+- `--from`/`--to` に渡した日付は記録時のローカル時刻 (civil time) の暦日として扱われる。JST で記録されたデータなら JST の暦日で切られる。
 - `sleep` は期間内の全セッション (昼寝を含む) を返す。夜の主睡眠は各レコードの `metadata.mainSleep: true` で見分ける。
+- `mainSleep` は 1 日のうち最長のセッションに付く。主睡眠でないレコードには `mainSleep` キー自体が無いので、値が `true` かどうかで判定する。夕方の睡眠がその日の最長なら、その記録に付く。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints>
+- 睡眠時間は `summary.minutesAsleep` で答える。AWAKE を除いた実睡眠の分数に当たる。就床から起床までの長さが要るときは `summary.minutesInSleepPeriod` を使う。
 - 「直近の睡眠」は `sleep.interval.endTime` が最新のレコードで選ぶ。「昨夜の睡眠」は `mainSleep: true` かつ `endTime` に `endUtcOffset` (JST なら `32400s`) を足して得た暦日が当日のレコードで選ぶ。sleep の `interval` に `civilStartTime`/`civilEndTime` は無い。
 - `weight` ・ `body-fat` に `--reconcile` を付けない。`--reconcile` は google-wearables (Fitbit・Pixel Watch) 由来のデータだけをマージするため、Health Connect 由来のこの 2 型は空の `{"dataPoints":[]}` になる。
 - 非対応の組み合わせ (exercise + RFC3339、heart-rate + 日付など) はリクエスト前にエラーになる。メッセージにどちらの形式なら通るかが書いてある。
@@ -126,6 +129,7 @@ npx --no --prefix "<scripts の絶対パス>" -- daily-rollup total-calories --f
 
 注意は次のとおり。
 
+- 1 日窓は記録時のローカル時刻 (civil time) の暦日で区切られる。JST で記録されたデータなら JST の 1 日ごとに集計される。
 - `total-calories` ・ `heart-rate` ・ `active-minutes` ・ `calories-in-heart-rate-zone` は期間 (`--to` の翌日 - `--from`) が 14 日を超えるとリクエスト前にエラーになる。
 - `calories-in-heart-rate-zone` は公式リファレンスの上限リストに載る型。この skill では未実測で、scope と filter メンバーは確認していない。
 - `POST .../dataTypes/<dataType>/dataPoints:dailyRollUp` を叩き、`nextPageToken` が空になるまで全ページ結合した `{"rollupDataPoints": [...]}` を出す。最終ページは両キー省略の `{}` で返ることがある。
@@ -192,7 +196,9 @@ npx --no --prefix "<scripts の絶対パス>" -- create nutrition-log --body='<J
 - `nutrition-log` の `energy` ・ `totalCarbohydrate` ・ `totalFat` は `{"kcal": <数値>}` ・ `{"grams": <数値>}` で通る。
 - `nutrition-log` の `nutrients[]` は `{"nutrient": "<enum 名、例 PROTEIN>", "quantity": {"grams": <数値>}}` で通る。`quantity` の型は `WeightQuantity`。
 - `interval` の `startTime` は `endTime` より厳密に前でなければならない。同一時刻だと 400 (`INVALID_TIME_RANGE`) になるので、単一時点の食事も 20 分程度の幅を持たせる。
-- JST で記録するときは、`interval` に `startUtcOffset`/`endUtcOffset` (`"32400s"`) を足すか、`startTime`/`endTime` を `+09:00` のようなオフセット付き RFC3339 で渡す。応答の `startTime`/`endTime` は UTC (`Z`) に正規化されるが、`civilStartTime`/`civilEndTime` は指定したオフセットの暦日時刻になる。
+- `interval` には `startUtcOffset`/`endUtcOffset` を必ず付ける (JST なら `"32400s"`)。理由: 公式リファレンスがこの 2 つを Required としている。`startTime`/`endTime` は `+09:00` のようなオフセット付き RFC3339 で渡す。
+- 公式リファレンスが `nutritionLog` で Required と明記するフィールドは `interval` だけ。`foodDisplayName` は食品の表示名で、実例はいずれも付けている。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints>
+  -応答の `startTime`/`endTime` は UTC (`Z`) に正規化されるが、`civilStartTime`/`civilEndTime` は指定したオフセットの暦日時刻になる。
 - `mealType` は公式リファレンスの enum: `MEAL_TYPE_UNSPECIFIED` ・ `BREAKFAST` ・ `LUNCH` ・ `DINNER` ・ `SNACK`。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints#DataPoint>
 - `nutrients[].nutrient` は `PROTEIN` のみ実測済みで、他の値は同ページの Nutrient enum を参照する。
 
