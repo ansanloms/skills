@@ -28,11 +28,11 @@ Fitbit Web API を直接叩く用途・Google Fit・Health Connect の代替で�
 
 ## 導入
 
-初回認可の前に `GOOGLE_HEALTH_TOKEN_PATH` の親ディレクトリを作成しておく (例: `mkdir -p -m 700 ~/.local/state/google-health`)。
+初回認可の前に、Google Cloud からダウンロードした OAuth client の JSON を `auth-setup --oauth-client-file <path>` で取り込む。`auth-setup` が既定のディレクトリ (`${XDG_STATE_HOME:-$HOME/.local/state}/google-health`) を作る。`GOOGLE_HEALTH_TOKEN_PATH` で別の場所を指すときだけ、その親ディレクトリを作成しておく (例: `mkdir -p -m 700 <親ディレクトリ>`)。
 
 詳細は [SKILL.md](./SKILL.md) を参照。必要な場面でだけ読む詳細は `references/` にある。
 
-- `references/setup.md`: 初回セットアップ (Cloud Console の作業、`auth` ・ `auth-url` ・ `token` の手順と出力の実例)。
+- `references/setup.md`: 初回セットアップ (Cloud Console の作業、`auth-setup` ・ `auth` ・ `auth-url` ・ `token` の手順と出力の実例)。
 - `references/responses-read.md`: 読み取り系 (`datapoints` ・ `daily-rollup` ・ `get`) の実サンプルと検証記録。
 - `references/responses-write.md`: 書き込み系 (`create` ・ `update` ・ `batch-delete`) の実サンプルと検証記録。
 - `references/errors.md`: 非 2xx のエラー応答の実サンプルと、filter のエラー理由の対応表。
