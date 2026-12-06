@@ -44,7 +44,6 @@ const command = define({
           {
             token_path: config.tokenPath,
             expires_in: stored.expires_in,
-            refresh_token_expires_in: stored.refresh_token_expires_in,
             obtained_at: stored.obtained_at,
           },
           null,

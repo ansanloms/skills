@@ -6,7 +6,6 @@ import { join } from "node:path";
 import {
   applyRefresh,
   assertTokenPathWritable,
-  computeTokenStatus,
   isExpired,
   readTokenFile,
   type StoredToken,
@@ -19,7 +18,6 @@ const SAMPLE: StoredToken = {
   access_token: "at",
   expires_in: 3600,
   refresh_token: "rt",
-  refresh_token_expires_in: 604800,
   scope: "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
   token_type: "Bearer",
   obtained_at: "2026-09-01T00:00:00.000Z",
@@ -221,6 +219,25 @@ test("readTokenFile: 必須フィールド欠落は例外", async () => {
   }
 });
 
+test("readTokenFile: 旧形式のファイル (失効関連フィールドあり) も例外なく読める", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "gh-"));
+  try {
+    const path = join(dir, "token.json");
+    await writeFile(
+      path,
+      JSON.stringify({
+        ...SAMPLE,
+        refresh_token_expires_in: 604800,
+        refresh_token_obtained_at: "2026-09-01T00:00:00.000Z",
+      }),
+    );
+    const token = await readTokenFile(path);
+    assert.deepEqual(token.access_token, SAMPLE.access_token);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("readTokenFile: 空ファイル (0 バイト) は未認可の案内付きで例外", async () => {
   const dir = await mkdtemp(join(tmpdir(), "gh-"));
   try {
@@ -263,12 +280,11 @@ test("isExpired: expires_in が有限数でなければ期限切れ扱い", () =
   assert.deepEqual(isExpired(token), true);
 });
 
-test("toStoredToken: exchangeCode のレスポンスをそのまま写し、refresh_token_obtained_at も obtained_at と揃える", () => {
+test("toStoredToken: exchangeCode のレスポンスをそのまま写し、obtained_at を付ける", () => {
   const resp: ExchangeCodeResponse = {
     access_token: "at",
     expires_in: 3600,
     refresh_token: "rt",
-    refresh_token_expires_in: 604800,
     scope: "scope-a",
     token_type: "Bearer",
   };
@@ -277,122 +293,42 @@ test("toStoredToken: exchangeCode のレスポンスをそのまま写し、refr
     access_token: "at",
     expires_in: 3600,
     refresh_token: "rt",
-    refresh_token_expires_in: 604800,
     scope: "scope-a",
     token_type: "Bearer",
     obtained_at: "2026-09-26T00:00:00.000Z",
-    refresh_token_obtained_at: "2026-09-26T00:00:00.000Z",
   });
 });
 
-test("applyRefresh: refresh_token_expires_in が応答に無ければ refresh_token_expires_in・refresh_token_obtained_at ともに据え置く", () => {
+test("applyRefresh: refresh_token が応答に無ければ前回の値を維持する", () => {
   const resp: RefreshResponse = { access_token: "at2", expires_in: 3600 };
   const now = new Date("2026-09-26T00:00:00.000Z");
-  const next = applyRefresh(SAMPLE, resp, now);
-  assert.deepEqual(next, {
+  assert.deepEqual(applyRefresh(SAMPLE, resp, now), {
     ...SAMPLE,
     access_token: "at2",
     expires_in: 3600,
     obtained_at: "2026-09-26T00:00:00.000Z",
   });
-  assert.deepEqual(next.refresh_token_obtained_at, undefined);
 });
 
-test("applyRefresh: refresh_token_expires_in が応答にあれば refresh_token_expires_in・refresh_token_obtained_at を組で更新する", () => {
+test("applyRefresh: refresh_token が応答にあれば差し替える", () => {
   const resp: RefreshResponse = {
     access_token: "at2",
     expires_in: 3600,
     refresh_token: "rt2",
-    refresh_token_expires_in: 500000,
   };
   const now = new Date("2026-09-26T00:00:00.000Z");
-  const next = applyRefresh(SAMPLE, resp, now);
-  assert.deepEqual(next.refresh_token, "rt2");
-  assert.deepEqual(next.refresh_token_expires_in, 500000);
-  assert.deepEqual(next.refresh_token_obtained_at, "2026-09-26T00:00:00.000Z");
+  assert.deepEqual(applyRefresh(SAMPLE, resp, now).refresh_token, "rt2");
 });
 
-test("computeTokenStatus: refresh_token 失効前は refresh_token_expired が false", () => {
-  const obtainedAt = new Date("2026-09-01T00:00:00.000Z");
-  const token: StoredToken = {
+test("applyRefresh: 旧形式の prev (失効関連フィールドあり) を渡しても結果に含めない", () => {
+  const legacy = {
     ...SAMPLE,
-    obtained_at: obtainedAt.toISOString(),
-    refresh_token_expires_in: 604800, // 7 日
-  };
-  const status = computeTokenStatus(token, obtainedAt);
-  assert.deepEqual(status.refresh_token_expired, false);
-  assert.deepEqual(status.refresh_token_expires_in_days, 7);
-});
-
-test("computeTokenStatus: refresh_token 失効後は refresh_token_expired が true", () => {
-  const obtainedAt = new Date("2026-09-01T00:00:00.000Z");
-  const now = new Date(obtainedAt.getTime() + 8 * 24 * 60 * 60 * 1000); // 8 日後
-  const token: StoredToken = {
-    ...SAMPLE,
-    obtained_at: obtainedAt.toISOString(),
-    refresh_token_expires_in: 604800, // 7 日
-  };
-  const status = computeTokenStatus(token, now);
-  assert.deepEqual(status.refresh_token_expired, true);
-});
-
-test("computeTokenStatus: refresh_token_obtained_at が無い旧形式ファイルは obtained_at を fallback に使う", () => {
-  const obtainedAt = new Date("2026-09-01T00:00:00.000Z");
-  const token: StoredToken = {
-    ...SAMPLE,
-    obtained_at: obtainedAt.toISOString(),
-    refresh_token_expires_in: 604800, // 7 日
-  };
-  // refresh_token_obtained_at が別に無いことを明示する。
-  assert.deepEqual(token.refresh_token_obtained_at, undefined);
-  const status = computeTokenStatus(token, obtainedAt);
-  assert.deepEqual(status.refresh_token_expires_in_days, 7);
-});
-
-test("computeTokenStatus: refresh_token_obtained_at があれば obtained_at と独立して残り日数を計算する", () => {
-  const obtainedAt = new Date("2026-09-01T00:00:00.000Z");
-  // refresh_token_obtained_at は obtained_at より 3 日前 (refresh で access_token だけ更新した想定)。
-  const refreshTokenObtainedAt = new Date(
-    obtainedAt.getTime() - 3 * 24 * 60 * 60 * 1000,
-  );
-  const token: StoredToken = {
-    ...SAMPLE,
-    obtained_at: obtainedAt.toISOString(),
-    refresh_token_obtained_at: refreshTokenObtainedAt.toISOString(),
-    refresh_token_expires_in: 604800, // 7 日
-  };
-  const status = computeTokenStatus(token, obtainedAt);
-  // 7 日 - 3 日 = 残り 4 日 (obtained_at 起点なら 7 日になってしまうところ)。
-  assert.deepEqual(status.refresh_token_expires_in_days, 4);
-});
-
-test("computeTokenStatus: 残り 1 時間でも expired は false (丸めた日数ではなく生の残り秒で判定する)", () => {
-  const refreshTokenObtainedAt = new Date("2026-09-01T00:00:00.000Z");
-  const now = new Date(
-    refreshTokenObtainedAt.getTime() +
-      6 * 24 * 60 * 60 * 1000 +
-      23 * 60 * 60 * 1000,
-  ); // 6 日 23 時間後 (残り 1 時間)
-  const token: StoredToken = {
-    ...SAMPLE,
-    obtained_at: refreshTokenObtainedAt.toISOString(),
-    refresh_token_obtained_at: refreshTokenObtainedAt.toISOString(),
-    refresh_token_expires_in: 604800, // 7 日
-  };
-  const status = computeTokenStatus(token, now);
-  assert.deepEqual(status.refresh_token_expired, false);
-  assert.deepEqual(status.refresh_token_expires_in_days, 0);
-});
-
-test("computeTokenStatus: obtained_at が日時として解釈できなければ例外 (exit 0 で誤魔化さない)", () => {
-  const token: StoredToken = { ...SAMPLE, obtained_at: "not-a-date" };
-  assert.throws(() => computeTokenStatus(token), /壊れている/);
-});
-
-test("computeTokenStatus: refresh_token_obtained_at が日時として解釈できなければ例外", () => {
-  const token: StoredToken = {
-    ...SAMPLE,
-    refresh_token_obtained_at: "not-a-date",
-  };
-  assert.throws(() => computeTokenStatus(token), /壊れている/);
+    refresh_token_expires_in: 604800,
+    refresh_token_obtained_at: "2026-09-01T00:00:00.000Z",
+  } as StoredToken;
+  const resp: RefreshResponse = { access_token: "at2", expires_in: 3600 };
+  const next = applyRefresh(legacy, resp, new Date("2026-09-26T00:00:00.000Z"));
+  assert.deepEqual(Object.keys(next).sort(), Object.keys(SAMPLE).sort());
+  assert.equal("refresh_token_expires_in" in next, false);
+  assert.equal("refresh_token_obtained_at" in next, false);
 });

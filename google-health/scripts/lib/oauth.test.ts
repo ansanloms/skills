@@ -62,7 +62,6 @@ test("exchangeCode: 正常系は access_token 等の全フィールドを返す"
         access_token: "at",
         expires_in: 3600,
         refresh_token: "rt",
-        refresh_token_expires_in: 604800,
         scope: "scope-a",
         token_type: "Bearer",
       }),
@@ -81,7 +80,36 @@ test("exchangeCode: 正常系は access_token 等の全フィールドを返す"
     access_token: "at",
     expires_in: 3600,
     refresh_token: "rt",
-    refresh_token_expires_in: 604800,
+    scope: "scope-a",
+    token_type: "Bearer",
+  });
+});
+
+test("exchangeCode: レスポンスに余分なキーがあっても返り値に含めない", async () => {
+  const fetchFn = () =>
+    Promise.resolve(
+      jsonResponse({
+        access_token: "at",
+        expires_in: 3600,
+        refresh_token: "rt",
+        refresh_token_expires_in: 604800,
+        scope: "scope-a",
+        token_type: "Bearer",
+      }),
+    );
+  const token = await exchangeCode(
+    {
+      clientId: "cid",
+      clientSecret: "secret",
+      redirectUri: "https://www.google.com",
+      code: "auth-code",
+    },
+    fetchFn as typeof fetch,
+  );
+  assert.deepEqual(token, {
+    access_token: "at",
+    expires_in: 3600,
+    refresh_token: "rt",
     scope: "scope-a",
     token_type: "Bearer",
   });
@@ -135,7 +163,6 @@ test("refreshToken: 正常系は grant_type=refresh_token で交換する (redir
         access_token: "at2",
         expires_in: 3600,
         refresh_token: "rt2",
-        refresh_token_expires_in: 604800,
       }),
     );
   };
@@ -150,13 +177,13 @@ test("refreshToken: 正常系は grant_type=refresh_token で交換する (redir
   assert.deepEqual(token.access_token, "at2");
 });
 
-test("refreshToken: レスポンスに refresh_token・refresh_token_expires_in が無ければ省略される", async () => {
+test("refreshToken: レスポンスに refresh_token が無ければ省略される", async () => {
   const fetchFn = () =>
     Promise.resolve(
       jsonResponse({
         access_token: "at2",
         expires_in: 3600,
-        // refresh_token・refresh_token_expires_in を含めない。
+        // refresh_token を含めない。
       }),
     );
   const token = await refreshToken(
@@ -171,7 +198,6 @@ test("refreshToken: レスポンスに refresh_token・refresh_token_expires_in 
     access_token: "at2",
     expires_in: 3600,
     refresh_token: undefined,
-    refresh_token_expires_in: undefined,
   });
 });
 

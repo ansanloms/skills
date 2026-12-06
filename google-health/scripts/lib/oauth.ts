@@ -53,17 +53,15 @@ export type ExchangeCodeResponse = {
   access_token: string;
   expires_in: number;
   refresh_token: string;
-  refresh_token_expires_in: number;
   scope: string;
   token_type: string;
 };
 
-/** refresh_token 更新のレスポンス。refresh_token・refresh_token_expires_in は返らないことがある。 */
+/** refresh_token 更新のレスポンス。refresh_token は返らないことがある。 */
 export type RefreshResponse = {
   access_token: string;
   expires_in: number;
   refresh_token?: string;
-  refresh_token_expires_in?: number;
 };
 
 /** レスポンス本文を JSON として解釈する。失敗すれば API 構造変化の可能性として例外。 */
@@ -131,15 +129,20 @@ export async function exchangeCode(
     typeof rec.access_token !== "string" ||
     typeof rec.expires_in !== "number" ||
     typeof rec.refresh_token !== "string" ||
-    typeof rec.refresh_token_expires_in !== "number" ||
     typeof rec.scope !== "string" ||
     typeof rec.token_type !== "string"
   ) {
     throw new Error(
-      "/token のレスポンスに access_token・expires_in・refresh_token・refresh_token_expires_in・scope・token_type が揃っていない (API 構造変化の可能性)。値を捏造せず停止する。",
+      "/token のレスポンスに access_token・expires_in・refresh_token・scope・token_type が揃っていない (API 構造変化の可能性)。値を捏造せず停止する。",
     );
   }
-  return rec as unknown as ExchangeCodeResponse;
+  return {
+    access_token: rec.access_token,
+    expires_in: rec.expires_in,
+    refresh_token: rec.refresh_token,
+    scope: rec.scope,
+    token_type: rec.token_type,
+  };
 }
 
 export type RefreshTokenParams = {
@@ -150,7 +153,7 @@ export type RefreshTokenParams = {
 
 /**
  * リフレッシュトークンでアクセストークンを更新する。redirect_uri は refresh_token grant では不要。
- * レスポンスに refresh_token・refresh_token_expires_in が含まれない場合は、呼び出し側で直前の値を引き継ぐ。
+ * レスポンスに refresh_token が含まれない場合は、呼び出し側で直前の値を引き継ぐ。
  */
 export async function refreshToken(
   params: RefreshTokenParams,
@@ -173,10 +176,7 @@ export async function refreshToken(
     rec === undefined ||
     typeof rec.access_token !== "string" ||
     typeof rec.expires_in !== "number" ||
-    (rec.refresh_token !== undefined &&
-      typeof rec.refresh_token !== "string") ||
-    (rec.refresh_token_expires_in !== undefined &&
-      typeof rec.refresh_token_expires_in !== "number")
+    (rec.refresh_token !== undefined && typeof rec.refresh_token !== "string")
   ) {
     throw new Error(
       "/token のレスポンスに access_token・expires_in が揃っていない (API 構造変化の可能性)。値を捏造せず停止する。",
@@ -186,8 +186,5 @@ export async function refreshToken(
     access_token: rec.access_token as string,
     expires_in: rec.expires_in as number,
     refresh_token: rec.refresh_token as string | undefined,
-    refresh_token_expires_in: rec.refresh_token_expires_in as
-      | number
-      | undefined,
   };
 }

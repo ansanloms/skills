@@ -23,7 +23,7 @@ const command = define({
       type: "number",
       short: "p",
       default: DEFAULT_PORT,
-      description: `待ち受ける port (既定 ${DEFAULT_PORT})。変える場合は Cloud Console の Authorized redirect URIs も同じ値の http://localhost:<port> に変更しておく`,
+      description: `待ち受ける port (既定 ${DEFAULT_PORT})`,
     },
     scope: {
       type: "string",
