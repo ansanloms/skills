@@ -20,25 +20,23 @@ export function redirectUriForPort(port: number): string {
 
 /**
  * client ファイル・トークンファイルを置くディレクトリ。
- * XDG_STATE_HOME が絶対パスならその下、それ以外 (未設定・空・相対パス) は `~/.local/state` の下の google-health。
+ * XDG_CONFIG_HOME が絶対パスならその下、それ以外 (未設定・空・相対パス) は `~/.config` の下の google-health。
  */
-export function stateDir(): string {
-  const xdg = process.env["XDG_STATE_HOME"];
+export function configDir(): string {
+  const xdg = process.env["XDG_CONFIG_HOME"];
   const base =
-    xdg !== undefined && isAbsolute(xdg)
-      ? xdg
-      : join(homedir(), ".local", "state");
+    xdg !== undefined && isAbsolute(xdg) ? xdg : join(homedir(), ".config");
   return join(base, "google-health");
 }
 
 /** `auth-setup` が取り込んだ OAuth client ファイルの場所。 */
 export function clientPath(): string {
-  return join(stateDir(), "client_credentials.json");
+  return join(configDir(), "client_credentials.json");
 }
 
 /** トークンファイルの既定の場所。 */
 export function defaultTokenPath(): string {
-  return join(stateDir(), "token.json");
+  return join(configDir(), "token.json");
 }
 
 /** auth-url コマンド向けの設定。client_secret は不要。 */
