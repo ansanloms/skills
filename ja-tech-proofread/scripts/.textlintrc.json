@@ -1,7 +1,7 @@
 {
   "rules": {
     "preset-ja-technical-writing": {
-      "sentence-length": { "max": 600 },
+      "sentence-length": { "max": 120 },
       "max-kanji-continuous-len": { "max": 15 },
       "no-mix-dearu-desumasu": {
         "preferInBody": "である",
