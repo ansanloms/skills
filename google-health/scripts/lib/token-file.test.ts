@@ -243,10 +243,7 @@ test("readTokenFile: 空ファイル (0 バイト) は未認可の案内付き�
   try {
     const path = join(dir, "token.json");
     await writeFile(path, "");
-    await assert.rejects(
-      () => readTokenFile(path),
-      /npx --no --prefix ".*" -- auth/,
-    );
+    await assert.rejects(() => readTokenFile(path), /node ".*\/cli\/auth\.ts"/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

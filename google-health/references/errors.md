@@ -64,7 +64,7 @@ invalid_grant (実測、2026-09-26 JST 取得): OAuth token endpoint (`https://o
 unauthorized_client (実測、2026-12-06 取得): `auth-setup` で OAuth client を取り込む前に取得してあったトークンファイルを `GOOGLE_HEALTH_TOKEN_PATH` で指し、アクセストークンが期限切れの状態で `daily-rollup steps` を実行した際に、トークン更新が HTTP 401 で返した本文。取り込んだ client で認可し直して取得したトークンファイルは、同じ手順で更新できた。取得コマンドは次のとおり。
 
 ```sh
-GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンファイル> npx --no --prefix "<scripts の絶対パス>" -- daily-rollup steps --from=2026-12-06 --to=2026-12-06
+GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンファイル> node "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from=2026-12-06 --to=2026-12-06
 ```
 
 ```json
@@ -74,7 +74,7 @@ GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンフ
 }
 ```
 
-403 (実測、2026-12-06 取得): Google Health API を有効化する前に `datapoints steps` を実行した際の応答。取得コマンドは `npx --no --prefix "<scripts の絶対パス>" -- datapoints steps --from 2026-12-05 --to 2026-12-06`。`details` の 2 番目以降の要素は省略した。プロジェクト番号は `<project_number>` に置換してある。
+403 (実測、2026-12-06 取得): Google Health API を有効化する前に `datapoints steps` を実行した際の応答。取得コマンドは `node "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-12-05 --to 2026-12-06`。`details` の 2 番目以降の要素は省略した。プロジェクト番号は `<project_number>` に置換してある。
 
 ```json
 {
