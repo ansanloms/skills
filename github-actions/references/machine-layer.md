@@ -19,7 +19,7 @@
 workflow が 1 つも無いリポジトリで引数なしの `actionlint -oneline` を実行すると、exit code は 3 になり、次の 1 行が出た。検査は行われていない。
 
 ```text
-no project was found in any parent directories of "/home/ansanloms/dev/github.com/ansanloms/skills". check workflows directory is put correctly in your Git repository
+no project was found in any parent directories of "/home/user/dev/github.com/ansanloms/skills". check workflows directory is put correctly in your Git repository
 ```
 
 ## zizmor

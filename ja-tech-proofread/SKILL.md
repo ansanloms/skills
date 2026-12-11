@@ -212,13 +212,13 @@ lint が意図的に開けた穴を意味の側から判定する群。lint の 
 ````markdown
 # 推敲報告: nvim-rule.md
 
-- 対象: /home/ansanloms/.claude/jobs/ce913ece/tmp/example/nvim-rule.md
+- 対象: /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md
 - モード: fix
 - 実行日時: 2026-11-25 15:33
 - 機械層 (実行順):
-  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- textlint --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" --fix /home/ansanloms/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
-  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- oxfmt -c "/home/user/dev/skills/ja-tech-proofread/scripts/.oxfmtrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/ansanloms/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
-  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- textlint --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/ansanloms/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- textlint --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" --fix /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- oxfmt -c "/home/user/dev/skills/ja-tech-proofread/scripts/.oxfmtrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- textlint --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
 - textlint: textlint@15.8.0
 - 集計: 機械層 (自動修正 2 件、整形なし、残り 2 件)、適用 2 件、要判断 1 件
 
@@ -228,7 +228,7 @@ lint が意図的に開けた穴を意味の側から判定する群。lint の 
 
 ```
 
-/home/ansanloms/.claude/jobs/ce913ece/tmp/example/nvim-rule.md
+/home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md
   16:1   ✔   以下の => 次の
 書籍の場合は、以下ではなく次を利用します(常に下にあるとは限らないため)
 See https://azu.github.io/proof-dictionary/#01BQ92YWWJ53P93ZZ2YMXDKF1D  @proofdict/proofdict
@@ -243,7 +243,7 @@ See https://azu.github.io/proof-dictionary/#01BQ92YWWJ53P93ZZ2YMXDKF1D  @proofdi
 
 ```
 
-/home/ansanloms/.claude/jobs/ce913ece/tmp/example/nvim-rule.md
+/home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md
   5:92   error  一つの文で"、"を4つ以上使用しています                                         ja-technical-writing/max-ten
   5:126  error  本文: "である"調 でなければなりません
 => "である"調 であるべき箇所に、次の "ですます"調 の箇所があります: "ます。"

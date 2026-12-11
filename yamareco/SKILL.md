@@ -21,7 +21,7 @@ curl -s 'https://api.yamareco.com/api/v1/getReclist/user/{userId}/{page}' \
   --header 'Accept: application/json'
 ```
 
-- pathname の `{userId}` はヤマレコユーザ ID を表す数値。プロフィールページ URL `https://www.yamareco.com/modules/yamareco/userinfo-{userId}-prof.html` の `userinfo-` と `-prof` の間の数値がこれに当たる (例: `userinfo-1005182-prof.html` なら `1005182`)。不明ならユーザに確認する
+- pathname の `{userId}` はヤマレコユーザ ID を表す数値。プロフィールページ URL `https://www.yamareco.com/modules/yamareco/userinfo-{userId}-prof.html` の `userinfo-` と `-prof` の間の数値がこれに当たる (例: `userinfo-1234567-prof.html` なら `1234567`)。不明ならユーザに確認する
 - pathname の `{page}` はページ番号 (1 始まり)。
   - 母集合を揃えるには `page=1` から辿る。
   - 終端を過ぎると `reclist` が空配列ではなく `reclist` キー自体が無い `{"err":1,"errcode":"NODATA"}` が返る。
@@ -30,20 +30,20 @@ curl -s 'https://api.yamareco.com/api/v1/getReclist/user/{userId}/{page}' \
 - `reclist[].permission.guest` が `"1"` ならゲスト閲覧可、`"0"` なら非公開。集計時は `guest="1"` の山行のみ対象とし、`"0"` は除外して継続する (どうしても必要なら公開設定をユーザに依頼する)
 - `reclist[].place`/`start`/`end`/`area` などで概要把握可能
 
-次は `getReclist` の応答から要素 1 件を抜粋したもの。
+次は `getReclist` の応答から要素 1 件を抜粋したもの。ID と記録の値は架空の値に置き換えてある。
 
 ```json
 {
-  "rec_id": "10012224",
-  "uid": "1005182",
-  "place": "塔ノ岳",
-  "start": "2026-07-20",
-  "end": "2026-07-20",
+  "rec_id": "12345678",
+  "uid": "1234567",
+  "place": "富士山",
+  "start": "2026-01-01",
+  "end": "2026-01-01",
   "days": "1",
-  "area": "丹沢",
+  "area": "富士・御坂",
   "genre": "ハイキング",
   "permission": { "guest": "1", "user": "1", "friend": "0", "following": "0" },
-  "page_url": "http://www.yamareco.com/modules/yamareco/detail-10012224.html"
+  "page_url": "http://www.yamareco.com/modules/yamareco/detail-12345678.html"
 }
 ```
 
@@ -64,7 +64,7 @@ curl -s 'https://api.yamareco.com/api/v1/getReclist/user/{userId}/{page}' \
 未認証時の応答 (HTTP 403、`Content-Type` は `application/json` だが本文はプレーンテキスト)。
 
 ```bash
-curl -sS -w '\nHTTP %{http_code} %{content_type}\n' 'https://api.yamareco.com/api/v1/getRec/10012224' --header 'Accept: application/json'
+curl -sS -w '\nHTTP %{http_code} %{content_type}\n' 'https://api.yamareco.com/api/v1/getRec/12345678' --header 'Accept: application/json'
 ```
 
 ```text
@@ -128,19 +128,19 @@ grep -oE 'pace[1-4]">[^<]+' "/tmp/yamareco-{rec_id}-utf8.html"
 grep -oE 'pace-num.{1,150}' "/tmp/yamareco-{rec_id}-utf8.html" | grep -oE 'font-en">[0-9.]+'
 ```
 
-次は rec_id `10012224` に上記の抽出を当てた出力 (時刻・距離系は `head -3` で先頭 3 件までに絞っており、以降は省略。`time1` は複数マッチし、先頭 1 件が山行時間、2 件目以降は別文脈の値)。
+次は rec_id `12345678` に上記の抽出を当てた出力 (時刻・距離系は `head -3` で先頭 3 件までに絞っており、以降は省略。`time1` は複数マッチし、先頭 1 件が山行時間、2 件目以降は別文脈の値。ID と記録の値は架空の値に置き換えてある)。
 
 ```text
-class="time1">6:29
-class="time1">10:42
-class="time1">10:55
-class="time2">1:17
-class="time2">10:43
-class="time2">11:10
-class="time3">7:46
-font-weight:bold;font-size:18px;">15.8</span>km
-font-weight:bold;font-size:18px;">1,511</span>m
-font-weight:bold;font-size:18px;">1,511</span>m
+class="time1">6:00
+class="time1">10:00
+class="time1">10:30
+class="time2">1:00
+class="time2">10:15
+class="time2">11:15
+class="time3">7:00
+font-weight:bold;font-size:18px;">14.0</span>km
+font-weight:bold;font-size:18px;">1,500</span>m
+font-weight:bold;font-size:18px;">1,500</span>m
 pace3">速い
 font-en">0.7
 font-en">0.8
@@ -200,23 +200,23 @@ curl -s 'https://api.yamareco.com/api/v1/getPlanlist/user/{userId}/{page}' \
 - `planlist[].place`/`start`/`end`/`days`/`area`/`genre` で概要把握可能
 - `planlist[].nodate` が `"1"` の計画は日程未定で、`start`/`end`/`days` は意味を持たない
 
-次は `getPlanlist` の応答から要素 1 件を抜粋したもの。`nodate="1"` の未定計画は `start`/`end` が `"0000-00-00"`、`days` が `0`。
+次は `getPlanlist` の応答から要素 1 件を抜粋したもの。ID と計画の値は架空の値に置き換えてある。`nodate="1"` の未定計画は `start`/`end` が `"0000-00-00"`、`days` が `0`。
 
 ```json
 {
-  "plan_id": "6957184",
-  "uid": "1005182",
-  "place": "塔ノ岳",
+  "plan_id": "7654321",
+  "uid": "1234567",
+  "place": "富士山",
   "nodate": "0",
-  "start": "2026-07-20",
-  "end": "2026-07-20",
+  "start": "2026-01-01",
+  "end": "2026-01-01",
   "days": 1,
-  "area": "丹沢",
+  "area": "富士・御坂",
   "genre": "ハイキング",
   "private": "0",
-  "track_time": 35100,
-  "track_dist": 14740,
-  "page_url": "http://www.yamareco.com/modules/yr_plan/detail-6957184.html"
+  "track_time": 25200,
+  "track_dist": 14000,
+  "page_url": "http://www.yamareco.com/modules/yr_plan/detail-7654321.html"
 }
 ```
 
@@ -264,7 +264,7 @@ iconv -f EUC-JP -t UTF-8//IGNORE "/tmp/yamareco-plan-{plan_id}.html" > "/tmp/yam
 
 コースタイムの合計 (補正の入力に使う計画タイム) は次のように取得する。計画タイムには行動時間のみの `time1` (山行) を使い、`time3` (合計) は使わない。理由は「登録済み計画をユーザの実力で補正する」節に書く。
 
-- 新レイアウト: `record-detail-content-time-block-head` の `totaltime` 内に、`<dt>山行</dt><dd class="time1">9:45</dd>`/`<dt>休憩</dt><dd class="time2">0:00</dd>`/`<dt>合計</dt><dd class="time3">9:45</dd>` の形で直接入る (記録ページと同じ `time1`/`time2`/`time3` クラス)。端点の時刻差を手計算するより正確。なお同じ `totaltime` 構造で距離・登り・下りも `dd class="time2"` で出るため、`time2` を広域 grep すると休憩時間と距離が混ざる。`山行`/`休憩`/`合計` の `dt` ラベルや `totaltime` 領域に絞って拾う。`time1` は timelline 内の通過予定時刻としても繰り返し出現するため、抽出は次のように最初の 1 件に絞る。
+- 新レイアウト: `record-detail-content-time-block-head` の `totaltime` 内に、`<dt>山行</dt><dd class="time1">7:00</dd>`/`<dt>休憩</dt><dd class="time2">0:00</dd>`/`<dt>合計</dt><dd class="time3">7:00</dd>` の形で直接入る (記録ページと同じ `time1`/`time2`/`time3` クラス)。端点の時刻差を手計算するより正確。なお同じ `totaltime` 構造で距離・登り・下りも `dd class="time2"` で出るため、`time2` を広域 grep すると休憩時間と距離が混ざる。`山行`/`休憩`/`合計` の `dt` ラベルや `totaltime` 領域に絞って拾う。`time1` は timelline 内の通過予定時刻としても繰り返し出現するため、抽出は次のように最初の 1 件に絞る。
 
   ```bash
   grep -oE 'class="time1">[0-9:]+' "/tmp/yamareco-plan-{plan_id}-utf8.html" | head -1

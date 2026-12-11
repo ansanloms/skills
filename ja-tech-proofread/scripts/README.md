@@ -49,12 +49,12 @@ npx --no --prefix "<scripts の絶対パス>" -- oxfmt -c "<scripts の絶対パ
   - 以下は `node_modules` を別名へ退避した状態で、cwd を `/` にして実行して得た出力 (取得コマンドは次のとおり。パスはリポジトリ外の probe)。
 
     ```sh
-    npx --no --prefix "<scripts の絶対パス>" -- textlint --config "<scripts の絶対パス>/.textlintrc.json" --ignore-path "<scripts の絶対パス>/.ignore-none" /home/ansanloms/.claude/jobs/4da019b2/tmp/jtp-r1/cwd/t.md
+    npx --no --prefix "<scripts の絶対パス>" -- textlint --config "<scripts の絶対パス>/.textlintrc.json" --ignore-path "<scripts の絶対パス>/.ignore-none" /home/user/.claude/jobs/4da019b2/tmp/jtp-r1/cwd/t.md
     ```
 
     ```
     npm error npx canceled due to missing packages and no YES option: ["textlint@15.8.0"]
-    npm error A complete log of this run can be found in: /home/ansanloms/.npm/_logs/2026-10-12T13_19_00_893Z-debug-0.log
+    npm error A complete log of this run can be found in: /home/user/.npm/_logs/2026-10-12T13_19_00_893Z-debug-0.log
     ```
 - oxfmt は `--prefix` 側の設定を見ないため、`-c` に絶対パスで設定を渡す。`..` を含むパスは受け付けない。
 - `--fix` を付けると自動修正が効く rule (全角半角スペース等) だけをその場で直す。修正できない指摘が残っていても `--fix` の出力には載らず、終了コードは 0 になる。残りは `--fix` 無しで再実行して確認する。
@@ -65,7 +65,7 @@ npx --no --prefix "<scripts の絶対パス>" -- oxfmt -c "<scripts の絶対パ
 rule が解決できない状態 (`node_modules` に rule パッケージが無い、`.textlintrc.json` の rule 名が誤っている等) で実行すると、rule が 1 つも読み込めないまま textlint が終了する。1 つでも解決できない rule があると、残りの rule も有効にならない。`package-lock.json` が変わった後に `node_modules` を入れ直していない場合も、現行の `.textlintrc.json` の rule を解決できず同じ出力になる。この場合は `npm ci --omit=dev --prefix "<scripts の絶対パス>"` をやり直す。以下は `.textlintrc.json` の `@proofdict/proofdict` を存在しない名前 `@proofdict/proofdictx` に書き換えて得た出力の先頭 3 行 (取得コマンドは次のとおり)。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- textlint --config "<scripts の絶対パス>/.textlintrc.json" --ignore-path "<scripts の絶対パス>/.ignore-none" /home/ansanloms/.claude/jobs/ce913ece/tmp/r2/v.md
+npx --no --prefix "<scripts の絶対パス>" -- textlint --config "<scripts の絶対パス>/.textlintrc.json" --ignore-path "<scripts の絶対パス>/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/r2/v.md
 ```
 
 ```

@@ -50,7 +50,7 @@ API は常時観測点に紐づく道路種別でしか道路を区別しない�
 
 ```sh
 curl -sS -G 'https://msearch.gsi.go.jp/address-search/AddressSearch' \
-  --data-urlencode 'q=三軒茶屋'
+  --data-urlencode 'q=東京都千代田区丸の内'
 ```
 
 - レスポンスは Feature の配列。`geometry.coordinates` は `[経度, 緯度]` の順 (緯度経度が逆なので注意)。`properties.title` が地名。
@@ -115,7 +115,7 @@ curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
 
 成功時は GeoJSON の `FeatureCollection`。`features[]` の 1 件が 1 観測点である。
 
-次のリクエスト (三軒茶屋[139.671494, 35.641197]を中心に BBOX ±0.15 度、時間コード 202608101210、一般国道) で `/tmp/jartic-volume.json` に保存する。以降のコマンド例はこのファイルを参照する。
+次のリクエスト (東京都千代田区丸の内[139.767197, 35.681561]を中心に BBOX ±0.15 度、時間コード 202612120805、一般国道) で `/tmp/jartic-volume.json` に保存する。以降のコマンド例はこのファイルを参照する。
 
 ```sh
 curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
@@ -126,7 +126,7 @@ curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
   --data-urlencode 'srsName=EPSG:4326' \
   --data-urlencode 'outputFormat=application/json' \
   --data-urlencode 'exceptions=application/json' \
-  --data-urlencode "cql_filter=道路種別=3 AND 時間コード=202608101210 AND BBOX(ジオメトリ,139.521494,35.491197,139.821494,35.691197,'EPSG:4326')" \
+  --data-urlencode "cql_filter=道路種別=3 AND 時間コード=202612120805 AND BBOX(ジオメトリ,139.617197,35.531561,139.917197,35.831561,'EPSG:4326')" \
   -o /tmp/jartic-volume.json
 ```
 
@@ -135,7 +135,7 @@ curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
 ```json
 {
   "type": "Feature",
-  "id": "t_travospublic_measure_5m.159982938.202608101210",
+  "id": "t_travospublic_measure_5m.196151025.202612120805",
   "geometry": {
     "type": "MultiPoint",
     "coordinates": [[139.7049058, 35.58550262]]
@@ -146,24 +146,24 @@ curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
     "開発建設部／都道府県コード": "",
     "常時観測点コード": 3110010,
     "収集時間フラグ（5分間／1時間）": "1",
-    "観測年月日": 20260810,
-    "時間帯": 1210,
-    "上り・小型交通量": 75,
-    "上り・大型交通量": 4,
-    "上り・車種判別不能交通量": 5,
+    "観測年月日": 20261212,
+    "時間帯": 805,
+    "上り・小型交通量": 77,
+    "上り・大型交通量": 11,
+    "上り・車種判別不能交通量": 2,
     "上り・停電": "0",
     "上り・ループ異常": "0",
     "上り・超音波異常": "0",
     "上り・欠測": "0",
-    "下り・小型交通量": 83,
-    "下り・大型交通量": 9,
-    "下り・車種判別不能交通量": 3,
+    "下り・小型交通量": 63,
+    "下り・大型交通量": 6,
+    "下り・車種判別不能交通量": 2,
     "下り・停電": "0",
     "下り・ループ異常": "0",
     "下り・超音波異常": "0",
     "下り・欠測": "0",
     "道路種別": "3",
-    "時間コード": 202608101210
+    "時間コード": 202612120805
   }
 }
 ```
@@ -215,7 +215,7 @@ curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
       --data-urlencode 'srsName=EPSG:4326' \
       --data-urlencode 'outputFormat=application/json' \
       --data-urlencode 'exceptions=application/json' \
-      --data-urlencode 'cql_filter=時間コード=202608101210 AND 常時観測点コード=3810470' \
+      --data-urlencode 'cql_filter=時間コード=202612120805 AND 常時観測点コード=3810470' \
       -o /tmp/jartic-volume-cctv.json
     jq '.features[0].properties
       | {"上り": (.["上り・自動車交通量（集計値）"] // "欠測"), "下り": (.["下り・自動車交通量（集計値）"] // "欠測")}' \
