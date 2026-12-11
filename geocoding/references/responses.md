@@ -6,8 +6,6 @@ SKILL.md の手順が `curl` で受ける応答 (`jq` を通す前の JSON)。�
 
 ## 成功: 東京駅付近
 
-2026-12-12 に取得した。
-
 ```sh
 curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER_AGENT" --data-urlencode format=jsonv2 --data-urlencode zoom=14 --data-urlencode accept-language=ja --data-urlencode lat=35.681 --data-urlencode lon=139.767
 ```
@@ -21,8 +19,6 @@ curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER
 
 ## 成功: 郊外 (高尾山口駅付近)
 
-2026-12-12 に取得した。
-
 ```sh
 curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER_AGENT" --data-urlencode format=jsonv2 --data-urlencode zoom=14 --data-urlencode accept-language=ja --data-urlencode lat=35.632 --data-urlencode lon=139.27
 ```
@@ -35,7 +31,7 @@ curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER
 
 ## 成功: 政令指定都市 (大阪駅付近)
 
-2026-12-12 に、SKILL.md の手順を `lat=34.70248`・`lon=135.49593` で流して取得した。丸めた座標は `34.702`・`135.496` である。キャッシュに入った応答から `address` だけを次のコマンドで取り出して載せる。
+SKILL.md の手順を `lat=34.70248`・`lon=135.49593` で流したときの応答である。丸めた座標は `34.702`・`135.496` である。キャッシュに入った応答から `address` だけを次のコマンドで取り出して載せる。
 
 ```sh
 jq -c 'select(.key == "34.702,135.496,14,ja") | .res.address' "${NOMINATIM_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/nominatim}/reverse.jsonl"
@@ -50,7 +46,7 @@ jq -c 'select(.key == "34.702,135.496,14,ja") | .res.address' "${NOMINATIM_CACHE
 
 ## 成功だが町名が無い: 海上
 
-2026-12-12 に取得した。東京湾の沖で、エラーにはならず、最寄りの市区町村が返った。
+東京湾の沖では、エラーにはならず、最寄りの市区町村が返る。
 
 ```sh
 curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER_AGENT" --data-urlencode format=jsonv2 --data-urlencode zoom=14 --data-urlencode accept-language=ja --data-urlencode lat=35.45 --data-urlencode lon=139.85
@@ -65,7 +61,7 @@ curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER
 
 ## 失敗
 
-失敗の応答は実測していない。利用ポリシーが送ってよい要求を絞っており、エラーになる座標を探して試すと、要求が増えるためである。公式ドキュメントの Reverse の「Endpoint」節 (https://nominatim.org/release-docs/latest/api/Reverse/、2026-12-12 に参照) の記述を引く。
+失敗の応答の実物は無い。公式ドキュメントの Reverse の「Endpoint」節 (https://nominatim.org/release-docs/latest/api/Reverse/) の記述を引く。
 
 > The API returns exactly one result or an error when the coordinate is in an area with no OSM data coverage.
 

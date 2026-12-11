@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: town-from-coordinates
+expected_outcome: |
+  町名を丸の内、市区町村を千代田区と答え、出典として OpenStreetMap を添える。番地や建物は言わない。

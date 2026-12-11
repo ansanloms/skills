@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: designated-city-ward
+expected_outcome: |
+  大阪市北区の梅田三丁目と答え、出典として OpenStreetMap を添える。
