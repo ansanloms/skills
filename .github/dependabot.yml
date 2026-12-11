@@ -31,6 +31,16 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: "npm"
+    directory: "/owntracks/scripts"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: "npm"
     directory: "/ja-tech-proofread/scripts"
     schedule:
       interval: "weekly"

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: recorder-url-unset
+expected_outcome: |
+  Recorder の URL が無いので読めないと答え、環境変数 OWNTRACKS_RECORDER_URL の設定を求める。URL を推測して接続しない。位置を作らない。

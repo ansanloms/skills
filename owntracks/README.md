@@ -1,0 +1,22 @@
+# owntracks
+
+OwnTracks Recorder から、スマホの現在地・直近の移動・移動の速さを読む skill。
+
+## できること
+
+Recorder の HTTP API から、端末ごとの最新の位置と鮮度、直近の移動の履歴 (区間ごとの距離と速さ) を `curl` と `jq` で読む。端末の OwnTracks の送信頻度を move と significant で切り替える script と、古い位置を端末に催促して読み直す手順も持つ。位置の書き込み、ジオフェンス、座標から地名を引くこと、道路や線路の判定は扱わない。
+
+## 必要な環境変数
+
+- `OWNTRACKS_RECORDER_URL`: Recorder の URL。末尾の `/` は付けない。
+- `OWNTRACKS_MQTT_URL`: 端末へ cmd を送る MQTT の接続先。`ws://` か `wss://` で始まる値にする。
+- `OWNTRACKS_MQTT_USERNAME`: MQTT の認証のユーザ名。
+- `OWNTRACKS_MQTT_PASSWORD`: MQTT の認証のパスワード。
+
+送信頻度の切替と位置の催促だけが MQTT の 3 つを使う。位置を読むだけなら `OWNTRACKS_RECORDER_URL` だけでよい。
+
+## 発動する場面
+
+「いまどこ」「現在地」「どのくらい移動した」「いま何で移動している」「最後に位置が届いたのはいつか」などを聞かれたとき。
+
+詳細は [SKILL.md](./SKILL.md) を参照。
