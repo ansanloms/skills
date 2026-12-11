@@ -18,14 +18,4 @@ playwright-cli でブラウザを駆動し Web 画面をブラックボックス
 
 リポジトリ共通のルール (lint、`empirical-prompt-tuning` での磨き、PR 作成手順) は [CLAUDE.md](../CLAUDE.md) に従う。この skill 固有の追加要件は次のとおり。
 
-ref は snapshot 時点の DOM に対応する。DOM 変更後は取り直し、古い ref を使わないルールを保つ。
-
-コンテナ・自己署名証明書・HTTPS エラーは `--no-sandbox`/`ignoreHTTPSErrors` で対応する MUST と、DNS・リダイレクト誤診の落とし穴を残す。条件付き MUST (`--no-sandbox`/`ignoreHTTPSErrors`) には「条件が不明な場合の既定は付ける」を対で保つ。
-
-viewport は `contextOptions.viewport` のみで指定し、`deviceScaleFactor`/`isMobile` を併記しない点を保つ。device 名指定は無視される点も保つ。
-
-生成コードの収集 (snapshot/eval を除く) と、動的 ID を安定セレクタへ書き直す注意を残す。
-
-実行せず手順書だけを提示する場合の規約 (ref・テストデータ等の未確定値はプレースホルダとし実行時に読み替える) を残す。全コマンド・全オプションの一次リファレンスは playwright-cli 同梱の公式 SKILL.md である旨を明記する。
-
-出力の実サンプル (`open`/`snapshot`/`--raw eval` の成功例とエラー例) は、取得コマンドと取得日を直上に添えて残す。
+SKILL.md の前提・MUST・落とし穴 (ref の取り直し、`--no-sandbox`/`ignoreHTTPSErrors` の条件と既定、viewport 指定、生成コードの収集、プレースホルダ規約) を保つ。
