@@ -175,7 +175,7 @@ node "<scripts の絶対パス>/cli/rollup.ts" steps --from=2026-04-20T00:00:00Z
 - `POST .../dataTypes/<dataType>/dataPoints:rollUp` を `{"range": {"startTime", "endTime"}, "windowSize": "<秒>s"}` で叩く。`nextPageToken` が空になるまで全ページ結合した `{"rollupDataPoints": [...]}` を出す。
 - 値が 0 の窓は応答に含まれない。
 
-`rollup` の出力の実サンプルは無い。最上位のキーは `daily-rollup` (`dailyRollUp`) と同じ `rollupDataPoints` で、その実例は `references/responses-read.md` の「daily-rollup total-calories」にある。要素の形が同じかは未確認。
+`rollup` の出力の実サンプルは無い。最上位のキーは `daily-rollup` と同じ `rollupDataPoints`。`daily-rollup` の実例は `references/responses-read.md` の「daily-rollup total-calories」にある。要素の形が同じかは未確認。
 
 ### create
 
