@@ -29,18 +29,6 @@ ADR (Architecture Decision Record) のテンプレート。
 - ファイル名の要約は英語またはローマ字の kebab-case (ASCII) で書く。例: 0001-use-postgresql-as-primary-store.md
 - 本文は日本語で、通常の文書体で書く。
 - 案内コメント (frontmatter 内の # 行と、この HTML コメントを含む) は、書き終えたらすべて削除する。
-
-ADR にするものの閾値 (いずれかに当たるもの):
-- 層の境界・データモデル・外部依存 (ライブラリ・フレームワーク・外部サービス・ライセンス) に触れる決定
-- 覆すと既存コードの書き直し、または保存済みデータの移行が要る決定
-- 「やらない」と決めたこと (スコープの切り捨て)
-命名規約やフォーマッタ設定など、変えても影響が局所的なものは ADR にしない。
-
-status の遷移: proposed -> accepted | rejected、accepted -> deprecated | superseded、deprecated -> superseded
-- deprecated は撤回が決まったが完了していない状態 (後続 ADR が未合意、または移行が未完了)、superseded は撤回が完了した状態。
-- 本文 (Context / Decision / Consequences 等) を変更できるのは proposed の間だけ。
-  決定を覆すときは新しい ADR を書き、新側の supersedes と旧側の superseded-by を相互に更新する。
-- Assumptions の「状態」列は例外で、検証が進んだら更新してよい (事実の追記であり、決定の変更ではない)。
 -->
 
 # ADR-NNNN: <決定の要約。「〜する」「〜しない」の形で 1 行>
