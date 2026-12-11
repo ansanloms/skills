@@ -38,8 +38,7 @@ xvfb-run -a drawio -x -f png ... --disable-gpu --no-sandbox
 
 ```bash
 # $ASAR は icon-lookup.md の方法で特定した app.asar のパス
-grep -aoE 'resIcon=mxgraph\.aws4\.[a-z0-9_]+' "$ASAR" \
-  | sed 's/resIcon=//' | sort -u
+grep -aoE 'mxgraph\.aws4\.[a-z0-9_]+' "$ASAR" | sort -u
 ```
 
 ## drawio CLI が見つからない
