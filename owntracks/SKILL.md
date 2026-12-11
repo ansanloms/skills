@@ -1,7 +1,7 @@
 ---
 name: owntracks
 description: >-
-  OwnTracks Recorder から位置を読む。スマホから届く現在地を読む手順。「いまどこ」「現在地」「どのくらい移動した」「いま何で移動している」「最後に位置が届いたのはいつか」といった問いで使う。最新の位置とその鮮度を読む jq の手順、直近の移動の履歴を区間ごとの距離と速さにして読む jq の手順を持つ。端末の OwnTracks の送信頻度を move と significant で切り替える script と、古い位置を端末に催促して読み直す手順も持つ。位置の書き込みは扱わない。
+  OwnTracks Recorder から位置を読む。スマホから届く現在地を読む手順。「いまどこ」「現在地」「どのくらい移動した」「いま何で移動している」「最後に位置が届いたのはいつか」といった問いで使う。最新の位置とその鮮度を読む jq の手順、直近の移動の履歴を区間ごとの距離と速さにして読む jq の手順を持つ。端末の OwnTracks の送信頻度を move と significant で切り替える script と、古い位置を端末に催促して読み直す手順も持つ。位置の書き込み、ジオフェンス、座標から地名を引くこと、道路や線路の判定は扱わない。
 ---
 
 # 現在地
@@ -115,7 +115,7 @@ node <scripts の絶対パス>/monitoring.ts <move|significant> --user <user> --
 - `move`: `monitoring` を 2 (Move) にし、`pegLocatorFastestIntervalToInterval` を true、`moveModeLocatorInterval` を 60 秒にする。60 秒は電池を優先して端末の既定の 10 秒から延ばした初期値である。
   - `pegLocatorFastestIntervalToInterval` と `moveModeLocatorInterval` は Android だけに効く。iOS では `monitoring` だけが切り替わり、送る間隔は端末の `locatorDisplacement` と `locatorInterval` で決まる (公式の既定は 100 m と 300 秒)。
 - `significant`: `monitoring` を 1 (Significant) にし、`pegLocatorFastestIntervalToInterval` を false にする。
-- Quiet と Manual には落とさない。位置が届かなくなる。戻す cmd が端末に届くかも確かめていない。
+- Quiet と Manual には落とさない。位置が届かなくなる。戻す cmd が端末に届くかは未確認である。
 
 `<scripts の絶対パス>` に `node_modules` が無ければ、先に依存を入れる。
 
@@ -133,7 +133,7 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, 
 
 位置に `m` が無いと `null` が出て、確かめられない。
 
-端末が圏外のあいだに送った cmd が復帰後に届くかは、確かめていない。
+端末が圏外のあいだに送った cmd が復帰後に届くかは未確認である。
 
 ## 位置の催促
 
@@ -145,7 +145,7 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, 
    node <scripts の絶対パス>/monitoring.ts report --user <user> --device <device>
    ```
 
-2. 次で 20 秒待ってから 1 回だけ読み直す。20 秒は実測していない初期値である。
+2. 次で 20 秒待ってから 1 回だけ読み直す。
 
    ```sh
    sleep 20 && curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq --argjson now "$(date +%s)" '.[] | {user: .username, device, lat, lon, t, time: (.tst | todate), age_min: (($now - .tst) / 60 | floor), acc_m: .acc, alt_m: .alt, batt}'
@@ -157,7 +157,7 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, 
 - 催促は 1 回の読み取りにつき 1 回までにする。催促のたびに端末が測位する。
 - Android の Manual モードは `reportLocation` を無視する (公式の記載)。
 
-次のことは確かめていない。
+次のことは未確認である。
 
 - Significant と Move で端末が応答するか。公式に記載が無い。
 - 応答までの時間。
@@ -167,3 +167,5 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, 
 
 - 位置の書き込み。
 - ジオフェンス。
+- 座標から地名を引くこと。
+- 道路や線路の判定。
