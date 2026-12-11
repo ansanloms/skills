@@ -4,21 +4,7 @@
 
 ## なぜ PNG 目視ではなく幾何チェックか
 
-推奨ワークフローの PNG 目視は「描画が成立しているか」を見る工程であり、見やすさの検証ではない。PNG 目視が拾うのは次のような描画の破綻だ。
-
-- アイコンが空表示になる (resIcon 名の誤り)
-- 日本語が豆腐になる (fontFamily 未指定)
-- テキストが途切れる
-- エッジがノードラベルやエッジラベルの文字を横切る (幾何チェックはラベル文字の矩形を見ないため、これは目視でしか検出できない)
-
-一方、見やすさを損なう次の 4 事象はすべて幾何的性質であり、目視では精度・再現性が出ない。
-
-- 線同士が 2px 重なっているか
-- 線と凡例が接触しているか
-- 線が無関係なノードを横切っているか
-- 線が枠を貫いているか
-
-これらはノード矩形・エッジ経路・枠・凡例の座標から決定論的に判定できる。座標はエクスポート後の SVG に厳密な数値で入っているため、ラスタ化した PNG を読み取るより SVG から直接計算するほうが正確で安定する。PNG 目視 (描画確認) と幾何チェック (見やすさ検証) は別の工程として両方走らせる。
+PNG 目視は描画の破綻 (アイコンの空表示・豆腐・テキスト切れ・エッジがラベル文字を横切る) を見る工程で、見やすさの検証ではない。線の重なり・凡例との接触・無関係ノードや枠の貫通は幾何的性質で、目視では精度・再現性が出ない。座標は SVG に厳密な数値で入っているため、SVG から決定論的に判定する。PNG 目視と幾何チェックは別工程として両方走らせる。
 
 ## 4 つの観点
 
@@ -61,29 +47,18 @@ npx --no --prefix "<skillの絶対パス>/scripts" -- check-readability \
   --drawio /path/to/diagram.drawio --svg /path/to/diagram.drawio.svg
 ```
 
-`scripts/` を cwd にすれば `npx --no -- check-readability --drawio ... --svg ...` で呼べる。
-
-```bash
-cd scripts
-npx --no -- check-readability --drawio ../diagram.drawio --svg ../diagram.drawio.svg
-```
-
 オプション。
 
 - `--json`: 指摘を JSON で出力する (件数サマリと findings 配列)。
-- `--legend-id <id>`: 凡例セルの id を指定する (既定 `legend`)。凡例ボックスは [aws-architecture.md](./aws-architecture.md) の規約どおり id を `legend` にしておくと既定で拾える。
+- `--legend-id <id>`: 凡例セルの id を指定する (既定 `legend`)。凡例ボックスは [architecture-principles.md](./architecture-principles.md) の「コネクタの色・線種ルール」の例のとおり id を `legend` にしておくと既定で拾える。
 
 終了コードは error が 1 件でもあれば 1、無ければ 0。修正は必ず `.drawio` 側で行い、SVG を再エクスポートしてから再度かける。
 
-チェッカ本体・テスト・fixture の開発手順は [README](../README.md) を参照。
-
 ## 出力例
 
-実際に実行して得た出力。入力は `scripts/testdata/` の fixture で、`<skill>` は skill ディレクトリの絶対パス、cwd は `/tmp`。
+入力は `scripts/testdata/` の fixture で、`<skill>` は skill ディレクトリの絶対パス、cwd は `/tmp`。
 
 ### 指摘なし (終了コード 0)
-
-取得日: 2026-10-12。
 
 ```bash
 npx --no --prefix "<skill>/scripts" -- check-readability \
@@ -96,7 +71,7 @@ OK: 見やすさの幾何チェックで指摘なし
 
 ### 指摘あり (終了コード 1)
 
-取得日: 2026-10-12。`bad.drawio` は 4 観点すべてに違反する fixture。
+`bad.drawio` は 4 観点すべてに違反する fixture。
 
 ```bash
 npx --no --prefix "<skill>/scripts" -- check-readability \
@@ -115,7 +90,7 @@ npx --no --prefix "<skill>/scripts" -- check-readability \
 
 ### `--json` の出力 (終了コード 1)
 
-取得日: 2026-10-12。上の `bad` に `--json` を付けた。`findings` は 5 件中 2 件だけを載せ、残りは省略した。
+上の `bad` に `--json` を付けた。`findings` は 5 件中 2 件だけを載せ、残りは省略した。
 
 ```bash
 npx --no --prefix "<skill>/scripts" -- check-readability \
@@ -146,7 +121,7 @@ npx --no --prefix "<skill>/scripts" -- check-readability \
 
 ### 入力エラー (終了コード 2)
 
-取得日: 2026-10-12。存在しないファイルを渡した場合と、引数が無い場合。error・warn の指摘による終了コード 1 とは区別される。
+存在しないファイルを渡した場合と、引数が無い場合。error・warn の指摘による終了コード 1 とは区別される。
 
 ```bash
 npx --no --prefix "<skill>/scripts" -- check-readability \
@@ -181,5 +156,3 @@ error: usage: --drawio <file.drawio> --svg <file.svg> [--json] [--legend-id <id>
 - エッジ経路は直線セグメント (M/L) のみ解釈する。`rounded=1` の曲線ベンドは角を直線近似する。
 - ノード・枠の外形は SVG の最初の図形要素 (rect、または閉じた path の bbox) を本体とみなす。
 - 凡例の検出は id 規約 (`legend`) に依存する。異なる id を使う場合は `--legend-id` で渡す。
-
-これらは検査の取りこぼしになりうる。幾何チェックは PNG 目視を置き換えるものではなく、目視では測れない幾何欠陥を機械的に潰すための補完手段として併用する。

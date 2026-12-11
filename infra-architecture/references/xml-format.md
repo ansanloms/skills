@@ -2,9 +2,19 @@
 
 > 本書の一部は [jgraph/drawio-mcp](https://github.com/jgraph/drawio-mcp) の drawio skill (Apache License 2.0) を翻訳・改変して取り込んだものである。
 
-## 概要
+## 目次
 
-draw.io の内部形式である XML の構造と、各要素・属性の詳細説明。
+- 基本構造
+- mxCell 要素 (基本属性・mxGeometry)
+- style 属性 (基本スタイル・HTML ラベル・エッジのスタイル)
+- グループとコンテナ (コンテナの種類・Key rules・グループ化・スイムレーン・汎用の入れ子コンテナ・枠専用シェイプが無いライブラリの枠)
+- レイヤー
+- タグ
+- メタデータ
+- 接続ポイント
+- XML 整形式の要件
+- 生成後のチェックリスト
+- 参考資料
 
 ## 基本構造
 
@@ -23,56 +33,14 @@ draw.io の内部形式である XML の構造と、各要素・属性の詳細�
 
 図形やエッジは `<root>` の中に、`<mxCell id="1" parent="0" />` の後ろへ追加していく。
 
+draw.io は `.drawio` を base64 + deflate の圧縮形式で保存することがあり、その状態では XML を直接編集できない。編集する前に、draw.io の「名前を付けて保存」で「Compressed」のチェックを外して非圧縮で保存し直す。
+
 ### トップレベル要素
 
-#### `<mxfile>`
-
-draw.io ファイルのルート要素。
-
-属性は次の通り。
-
-- `host`: エディタのホスト（例: `app.diagrams.net`）
-- `modified`: 最終更新日時
-- `agent`: エージェント情報
-- `version`: バージョン番号
-
-#### `<diagram>`
-
-1 つのページを表す。複数ページの場合は複数の `<diagram>` 要素を含む。
-
-属性は次の通り。
-
-- `name`: ページ名（デフォルト: `Page-1`）
-- `id`: ページの一意な ID
-
-#### `<mxGraphModel>`
-
-グラフモデルのルート。
-
-属性は次の通り。
-
-- `dx`, `dy`: ビューポートのオフセット
-- `grid`: グリッドの表示（`0` または `1`）
-- `gridSize`: グリッドのサイズ（デフォルト: `10`）
-- `guides`: ガイドの表示（`0` または `1`）
-- `tooltips`: ツールチップの表示（`0` または `1`）
-- `connect`: 接続の有効化（`0` または `1`）
-- `arrows`: 矢印の表示（`0` または `1`）
-- `fold`: 折りたたみの有効化（`0` または `1`）
-- `page`: ページの表示（`0` または `1`）
-- `pageScale`: ページのスケール（デフォルト: `1`）
-- `pageWidth`: ページ幅（デフォルト: `827` = A4）
-- `pageHeight`: ページ高さ（デフォルト: `1169` = A4）
-- `adaptiveColors`: ダークモード時の自動配色（`auto`/`simple`/`none`/`default`）。任意。詳細は「[ダークモードの色](#ダークモードの色)」を参照
-
-### `<root>`
-
-すべての図形とエッジを含むコンテナ。
-
-必須の 2 つのセルは次の通り。
-
-- `id="0"`: レイヤー 0（デフォルトの親）
-- `id="1"`: レイヤー 1（デフォルトのレイヤー）
+- `<mxfile>`: ルート要素
+- `<diagram>`: 1 ページ。複数ページの場合は複数の `<diagram>` を含む
+- `<mxGraphModel>`: グラフモデルのルート。`adaptiveColors` (`auto`/`simple`/`none`/`default`) でダークモード時の自動配色を制御できる (任意)。構成図はベンダーの公式カラーを明示するため、通常は指定しなくてよい
+- `<root>`: すべての図形とエッジを含むコンテナ。`<mxCell id="0"/>` (レイヤー 0) と `<mxCell id="1" parent="0"/>` (既定のレイヤー) の 2 つが必須
 
 ## mxCell 要素
 
@@ -137,8 +105,6 @@ draw.io ファイルのルート要素。
 - `relative="1"`: 相対座標を使用
 - `<mxPoint>`: ソースとターゲットの座標
 - `<Array as="points">`: 経由点のリスト（エッジが重なる場合や迂回が必要な場合に明示する）
-
-> 自動ルーティングに任せるとエッジが重なったり視認性が下がることがある。複数のエッジが同じ経路を通る場合は `<Array as="points">` で経由点を指定して分離する。ただし最初から waypoint を書く必要はない。詳細は [layout-best-practices.md](./layout-best-practices.md) の「エッジのスタイル」を参照。
 
 #### ラベルの場合
 
@@ -275,7 +241,7 @@ HTML は XML エスケープする: `<` → `&lt;`、`>` → `&gt;`、`&` → `&
 | **スイムレーン（タイトル付き）** | `swimlane;startSize=30;`       | タイトルバーが必要な場合、またはコンテナ自身に接続が必要な場合 |
 | **カスタムコンテナ**             | `container=1;pointerEvents=0;` | 任意の形状をコンテナとして使いたい場合                         |
 
-`pointerEvents=0;` はコンテナ自身が接続を横取りしないようにするために必要。コンテナ自身を接続可能にする必要がある場合のみ省略し、その場合は `swimlane` を使う。
+`pointerEvents=0;` はコンテナ自身が接続を横取りしないようにするために必要。コンテナ自身を接続可能にする必要がある場合のみ省略し、その場合は `swimlane` を使う。付け忘れるとコンテナ自身がクリックや接続操作を横取りし、子に対するエッジが正しく接続できなくなる。
 
 ### Key rules（コンテナの必須ルール）
 
@@ -322,8 +288,6 @@ HTML は XML エスケープする: `<` → `&lt;`、`>` → `&gt;`、`&` → `&
 
 重要な属性は次の通り。
 
-> **`pointerEvents=0;`**はコンテナに必須のスタイル。これを付けないとコンテナ自身がクリックやコネクション操作を横取りし、子要素に対するエッジが正しく接続できなくなる。VPC やサブネットなどのグループコンテナには必ず指定する。
-
 - `swimlane` - スイムレーンスタイル
 - `childLayout=stackLayout` - 子要素のレイアウト
 - `startSize=30` - ヘッダーのサイズ
@@ -361,7 +325,15 @@ VPC → Availability Zone → EC2 インスタンス、Datacenter → Rack → S
 </mxCell>
 ```
 
-AWS の VPC/サブネット表現には `mxgraph.aws4.group` (grIcon 付き) という専用シェイプがあるので、そちらは [aws-architecture.md](./aws-architecture.md) を参照。AWS 以外のライブラリには専用の枠シェイプが無いため、上記の汎用コンテナか、`fillColor`/`strokeColor` を指定した通常の `container=1;pointerEvents=0;` の矩形を使う。
+AWS の VPC/サブネット表現には `mxgraph.aws4.group` (grIcon 付き) という専用シェイプがあるので、そちらは [aws-architecture.md](./aws-architecture.md) を参照。
+
+### 枠専用シェイプが無いライブラリの枠
+
+GCP・Azure・汎用ネットワーク機器・Cisco・ラック・Kubernetes のライブラリには枠専用シェイプが無い。枠は次の style の矩形で描く (ラベルは左上、`container=1;pointerEvents=0` 必須)。色は各 provider リファレンスの「色の使い方」の表に従う。子の `parent` とコンテナをまたぐエッジの `parent` は、上記の Key rules に従う。
+
+```
+rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=<枠の地色>;strokeColor=<枠線色>;fontColor=<枠線色と同じ>;
+```
 
 ## レイヤー
 
@@ -436,18 +408,6 @@ AWS の VPC/サブネット表現には `mxgraph.aws4.group` (grIcon 付き) と
 - ラベル中でリテラルの `%` を使いたい場合は `%%` と書く
 - タグ・メタデータ・プレースホルダは同じ `<object>` に併用できる
 
-## ダークモードの色
-
-draw.io はダークモードの自動レンダリングに対応している。色の挙動はプロパティによって異なる。
-
-- `strokeColor`/`fillColor`/`fontColor` の既定値 `"default"` は、ライトモードでは黒、ダークモードでは白として自動でレンダリングされる
-- 明示的に色を指定した場合（例: `fillColor=#DAE8FC`）はライトモード用の色として扱われ、ダークモード用の色は RGB 値を反転（93% で逆色寄りにブレンド）し色相を 180° 回転させて自動計算される
-- 両方の色を明示したい場合は `light-dark(ライト色,ダーク色)` 形式を使う（例: `fontColor=light-dark(#7EA6E0,#FF0000)`）
-
-ダークモードの自動配色を有効にするには、`mxGraphModel` に `adaptiveColors="auto"` を付ける。
-
-構成図はベンダーの公式カラーを明示的に使うことが多いため、通常はダークモードの色を気にしなくてよい。
-
 ## 接続ポイント
 
 図形の特定の位置に接続するには、接続ポイントを使用する。
@@ -473,16 +433,6 @@ draw.io はダークモードの自動レンダリングに対応している。
 - `0.5` - 中央
 - `1` - 右/下
 
-## 圧縮形式
-
-draw.io は XML を base64 エンコード + deflate 圧縮して保存することがある。
-
-非圧縮形式で保存するには次のようにする。
-
-1. draw.io で開く
-2. 名前を付けて保存
-3. 「Compressed」のチェックを外す
-
 ## CRITICAL: XML 整形式の要件
 
 ### XML コメントを一切書かない
@@ -507,18 +457,6 @@ draw.io は XML を base64 エンコード + deflate 圧縮して保存するこ
 ### `id` の一意性
 
 すべての `id` 属性は図の中で一意でなければならない。
-
-## デバッグのヒント
-
-### よくあるエラー
-
-1. ID の重複: すべての `id` 属性は一意でなければならない
-
-2. parent が存在しない: すべての `parent` 属性は有効な ID を参照しなければならない
-
-3. source/target が存在しない: エッジの `source` と `target` は有効な図形の ID を参照しなければならない
-
-4. style の構文エラー: セミコロン区切り、`key=value` 形式。最後のセミコロンは省略可能
 
 ## 生成後のチェックリスト
 

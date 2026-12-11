@@ -8,16 +8,10 @@ draw.io Desktop にはコマンドラインインタフェースが同梱され�
 
 環境を判定してから CLI を探す。`which drawio` で先に PATH 上の有無を確認する。
 
-- **Linux**: 多くの場合 PATH 上に `drawio` がある (snap/apt/flatpak 経由)。nix 環境では実体が nix store にあり、`which drawio` で得たシンボリックリンクを `readlink -f` で辿る必要がある (後述)。
+- **Linux**: 多くの場合 PATH 上に `drawio` がある (snap/apt/flatpak 経由)。nix 環境では実体が nix store にあるため、`readlink -f $(which drawio)` でシンボリックリンクを辿り、`app.asar` や CLI 実体のパスを特定する。
 - **macOS**: `/Applications/draw.io.app/Contents/MacOS/draw.io`
 - **WSL2**: `/proc/version` に `microsoft` が含まれるかで判定する (`grep -qi microsoft /proc/version`)。Windows 側の draw.io Desktop を `/mnt/c/...` 経由で使う。既定パスは `/mnt/c/Program Files/draw.io/draw.io.exe`。パスにスペースを含むため二重引用符で囲む (バッククォートで囲むとコマンド置換になり誤動作する)。既定パスに無ければユーザ単位インストール `/mnt/c/Users/$WIN_USER/AppData/Local/Programs/draw.io/draw.io.exe` も確認する。
 - **Windows (ネイティブ)**: `"C:\Program Files\draw.io\draw.io.exe"`
-
-nix 環境で `app.asar` や CLI 実体のパスを特定するときは、`which drawio` で得たシンボリックリンクを辿る。
-
-```bash
-readlink -f $(which drawio)
-```
 
 ## エクスポート・変換・レイアウトの共通形
 
@@ -55,7 +49,7 @@ drawio -x -f xml --layout verticalFlow -o diagram.drawio diagram.drawio
 エクスポートと同時に指定できる。
 
 ```bash
-drawio -x -f png -e -b 10 --layout verticalFlow -o diagram.drawio.png diagram.drawio
+drawio -x -f png -e -b 10 --layout verticalFlow -o /tmp/diagram.png diagram.drawio
 ```
 
 プリセット名は次の通り。
@@ -82,24 +76,11 @@ drawio -x -f xml --layout '[{"layout":"elkLayered","config":{"elk.direction":"RI
 
 **本 skill での位置づけ**: コンテナの空間配置に意味がある構成図本体には使わない (ELK が頂点を動かしてしまう)。コンテナ無しの流れ (パイプライン・データフロー概念図) や、構造だけ先に書いて配置を任せたい下書きに使う。
 
-### 実行例 (実測)
-
-手元の環境 (drawio 31.3.1) で、座標を `0,0` に置いた 4 ノード (Users→LB→Web→DB) に `verticalFlow` を適用したところ完走し、ノードは x=12、y=12/82/152/222 に縦並びになり、エッジに `exitX`/`exitY`/`entryX`/`entryY` と `<Array as="points">` が付与された。出力は `<mxfile host="Electron">` ラッパ付きだった。
-
-```bash
-drawio -x -f xml --layout verticalFlow --no-sandbox --disable-gpu -o flow-layout.drawio flow.drawio
-```
-
 ## 直交エッジの障害物回避 (`--layout libavoid`)
 
 `--layout libavoid` は頂点の位置を動かさず、エッジだけを直交ルートで障害物 (他の図形) を避けて再配線するパス。手で配置した XML のコネクタが図形を貫通しているときに使う想定の機能。
 
-**本 skill では使わない。**手元の環境 (drawio 31.3.1、Linux ヘッドレス) で実測したところ、`timeout 300` (5 分) を待っても完走せず、出力ファイルも生成されなかった。
-
-```bash
-# 実測: 完走しない (exit 124、出力なし)
-drawio -x -f xml --layout libavoid --no-sandbox --disable-gpu -o flow-avoid.drawio flow-layout.drawio
-```
+**本 skill では使わない**。drawio 31.3.1 (Linux ヘッドレス) では 5 分待っても完走せず、出力ファイルも生成されないため。
 
 エッジの整理は [layout-best-practices.md](./layout-best-practices.md) の手動 waypoint と [readability-checks.md](./readability-checks.md) の幾何チェックで行う。
 
@@ -111,26 +92,13 @@ drawio CLI は Mermaid (`.mmd`/`.mermaid`) を読み込んで `.drawio` (mxGraph
 drawio -x -f xml -o diagram.drawio diagram.mmd
 ```
 
-### 実行例 (実測)
-
-次の内容の `t.mmd` を変換したところ完走し、5.1KB の `.drawio` が生成された。ノードは `<UserObject label=... mermaidId=...>` 形式になっていた。
-
-```
-flowchart LR
-  A[Users] --> B[LB] --> C[Web] --> D[(DB)]
-```
-
-```bash
-drawio -x -f xml --no-sandbox --disable-gpu -o t-mmd.drawio t.mmd
-```
-
-公式の drawio skill によれば、`.mmd` から `-e` 付きで直接 PNG へエクスポートすると現行の draw.io Desktop でクラッシュするとされている (この記述は本環境では未検証)。安全のため、いったん `.drawio` に変換してからエクスポートする 2 段階の経路を使う。
+`.mmd` から `-e` 付きで直接 PNG へエクスポートすると、現行の draw.io Desktop でクラッシュする (公式 drawio skill の記載。未確認)。そのため、いったん `.drawio` に変換してからエクスポートする 2 段階の経路を使う。
 
 本 skill の対象 (ベンダーアイコン入りの構成図) では Mermaid を使わないが、構成図に添えるフロー図 (概念的なデータの流れ等) を同じ `.drawio` 形式で用意したい場合の手段として利用できる。
 
 ## ブラウザ URL 出力 (任意)
 
-`.drawio` の XML を圧縮・base64 エンコードして `https://app.diagrams.net/?grid=0&pv=0&border=10&edit=_blank#create=...` 形式の URL を作ると、draw.io Desktop 無しでブラウザから直接開ける。本環境では未検証。
+`.drawio` の XML を圧縮・base64 エンコードして `https://app.diagrams.net/?grid=0&pv=0&border=10&edit=_blank#create=...` 形式の URL を作ると、draw.io Desktop 無しでブラウザから直接開ける。この手順は未確認。
 
 ```bash
 URL=$(node -e '
@@ -156,7 +124,3 @@ cmd.exe /c start "" "$(wslpath -w "$TMPFILE")"
 ```
 
 URL はハッシュフラグメントに圧縮済みの図全体を埋め込むため、大きな図はブラウザの URL 長上限 (ブラウザにより概ね 32K〜2MB) を超えることがある。超える場合は `.drawio` を出力してローカルで開く方式に切り替える。
-
-## ファイル命名
-
-本 skill のファイル命名規則は [export.md](./export.md) を優先する (`.drawio` = 編集用ソース、`.drawio.svg` = 成果物、`.drawio` は残す)。公式の drawio skill はエクスポート後に中間生成物の `.drawio` を削除する運用だが、本 skill では `.drawio` を残す点が異なる。
