@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from "node:fs/promises";
-import { cli, define } from "gunshi";
+import { parseCliArgs } from "./args.ts";
 import { type AreaData, resolveMunicipality, stripAreaJson } from "./area.ts";
 
+const USAGE =
+  "usage: find-area --municipality=<市町村・地区名> [--update] | find-area --update";
 const SOURCE = "https://www.jma.go.jp/bosai/common/const/area.json";
 
 /** キャッシュの置き場所 (skill 内 assets/。コミットして配布する)。 */
@@ -39,73 +41,63 @@ async function readAsset(): Promise<Asset> {
   }
 }
 
-const command = define({
-  name: "find-area",
-  description:
-    "気象庁 area.json のキャッシュから、市町村・地区名で細分区 (class10) と気象台 (office) を検索する",
-  args: {
-    municipality: {
-      type: "string",
-      short: "m",
-      description:
-        "登山口の市町村・地区名 (部分一致。例: 富士宮市、松本市乗鞍上高地)",
-    },
-    update: {
-      type: "boolean",
-      short: "u",
-      default: false,
-      description: "area.json を取得しキャッシュを書き直す",
-    },
+// 気象庁 area.json のキャッシュから、市町村・地区名で細分区 (class10) と気象台 (office) を検索する。
+const { values } = parseCliArgs(
+  {
+    // 登山口の市町村・地区名 (部分一致。例: 富士宮市、松本市乗鞍上高地)
+    municipality: { type: "string", short: "m" },
+    // area.json を取得しキャッシュを書き直す
+    update: { type: "boolean", short: "u", default: false },
   },
-  run: async (ctx) => {
-    const { municipality, update } = ctx.values;
+  USAGE,
+);
 
-    if (municipality === undefined && !update) {
-      console.error(
-        "usage: find-area --municipality=<市町村・地区名> [--update] | find-area --update",
-      );
-      process.exit(1);
-    }
+async function main(): Promise<void> {
+  const { municipality, update } = values;
 
-    try {
-      const asset = update ? await updateAsset() : await readAsset();
+  if (municipality === undefined && !update) {
+    console.error(USAGE);
+    process.exit(1);
+  }
 
-      if (municipality === undefined) {
-        console.log(
-          JSON.stringify(
-            {
-              updated: true,
-              fetchedAt: asset.fetchedAt,
-              class20Count: Object.keys(asset.class20s).length,
-            },
-            null,
-            2,
-          ),
-        );
-        return;
-      }
+  try {
+    const asset = update ? await updateAsset() : await readAsset();
 
-      const matches = resolveMunicipality(asset, municipality);
-
-      if (matches.length === 0 && !update) {
-        console.error(
-          `「${municipality}」が 0 件。より広い市名・近隣地名で引き直すか、キャッシュ (${asset.fetchedAt} 取得) が古い可能性があれば --update を付けて取り直す。`,
-        );
-        process.exit(1);
-      }
-
+    if (municipality === undefined) {
       console.log(
         JSON.stringify(
-          { query: municipality, fetchedAt: asset.fetchedAt, matches },
+          {
+            updated: true,
+            fetchedAt: asset.fetchedAt,
+            class20Count: Object.keys(asset.class20s).length,
+          },
           null,
           2,
         ),
       );
-    } catch (e) {
-      console.error(e instanceof Error ? e.message : String(e));
+      return;
+    }
+
+    const matches = resolveMunicipality(asset, municipality);
+
+    if (matches.length === 0 && !update) {
+      console.error(
+        `「${municipality}」が 0 件。より広い市名・近隣地名で引き直すか、キャッシュ (${asset.fetchedAt} 取得) が古い可能性があれば --update を付けて取り直す。`,
+      );
       process.exit(1);
     }
-  },
-});
 
-await cli(process.argv.slice(2), command);
+    console.log(
+      JSON.stringify(
+        { query: municipality, fetchedAt: asset.fetchedAt, matches },
+        null,
+        2,
+      ),
+    );
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exit(1);
+  }
+}
+
+await main();

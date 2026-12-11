@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
-import { cli, define } from "gunshi";
+import { parseCliArgs } from "./args.ts";
 import {
   type DayTable,
   fingerprint,
@@ -10,6 +10,7 @@ import {
 
 const BASE = "https://tenkura.n-kishou.co.jp/tk/kanko/kad.html";
 const UA = "Mozilla/5.0";
+const USAGE = "usage: fetch-index --code=<山のコード> | --file=<UTF-8 HTML>";
 
 type Result = {
   code: string;
@@ -93,74 +94,63 @@ async function robustFetch(
   };
 }
 
-const command = define({
-  name: "fetch-index",
-  description: "てんくらの登山指数を取得し、時間帯別・週間を JSON で出力する",
-  args: {
-    code: {
-      type: "string",
-      short: "c",
-      description: "山のコード (kad.html?code= の数値)",
-    },
-    type: {
-      type: "string",
-      short: "t",
-      default: "15",
-      description: "カテゴリ (既定 15 = 登山)",
-    },
-    file: {
-      type: "string",
-      short: "f",
-      description: "オフライン: iconv 済み UTF-8 HTML を解析する",
-    },
+// てんくらの登山指数を取得し、時間帯別・週間を JSON で出力する。
+const { values } = parseCliArgs(
+  {
+    // 山のコード (kad.html?code= の数値)
+    code: { type: "string", short: "c" },
+    // カテゴリ (既定 15 = 登山)
+    type: { type: "string", short: "t" },
+    // オフライン: iconv 済み UTF-8 HTML を解析する
+    file: { type: "string", short: "f" },
   },
-  run: async (ctx) => {
-    const { code: argCode, type, file } = ctx.values;
+  USAGE,
+);
 
-    let html: string;
-    let note: string;
-    let code = argCode ?? "";
+async function main(): Promise<void> {
+  const { code: argCode, type = "15", file } = values;
 
-    if (file !== undefined) {
-      // オフライン: iconv で UTF-8 化済みのローカル HTML を解析する (fingerprint 比較・検証用)。
-      html = await readFile(file, "utf-8");
-      note = "ローカルファイル";
-      if (code === "") {
-        code = html.match(/code=(\d+)/)?.[1] ?? "";
-      }
-    } else if (argCode !== undefined) {
-      try {
-        const r = await robustFetch(argCode, type);
-        html = r.html;
-        note = r.note;
-      } catch (e) {
-        console.error(e instanceof Error ? e.message : String(e));
-        process.exit(1);
-      }
-    } else {
-      console.error(
-        "usage: fetch-index --code=<山のコード> | --file=<UTF-8 HTML>",
-      );
+  let html: string;
+  let note: string;
+  let code = argCode ?? "";
+
+  if (file !== undefined) {
+    // オフライン: iconv で UTF-8 化済みのローカル HTML を解析する (fingerprint 比較・検証用)。
+    html = await readFile(file, "utf-8");
+    note = "ローカルファイル";
+    if (code === "") {
+      code = html.match(/code=(\d+)/)?.[1] ?? "";
+    }
+  } else if (argCode !== undefined) {
+    try {
+      const r = await robustFetch(argCode, type);
+      html = r.html;
+      note = r.note;
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : String(e));
       process.exit(1);
     }
+  } else {
+    console.error(USAGE);
+    process.exit(1);
+  }
 
-    const tables = parseDayTables(html);
-    if (tables.length === 0) {
-      console.error(
-        "登山指数テーブルを抽出できなかった (HTML 構造変化の可能性)。値を捏造せず停止する。",
-      );
-      process.exit(1);
-    }
+  const tables = parseDayTables(html);
+  if (tables.length === 0) {
+    console.error(
+      "登山指数テーブルを抽出できなかった (HTML 構造変化の可能性)。値を捏造せず停止する。",
+    );
+    process.exit(1);
+  }
 
-    const result: Result = {
-      code,
-      title: extractTitle(html),
-      note,
-      fingerprint: fingerprint(html),
-      tables,
-    };
-    console.log(JSON.stringify(result, null, 2));
-  },
-});
+  const result: Result = {
+    code,
+    title: extractTitle(html),
+    note,
+    fingerprint: fingerprint(html),
+    tables,
+  };
+  console.log(JSON.stringify(result, null, 2));
+}
 
-await cli(process.argv.slice(2), command);
+await main();
