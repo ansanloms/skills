@@ -65,7 +65,7 @@ GitHub Actions の定義ファイルが満たすべき状態 (規準) と、そ�
 
 ## 最小の例
 
-次の 2 つの workflow は `ansanloms/skills` リポジトリの実物で、2026-11-15 に pull request 上で成功した。`#` で始まる規準の注記はこの文書で足した。
+次の 2 つは規準を満たす workflow の例。`#` の注記は規準 ID。
 
 `.github/workflows/lint.yml` は次のとおり。
 
@@ -109,7 +109,7 @@ jobs:
         working-directory: ${{ matrix.dir }}
 ```
 
-実物の matrix は 4 項目あり、ここでは 2 項目に減らした。`${{ }}` は `name:` と `working-directory:` にだけ使い、`run:` には埋めていない (I1)。依存の cache は使っていない。
+`${{ }}` は `name:` と `working-directory:` にだけ使い、`run:` には埋めていない (I1)。
 
 `.github/workflows/verify-lockfile.yml` は次のとおり。
 
@@ -163,7 +163,7 @@ gh-actions-lock は binary の拡張で、`--pin` には release のタグを渡
 /.github/ @<owner>
 ```
 
-publish やデプロイのように強い権限が要る処理は、job を分けて、その job にだけ権限を与える。次は骨格で、`<...>` は書き換える箇所である。この骨格に `actions/setup-node` と実際のコマンドを足した workflow が、検証用のリポジトリで機械層の 3 つを通ることを 2026-11-16 に確かめた。GitHub の上では実行していない。
+publish やデプロイのように強い権限が要る処理は、job を分けて、その job にだけ権限を与える。次は骨格で、`<...>` は書き換える箇所である。
 
 ```yaml
 permissions: {}
@@ -218,7 +218,7 @@ environment の名前は認証を受ける側のサービスに登録する名�
 | zizmor            | `GH_TOKEN="$(gh auth token)" zizmor --format=github <ファイルかディレクトリ...>` | セキュリティの監査                                       | `command -v zizmor`                                      |
 | `gh actions-lock` | `gh actions-lock --verify`                                                       | lockfile と `uses:` の一致、記録された commit の出所     | `gh extension list` に `github/gh-actions-lock` があるか |
 
-exit code は次のとおり。出典を書いていない値は 2026-11-15 に実測した (actionlint 1.7.12、zizmor 1.32.0、gh-actions-lock v0.4.1)。
+exit code は次のとおり (actionlint 1.7.12・zizmor 1.32.0・gh-actions-lock v0.4.1)。
 
 | ツール            | exit code | 意味                                                               |
 | ----------------- | --------- | ------------------------------------------------------------------ |
@@ -228,9 +228,9 @@ exit code は次のとおり。出典を書いていない値は 2026-11-15 に�
 | actionlint        | 3         | 致命的エラー。ファイルが読めない場合と、workflow が 1 つも無い場合 |
 | zizmor            | 0         | 指摘なし                                                           |
 | zizmor            | 1         | 監査を実行できなかった                                             |
-| zizmor            | 2         | 引数の解析の失敗 (zizmor の docs からの引用で、実測していない)     |
-| zizmor            | 3         | 入力が 1 つも集まらなかった (同上)                                 |
-| zizmor            | 11・12    | 指摘あり。最も重い指摘が informational・low (同上)                 |
+| zizmor            | 2         | 引数の解析の失敗 [15]                                              |
+| zizmor            | 3         | 入力が 1 つも集まらなかった [15]                                   |
+| zizmor            | 11・12    | 指摘あり。最も重い指摘が informational・low [15]                   |
 | zizmor            | 13・14    | 指摘あり。最も重い指摘が medium・high                              |
 | `gh actions-lock` | 0         | すべての workflow が通った                                         |
 | `gh actions-lock` | 1         | 1 件以上が落ちた                                                   |
@@ -244,7 +244,7 @@ exit code は次のとおり。出典を書いていない値は 2026-11-15 に�
 
 - 渡すのは workflow のファイルだけにする。`action.yml` を渡すと workflow として読まれ、`jobs` や `on` が無いという構文の指摘が出る。composite action の中身は actionlint では未検査として、報告に書く。
 - actionlint は shellcheck が PATH に無いと、警告も出さずに `run:` の検査を飛ばす。`command -v shellcheck` で有無を確かめ、無ければ「shell の検査は未実行」と報告する。
-- action の `with:` の検証は `@v4` のような major タグの参照にしか効かない。完全なバージョンタグでは、存在しない入力名を書いても指摘が出なかった。検査では完全なバージョンタグで参照する action の入力名を未検査として報告に書く。書くときは手順 3 のコマンドで入力名を確かめる。
+- action の `with:` の検証は `@v4` のような major タグの参照にしか効かない。完全なバージョンタグの参照では入力名を検証しない。検査では完全なバージョンタグで参照する action の入力名を未検査として報告に書く。書くときは手順 3 のコマンドで入力名を確かめる。
 - actionlint のセキュリティ検査は、信頼できない入力の `run:` への直接使用と、`credentials:` への password 直書きだけである。固定・権限・トリガは見ない。
 
 ### zizmor
@@ -252,9 +252,9 @@ exit code は次のとおり。出典を書いていない値は 2026-11-15 に�
 - ディレクトリを渡すと `.github/dependabot.yml` も監査する。リポジトリの中に `node_modules` や他の作業用の複製がある場合は、`.` ではなく `.github` を渡す。
 - zizmor は token が無いとオフラインで動く。`impostor-commit`・`known-vulnerable-actions`・`ref-confusion` の監査は GitHub API を使うので、token を渡したときだけ走る。`gh auth token` が失敗する環境では token を付けずに実行し、この 3 つが未実行であると報告する。この 3 つが走ったかどうかは出力からは分からない。報告には token を付けたかどうかだけを書き、走ったとは書かない。
 - token を付けた実行は、参照先のリポジトリに届かないと監査の全体が止まる。exit code は 1 で、指摘は 1 件も出ない。このときは token を外して実行し直し、上の 3 つが未実行であると報告する。
-- lockfile の有無で `unpinned-uses` の出方が変わる。zizmor の lockfile 対応は v1.32.0 からで、docs は experimental と書いている。
+- lockfile の有無で `unpinned-uses` の出方が変わる。zizmor の lockfile 対応は v1.32.0 以降 (experimental)。
   - lockfile が無いリポジトリでは、完全なバージョンタグ (`@v7.0.1`) も `unpinned-uses` の対象になる。これは規準 F1 に反している状態で、zizmor の設定では消さない。
-  - lockfile があるリポジトリでは、lockfile に載った参照は `unpinned-uses` の対象から外れる。`@main` のようなブランチ参照も外れた。ブランチ参照は zizmor では拾えないので、規準 F2 で見る。
+  - lockfile があるリポジトリでは、lockfile に載った参照は `unpinned-uses` の対象から外れる。`@main` のようなブランチ参照も外れる。ブランチ参照は zizmor では拾えないので、規準 F2 で見る。
 
 ### gh actions-lock
 
@@ -272,9 +272,9 @@ F6・F7・U1 は、workflow が 1 つ以上あるリポジトリに当てる。�
 
 - F1: 対象の workflow がすべて lockfile に onboard されている。`gh actions-lock --verify` が通り、lockfile が git に追跡されている。
   - 追跡は `git ls-files --error-unmatch .github/workflows/actions.lock` で確かめる。追跡されていれば exit code は 0 になる。
-  - 理由: tag と branch は付け替えられる。lockfile があると、runner は tag が動いても記録済みの commit を実行する。推移的な依存 (composite action が中で使う action) も記録される[1][2]。tag の付け替えは 2025-03 の tj-actions/changed-files と 2026-03 の trivy-action で実際に起きた[9][10]。
+  - 理由: tag と branch は付け替えられる。lockfile があると、runner は tag が動いても記録済みの commit を実行する。推移的な依存 (composite action が中で使う action) も記録される[1][2]。実例は[9][10]。
 - F2: `uses:` の参照が完全なバージョンタグ (`@v7.0.1` の形) である。`@v4` のような部分バージョンと、`@main` のようなブランチ参照を残さない。
-  - 理由: `gh actions-lock` は部分バージョンを完全タグへ書き換えるが、ブランチ参照はそのまま lock する。README は動く参照を古い commit へ戻す lockfile の変更を検出できないと書いている[2]。
+  - 理由: `gh actions-lock` は部分バージョンを完全タグへ書き換えるが、ブランチ参照はそのまま lock する。動く参照を古い commit へ戻す lockfile の変更は検出されない[2]。
 - F3: 別リポジトリの reusable workflow (`jobs.<job_id>.uses`) を、40 桁の commit SHA で参照している。行末にバージョンのコメントを付ける。
   - 理由: lockfile は reusable workflow の呼び出しを固定しない[1]。
 - F4: container image (`container:`・`services:`・`uses: docker://`) を `@sha256:` の digest で参照している。
@@ -292,15 +292,15 @@ F6・F7・U1 は、workflow が 1 つ以上あるリポジトリに当てる。�
 ### 権限 (P)
 
 - P1: workflow の最上位に `permissions: {}` (または `contents: read`) があり、書き込みの権限は必要な job にだけ宣言している。
-  - 理由: `permissions:` を 1 つでも指定すると、未指定の権限は `none` になる[5]。GitHub は既定を contents の read だけにして必要な job で引き上げる運用を勧めている[4]。`permissions: {}` を起点にする書き方そのものは公式の推奨文言には無く、この skill の規準である。
+  - 理由: `permissions:` を 1 つでも指定すると、未指定の権限は `none` になる[5]。GitHub は既定を contents の read だけにして必要な job で引き上げる運用を勧めている[4]。
 - P2: `permissions: write-all` と `read-all` を使っていない。
 - P3: `id-token: write` は、OIDC を使う job にだけある。
 
 ### トリガ (T)
 
 - T1: `pull_request_target` を使っていない。使う場合は、PR 側のコードを checkout しておらず、`actions/checkout` の `allow-unsafe-pr-checkout` も使っていない。
-  - 理由: `pull_request_target` は fork からの PR でも読み書きできる token で動く[5]。Nx の事例 (2025-08) はこのトリガと script injection の組み合わせで publish 用の token まで届いた[12]。
-  - 公開リポジトリでは 2026-12-02 から既定でブロックされ、使うには Actions の event policy での許可が要る[6]。
+  - 理由: `pull_request_target` は fork からの PR でも読み書きできる token で動く[5]。このトリガと script injection の組み合わせで publish 用の token まで届いた事例がある[12]。
+  - 公開リポジトリでは既定でブロックされ、使うには Actions の event policy での許可が要る[6]。
 - T2: `workflow_run` で起動する workflow が、起動元のコードを checkout していない。起動元の artifact は信頼できない入力として扱っている[4]。
 - T3: fork の PR のコードを、`run:` の中の `git`・`gh` で取得していない。
   - 理由: `actions/checkout` v7 は fork の PR の checkout を既定で拒否するが、`run:` での取得と `issue_comment` などのイベントは保護の範囲外である[7]。
@@ -334,7 +334,7 @@ F6・F7・U1 は、workflow が 1 つ以上あるリポジトリに当てる。�
   - 理由: 固定した参照は自分では進まない。Dependabot は onboard 済みの workflow の更新 PR で lockfile の entry も一緒に更新する[1]。
   - 固定したままだと、安全側の既定値も届かない。`actions/checkout` v7 の保護は完全タグや SHA で固定した workflow には更新するまで効かない[7]。
 - U2: Dependabot の cooldown を 0 にしていない。
-  - 理由: 2026-07-14 から、version updates は公開の 3 日後まで PR を作らない。公開直後に見つかる侵害を避ける働きがある[13]。
+  - 理由: version updates は既定で公開の 3 日後まで PR を作らない。公開直後に見つかる侵害を避ける働きがある[13]。
   - zizmor の `dependabot-cooldown` は、`default-days` が 7 未満の場合と未設定の場合を指摘する。U2 より厳しい基準なので、検査では U2 に当てず、機械層だけが拾った指摘として書く。書くときは `default-days: 7` を設定する。理由: 書く手順は機械層の exit code が 0 になることを求める。
 
 ### ファイルから確認できない項目
@@ -382,7 +382,7 @@ F6・F7・U1 は、workflow が 1 つ以上あるリポジトリに当てる。�
 
 ## 出典
 
-ツールと GitHub の仕様が変わっていく領域なので、規準を当てる前に、対象のリポジトリが使うバージョンと下の出典の内容が食い違っていないかを見る。取得日はすべて 2026-11-15。
+ツールと GitHub の仕様が変わっていく領域なので、規準を当てる前に、対象のリポジトリが使うバージョンと下の出典の内容が食い違っていないかを見る。
 
 1. [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles) (GitHub Docs)
 2. [github/gh-actions-lock](https://github.com/github/gh-actions-lock) の README (v0.4.1)
@@ -398,3 +398,4 @@ F6・F7・U1 は、workflow が 1 つ以上あるリポジトリに当てる。�
 12. [GHSA-cxm3-wv7p-598c](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c) (Nx)
 13. [Dependabot version updates introduce default package cooldown](https://github.blog/changelog/2026-07-14-dependabot-version-updates-introduce-default-package-cooldown/) (GitHub Changelog)
 14. [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) (GitHub Docs)
+15. [zizmor: Exit codes](https://docs.zizmor.sh/usage/#exit-codes)

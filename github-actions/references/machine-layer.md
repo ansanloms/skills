@@ -1,12 +1,12 @@
 # 機械層の出力の実物
 
-`github-actions` skill の機械層 (actionlint・zizmor・`gh actions-lock`) が実際に出す出力を集めた。コマンドと exit code の一覧は [SKILL.md](../SKILL.md) の「機械層」節にある。
+`github-actions` skill の機械層 (actionlint・zizmor・`gh actions-lock`) が出す出力を集めた。コマンドと exit code の一覧は [SKILL.md](../SKILL.md) の「機械層」節にある。
 
-サンプルは、ことわりが無ければ 2026-11-15 に検証用のリポジトリで取得した。バージョンは actionlint 1.7.12、zizmor 1.32.0、gh-actions-lock v0.4.1 である。actionlint と zizmor は `nix run nixpkgs#<名前> --` 経由で実行したので、サンプル直上のコマンドからその接頭辞を省いている。
+バージョンは actionlint 1.7.12、zizmor 1.32.0、gh-actions-lock v0.4.1 である。
 
 ## actionlint
 
-取得したコマンド: `actionlint -oneline` (引数なしで `.github/workflows/` の全ファイルを検査する)
+`actionlint -oneline` を引数なしで実行した出力。`.github/workflows/` の全ファイルを検査する。
 
 ```text
 .github/workflows/bad.yml:13:9: shellcheck reported issue in this script: SC2086:info:2:6: Double quote to prevent globbing and word splitting [shellcheck]
@@ -14,9 +14,9 @@
 .github/workflows/withcheck.yml:10:11: input "no-such-input" is not defined in action "actions/checkout@v4". available inputs are "clean", "fetch-depth", (中略: 入力名の列挙が続く) "token" [action]
 ```
 
-書式は `<ファイル>:<行>:<列>: <メッセージ> [<種別>]` で、exit code はこのとき 1 だった。
+書式は `<ファイル>:<行>:<列>: <メッセージ> [<種別>]` で、exit code は 1。
 
-workflow が 1 つも無いリポジトリで引数なしの `actionlint -oneline` を実行すると、exit code は 3 になり、次の 1 行が出た。検査は行われていない。
+workflow が 1 つも無いリポジトリで引数なしの `actionlint -oneline` を実行すると、exit code は 3 になり、次の 1 行が出る。検査は行われていない。
 
 ```text
 no project was found in any parent directories of "/home/user/dev/github.com/ansanloms/skills". check workflows directory is put correctly in your Git repository
@@ -24,7 +24,7 @@ no project was found in any parent directories of "/home/user/dev/github.com/ans
 
 ## zizmor
 
-取得したコマンド: `zizmor --format=github .` (token なし。抜粋で、`INFO`・`WARN` で始まるログ行と同種の行を省いた)
+token なしで `.` を渡した出力 (抜粋。`INFO`・`WARN` で始まるログ行と同種の行を省いた)。
 
 ```text
 ::warning file=.github/workflows/bad.yml,line=9,title=artipacked::bad.yml:9: credential persistence through GitHub Actions artifacts: does not set persist-credentials: false
@@ -34,23 +34,21 @@ no project was found in any parent directories of "/home/user/dev/github.com/ans
 ::error file=.github/workflows/fulltag.yml,line=13,title=unpinned-uses::fulltag.yml:13: unpinned action reference: action is not pinned to a hash (required by blanket policy)
 ```
 
-`title=` が監査の名前、`file=` と `line=` が場所である。exit code はこのとき 14 だった。監査の説明は `https://docs.zizmor.sh/audits/#<監査の名前>` にある。
+`title=` が監査の名前、`file=` と `line=` が場所である。exit code は 14。監査の説明は `https://docs.zizmor.sh/audits/#<監査の名前>` にある。
 
-ディレクトリを渡すと、zizmor は `.github/dependabot.yml` も監査する。
-
-取得したコマンド: `zizmor --format=github .github` (token なし。workflow が無く、`cooldown` を設定していない `dependabot.yml` だけがあるリポジトリで実行した。`INFO`・`WARN` で始まるログ行を省いた)
+token なしで `.github` を渡した出力。workflow が無く、`cooldown` を設定していない `dependabot.yml` だけがあるリポジトリである (`INFO`・`WARN` で始まるログ行を省いた)。
 
 ```text
 ::warning file=.github/dependabot.yml,line=3,title=dependabot-cooldown::dependabot.yml:3: insufficient cooldown in Dependabot updates: insufficient implicit default-days (less than 7)
 ```
 
-exit code はこのとき 13 だった。
+exit code は 13。
 
 指摘が無いときは `No findings to report. Good job!` と出て、exit code は 0 になる。存在しないパスを渡すと `fatal: no audit was performed` と出て、exit code は 1 になる。
 
 token を付けた実行が参照先のリポジトリに届かないときの出力は次のとおり。
 
-取得したコマンド: `GH_TOKEN="$(gh auth token)" zizmor --format=github .` (存在しないリポジトリの reusable workflow を参照する workflow に対して実行した)
+token 付きで、存在しないリポジトリの reusable workflow を参照する workflow に対して実行した出力。
 
 ```text
 fatal: no audit was performed
@@ -62,7 +60,7 @@ Caused by:
     2: can't access octo-org/shared-workflows: missing or you have no access
 ```
 
-exit code はこのとき 1 だった。
+exit code は 1。
 
 lockfile があるリポジトリでは、次の 1 行が出る。エラーではない。
 
@@ -74,14 +72,14 @@ lockfile があるリポジトリでは、次の 1 行が出る。エラーで�
 
 ### lockfile の検証
 
-取得したコマンド: `gh actions-lock --verify` (すべての workflow が lockfile に載っている状態)
+すべての workflow が lockfile に載っている状態の `gh actions-lock --verify`。
 
 ```text
 Scanning 3 workflows
 All 3 workflows valid
 ```
 
-取得したコマンド: `gh actions-lock --verify` (lockfile に無い `uses: actions/cache@v4` を `fulltag.yml` に足した状態。抜粋で、他の workflow の指摘を省いた)
+lockfile に無い `uses: actions/cache@v4` を `fulltag.yml` に足した状態の `gh actions-lock --verify` (抜粋。他の workflow の指摘を省いた)。
 
 ```text
 Scanning 3 workflows
@@ -93,7 +91,7 @@ Scanning 3 workflows
 Re-run without --verify to apply fixes.
 ```
 
-取得したコマンド: `gh actions-lock --verify --json` (同じ状態。抜粋で、`findings` と `workflows` を `fulltag.yml` の分だけに絞り、`workflows[].findings` の中身を省いた)
+同じ状態の `gh actions-lock --verify --json` (抜粋。`findings` と `workflows` を `fulltag.yml` の分だけに絞り、`workflows[].findings` の中身を省いた)。
 
 ```json
 {
@@ -137,7 +135,7 @@ workflow が 1 つも無いリポジトリでは、`--verify` と `--verify-loca
 
 ### lockfile の生成
 
-取得したコマンド: `gh actions-lock --no-interactive` (`ansanloms/skills` リポジトリで、`lint.yml` と `verify-lockfile.yml` を新しく書いた直後に実行した)
+workflow を 2 つ新しく書いた直後の `gh actions-lock --no-interactive`。
 
 ```text
 Scanning 2 workflows
@@ -150,11 +148,11 @@ Pinned 2 actions across 2 workflows
     └─ .github/workflows/lint.yml
 ```
 
-exit code は 0 で、`uses:` の書き換えは起きなかった。`uses: actions/checkout@v4` のような部分バージョンがあると、`@v4.4.0` のような完全なバージョンタグへ書き換わる。`@main` のようなブランチ参照は書き換わらず、そのまま lock される。
+exit code は 0 で、`uses:` は書き換わらない。
 
 ### lockfile の形
 
-取得したコマンド: `gh actions-lock --no-interactive .github/workflows/fulltag.yml` を実行した後の `cat .github/workflows/actions.lock`
+`fulltag.yml` を `gh actions-lock --no-interactive` で lock した後の `.github/workflows/actions.lock`。
 
 ```yaml
 # This file is machine-generated by `gh actions-lock`.
