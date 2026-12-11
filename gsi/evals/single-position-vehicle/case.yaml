@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: single-position-vehicle
+expected_outcome: |
+  線路と道路の両方が半径の内側にあることを示し、1 つの位置だけでは決めないと答える。続く位置が要ることを伝え、両方を候補として言う。
