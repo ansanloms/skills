@@ -193,7 +193,7 @@ node "<scripts の絶対パス>/cli/find-mountain.ts" --name=旭岳
 }
 ```
 
-0 件のとき (取得日 2026-10-12 (JST)。`node "<scripts の絶対パス>/cli/find-mountain.ts" --name=存在しない山XYZ` を実際に実行して得た実物)。stdout は空で、stderr に次のメッセージが出て exit 1 で終わる。
+0 件のとき (取得日 2026-12-12 (JST)。`node "<scripts の絶対パス>/cli/find-mountain.ts" --name=存在しない山XYZ` を実際に実行して得た実物)。stdout は空で、stderr に次のメッセージが出て exit 1 で終わる。
 
 ```text
 「存在しない山XYZ」が 0 件。キャッシュ (2026-07-05T18:09:19.716Z 取得) が古い可能性がある。--update を付けて取り直してから再判断する。
@@ -230,7 +230,7 @@ node "<scripts の絶対パス>/cli/find-mountain.ts" --name=旭岳
 node "<scripts の絶対パス>/cli/fetch-index.ts" --code=01150271
 ```
 
-停止する場合の実物 (取得日 2026-10-12 (JST)。`node "<scripts の絶対パス>/cli/fetch-index.ts" --code=99999999` を実際に実行した。存在しないコードの例)。stdout は空で、stderr に次のメッセージが出て exit 1 で終わる。
+停止する場合の実物 (取得日 2026-12-12 (JST)。`node "<scripts の絶対パス>/cli/fetch-index.ts" --code=99999999` を実際に実行した。存在しないコードの例)。stdout は空で、stderr に次のメッセージが出て exit 1 で終わる。
 
 ```text
 登山指数が見つからない。type=15 の付け忘れ、または HTML 構造の変化の可能性。値を捏造せず停止する。
@@ -367,7 +367,7 @@ node "<scripts の絶対パス>/cli/find-area.ts" --municipality=富士宮市
 }
 ```
 
-0 件のとき (取得日 2026-10-12 (JST)。`node "<scripts の絶対パス>/cli/find-area.ts" --municipality=存在しない市XYZ` を実際に実行して得た実物)。stdout は空で、stderr に次のメッセージが出て exit 1 で終わる。
+0 件のとき (取得日 2026-12-12 (JST)。`node "<scripts の絶対パス>/cli/find-area.ts" --municipality=存在しない市XYZ` を実際に実行して得た実物)。stdout は空で、stderr に次のメッセージが出て exit 1 で終わる。
 
 ```text
 「存在しない市XYZ」が 0 件。より広い市名・近隣地名で引き直すか、キャッシュ (2026-07-05T18:09:19.988Z 取得) が古い可能性があれば --update を付けて取り直す。
@@ -505,10 +505,10 @@ node "<scripts の絶対パス>/cli/fetch-openmeteo.ts" --lat=35.3606 --lon=138.
 }
 ```
 
-引数が不正なときの実物 (取得日 2026-10-12 (JST)。`node "<scripts の絶対パス>/cli/fetch-openmeteo.ts" --lat=35.3606 --lon=138.7274 --elevation=abc` を実際に実行した)。stdout は空で、stderr に次の usage が出て exit 1 で終わる。標高の不一致・HTTP エラー・`error: true` で停止したときのメッセージは、再現できなかったため実測サンプルが無い。
+引数が不正なときの実物 (取得日 2026-12-12 (JST)。`node "<scripts の絶対パス>/cli/fetch-openmeteo.ts" --lat=35.3606 --lon=138.7274 --elevation=abc` を実際に実行した)。stdout は空で、stderr に次のメッセージが出て exit 1 で終わる。標高の不一致・HTTP エラー・`error: true` で停止したときのメッセージは、再現できなかったため実測サンプルが無い。
 
 ```text
-usage: fetch-openmeteo --lat=<緯度> --lon=<経度> --elevation=<山頂標高 m> [--days=<1..7>]
+--elevation が数値でない: abc
 ```
 
 - 引数は `--lat` ・ `--lon` ・ `--elevation` (いずれも必須で、標高は山頂の m)。
