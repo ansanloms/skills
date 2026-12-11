@@ -30,6 +30,6 @@ killer 項目への絞り込み・妥協の禁止・致命的項目の先頭配�
 
 重要度の語彙は RFC 5424 (syslog severity) の critical/error/warning である。区分の少なさは [Fagan inspection](https://en.wikipedia.org/wiki/Fagan_inspection) の major/minor defect に倣う。チェックリストを生きた文書として付記から改訂する運用は [コードレビュー実務の形骸化対策](https://getdx.com/blog/code-review-checklist/) に拠る。
 
-`[critical]` タグと成否判定は mizchi/skills の empirical-prompt-tuning の requirements checklist に拠る。機械判定の実行規定 (取得形・実行不可の扱い・ハッシュ比較)・要判断・同型反復の集約は ansanloms/skills の ja-tech-proofread の運用知見の移植に拠る。
+`[critical]` タグと成否判定は mizchi/skills の empirical-prompt-tuning の requirements checklist に拠る。機械判定の実行規定 (取得形・実行不可の扱い・ハッシュ比較)・要判断・同型反復の集約は ansanloms/skills の ja-tech-proofread に由来する。
 
 詳細は [SKILL.md](./SKILL.md) を参照。
