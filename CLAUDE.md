@@ -15,13 +15,14 @@
 - 実行時の npm 依存を足す skill は、利用側が `npm ci` で依存を入れる前提で、`scripts/package-lock.json` を必ずコミットする。
 - `scripts/` に lint task を持つ skill を足したら、そのパスを `.github/workflows/lint.yml` の matrix に足し、`.github/dependabot.yml` にはそのパスを `directory` に持つ npm の update ブロックを 1 つ足す。理由: どちらも対象を直書きしており、足し忘れた skill は lint の CI と依存の更新から外れる。update ブロックを skill ごとに分ける理由: `directories` に複数のパスを並べると、group が全 skill をまたいで 1 つの PR に集約される。
 - `<name>/references/` は、必要な場面でだけ読む詳細 (レスポンスの実サンプルや初回セットアップの手順等) を置く。SKILL.md から読む条件を添えて参照する。
-- `<name>/evals/` は skill-creator が作るテストケースで、次の改訂で同じケースを回し直すためにコミットする。比較実行の出力 `<name>-workspace/` は gitignore 済みでコミットしない。
+- `<name>/evals/` は skill-creator が作るテストケース (依頼文・入力ファイル・合格条件) で、次の改訂で同じケースを回し直すためにコミットする。
+  - 実行結果はコミットしない。比較実行の出力 `<name>-workspace/` と、`claude plugin eval` が書く `<name>/evals/results/` は gitignore 済み。理由: 実行結果には API を叩いた出力がそのまま入る。
 - `nix/` は nix で skill を取り込むための仕組み (`agent-skills.nix` と同期スクリプト) で、配布する skill ではない。使い方は `docs/nix.md` に書く。利用者はこのリポジトリを `flake = false` の input として持ち、`callPackage` で読む。
-- コミットするのは各 skill の `SKILL.md`・`README.md`・`scripts/`・`references/`・`assets/`・`evals/`、`nix/`、`docs/`、`.github/`、`.gitignore`、`CLAUDE.md`。`.claude/skills/`・`coverage/`・`*-workspace/` は gitignore 済み。
+- コミットするのは各 skill の `SKILL.md`・`README.md`・`scripts/`・`references/`・`assets/`・`evals/`、`nix/`、`docs/`、`.github/`、`.gitignore`、`CLAUDE.md`。`.claude/skills/`・`coverage/`・`*-workspace/`・`evals/results/` は gitignore 済み。
 
 ## skill を追加・修正するフロー
 
-1. skill-creator skill で `<name>/SKILL.md` (frontmatter の `name`/`description` と本文) を執筆する。テストケース (`<name>/evals/`) の作成と、skill あり・なしの比較実行までを skill-creator の手順で行う。
+1. skill-creator skill で `<name>/SKILL.md` (frontmatter の `name`/`description` と本文) を執筆する。出力を機械的に確かめられる skill では、テストケース (`<name>/evals/`) の作成と、skill あり・なしの比較実行までを skill-creator の手順で行う。テストケースを作らない skill の条件は「個人を特定できる値」にある。
 2. `<name>/README.md` を同じ内容に合わせて作成・修正する。skill を新設したら必ず用意し、既存 skill の frontmatter や対象範囲を変えたら追随させる。
 3. 外部 API やコマンドを叩く skill なら、レスポンスの実サンプルを SKILL.md か `references/` に載せる (後述)。
 4. empirical-prompt-tuning skill で仕上げる (後述)。
@@ -48,12 +49,28 @@ skill の実行方法・CLI 引数・出力・exit code を変える変更は、
 
 外部 API やコマンドを叩き、その出力をパースして値を取り出す skill は、代表的なエンドポイント・コマンドについて**実際のレスポンスのサンプルを最低 1 つ**載せる。載せる先は SKILL.md、または SKILL.md から参照する `references/` のファイルとする。キー名の表と散文の説明だけで代用しない。エラー時のレスポンスの形も同様に載せる。出力を人間がそのまま読むだけで機械処理しないものは対象外とする。
 
-- サンプルは実際に叩いて得た実物を使う。記憶や推測から再構成しない。
+- サンプルは実際に叩いて得た実物を使う。記憶や推測から再構成しない。本人を特定できる値は「個人を特定できる値」に従って置き換える。
 - 長い場合は後続の処理に必要な構造が読み取れる範囲へ絞り、省略した旨をサンプル内に明記する。エントリの途中で切った場合も同様に明記する。
 - サンプルを `references/` に置く場合は、SKILL.md に読む条件 (どのコマンドの出力をパースするときか) とファイル・節の名前を添えて参照を書く。理由: 参照が無いと、エージェントは実サンプルの存在に気づかない。
 - 実行できない場合 (認証情報が無い、副作用がある等) は捏造せず、公式ドキュメントの該当箇所を出典 URL 付きで引用する。実物と引用を 1 つの見出しで括らない。
 
 理由: レスポンスの実サンプルが無いと、値の型・ネストの深さ・欠測時の形が確定できず、パースが推測になる。外れてもエラーにならず、誤った値を返す。
+
+## 個人を特定できる値
+
+このリポジトリは公開している。`evals/` と実サンプルにはリポジトリの所有者本人を特定できる値を書かない。
+
+- 対象は次のとおり。
+  - 氏名、メールアドレス、アカウントの ID とユーザ名
+  - トークン、OAuth client の ID と secret
+  - 自宅や勤務先を推測させる地名と座標
+  - 健康の測定値
+  - 実際の行動の日付と場所
+  - ホームディレクトリのパス
+- 実サンプルは構造を実物のまま残し、値だけを架空の値に置き換える。置き換えた旨をサンプル内に明記する。理由: 明記が無いと、読み手が架空の値を実際の挙動として読む。
+- 依頼文とコマンド例の地点は、公開の有名地点 (富士山山頂等) で書く。
+- 本人のアカウントを読む skill のうち、合格条件に実データの値を書かないと確かめられないものには、`evals/` を作らない。
+- 第三者が公開しているアカウントの値と、公式ドキュメントの掲載例は、そのまま載せてよい。
 
 ## ブラッシュアップ
 
