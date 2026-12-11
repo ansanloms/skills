@@ -155,12 +155,12 @@ viewport 412x915/タッチ有効/モバイル UA の例は次の通り。例の 
 # 上記を /tmp/pw-sp.json に保存して使う例
 playwright-cli -s=sp open "https://example.com/" --config=/tmp/pw-sp.json
 playwright-cli -s=sp --raw eval "JSON.stringify({w:innerWidth,h:innerHeight,touch:navigator.maxTouchPoints})"
-# -> "{\"w\":412,\"h\":915,\"touch\":1}"  (実測。JSON 文字列として返る)
+# -> "{\"w\":412,\"h\":915,\"touch\":1}"  (JSON 文字列として返る)
 # 合格条件: w/h が config の viewport と等値、かつ touch >= 1。不一致なら config を直すまで先へ進まない
 playwright-cli -s=sp close
 ```
 
-PC 画面でも、コンテナや信頼されない証明書のローカル HTTPS を検証する場合は `--no-sandbox` と `ignoreHTTPSErrors` を含む config が要る(前提の MUST 参照)。viewport 指定が不要なだけで、素の `open` では起動・証明書エラーになる。次の最小 config を使う。
+PC 画面でも、前提の MUST に該当する場合は次の最小 config を使う。viewport 指定が不要なだけで、素の `open` では起動・証明書エラーになる。
 
 ```json
 {
@@ -193,13 +193,9 @@ playwright-cli kill-all       # 残留プロセスを強制終了
 
 ## 出力の実サンプル
 
-playwright-cli 0.1.22 で実測した出力。取得日は 2026-10-12。長い出力は省略し、省略箇所を明記した。
+playwright-cli 0.1.22 の出力。長い出力は省略し、省略箇所を明記した。
 
 `open` の出力。スナップショット本体は `.playwright-cli/` 内ファイルへのリンクで返ることがある。
-
-```bash
-playwright-cli open "https://example.com/"
-```
 
 ````
 ### Browser `default` opened with pid <pid>
@@ -216,10 +212,6 @@ await page.goto('https://example.com/');
 
 `snapshot` の出力。段落 `e8`〜`e12` (アラビア語・中国語など他言語の本文) は省略した。pid は伏せた。
 
-```bash
-playwright-cli snapshot
-```
-
 ````
 ### Page
 - Page URL: https://example.com/
@@ -234,7 +226,7 @@ playwright-cli snapshot
 ```
 ````
 
-`--raw eval` の出力。結果は JSON として直列化される。文字列は引用符付きで返るため、シェルで文字列比較する場合は引用符を含めて比較するか、`--json` で処理する。
+`--raw eval` の出力。文字列は引用符付きで返るため、シェルで比較する場合は引用符を含めて比較する (前掲の例)。`--json` で処理してもよい。
 
 ```bash
 playwright-cli --raw eval "el => el.textContent.trim()" e13
@@ -254,10 +246,6 @@ playwright-cli goto "https://self-signed.badssl.com/"
 Error: net::ERR_CERT_AUTHORITY_INVALID at https://self-signed.badssl.com/
 Call log:
   - navigating to "https://self-signed.badssl.com/", waiting until "domcontentloaded"
-```
-
-```bash
-playwright-cli click e999
 ```
 
 ```
