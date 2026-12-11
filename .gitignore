@@ -7,3 +7,6 @@ coverage/**
 
 # skill-creator の比較実行の出力
 *-workspace/
+
+# claude plugin eval の実行結果
+**/evals/results/
