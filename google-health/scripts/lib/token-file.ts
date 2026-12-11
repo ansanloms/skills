@@ -46,7 +46,7 @@ export async function readTokenFile(path: string): Promise<StoredToken> {
   }
   if (text.length === 0) {
     throw new Error(
-      `トークンファイル (${path}) が空。未認可の可能性がある。\`npx --no --prefix "${SCRIPTS_DIR}" -- auth\` を実行する (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
+      `トークンファイル (${path}) が空。未認可の可能性がある。\`node "${SCRIPTS_DIR}/cli/auth.ts"\` を実行する (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
     );
   }
   let body: unknown;
@@ -245,7 +245,7 @@ export async function getValidToken(
     throw new Error(
       `アクセストークンの更新に失敗した (${
         e instanceof Error ? e.message : String(e)
-      })。refresh_token が失効している可能性がある。\`npx --no --prefix "${SCRIPTS_DIR}" -- auth\` で再認可すること (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
+      })。refresh_token が失効している可能性がある。\`node "${SCRIPTS_DIR}/cli/auth.ts"\` で再認可すること (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
     );
   }
   const next = applyRefresh(token, resp, now);

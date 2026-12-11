@@ -63,7 +63,7 @@ export function readClientFile(path: string): ClientCredentials {
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
       throw new Error(
-        `OAuth client が未設定 (${path} が読めない)。先に \`npx --no --prefix "${SCRIPTS_DIR}" -- auth-setup --oauth-client-file <ダウンロードした JSON>\` を実行する`,
+        `OAuth client が未設定 (${path} が読めない)。先に \`node "${SCRIPTS_DIR}/cli/auth-setup.ts" --oauth-client-file <ダウンロードした JSON>\` を実行する`,
       );
     }
     throw new Error(
