@@ -20,12 +20,7 @@ sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;vertica
 
 ### gcp2 名の正規の取得元
 
-`mxgraph.gcp2.*` の名前を推測してはならない。無効な名前は空表示になる。一次情報源はレンダリングに使う drawio 本体の `app.asar`。取得コマンドと実出力は次の通り (取得日: 2026-08-23、`$ASAR` は `app.asar` のパス)。
-
-```
-grep -aoE 'mxgraph\.gcp2\.[a-z0-9_]+' "$ASAR" | sort -u | wc -l
-255
-```
+`mxgraph.gcp2.*` の名前を推測してはならない。無効な名前は空表示になる。一次情報源はレンダリングに使う drawio 本体の `app.asar`。一覧の取得コマンドと出力は次の通り (`$ASAR` は `app.asar` のパスで、特定方法は [icon-lookup.md](./icon-lookup.md))。
 
 ```
 grep -aoE 'mxgraph\.gcp2\.[a-z0-9_]+' "$ASAR" | sort -u | sed 's/mxgraph.gcp2.//' | tr '\n' ' '
@@ -47,26 +42,12 @@ a7_power admin_connected advanced_solutions_lab ai_hub anomaly_detection api_ana
 
 #### 制約
 
-`mxgraph.gcp2` のステンシル名は旧プロダクト名ベースであり、Vertex AI/Artifact Registry/Eventarc/Secret Manager 等の新しいプロダクト専用ステンシルは上記一覧に無い。該当するものは最も近い旧アイコン (例: Artifact Registry → `container_registry`) をラベルで補って使うか、汎用図形で代替する。名前を推測して書かない (無効名は空表示になる)。Web 版 draw.io の新しい GCP アイコンは `image=data:image/svg+xml,...` のインライン画像で、1 個数 KB になるため手書き XML には載せない。
-
-## スタイル詳細
-
-基本 style の各キーの意味は次の通り。
-
-- `sketch=0` - スケッチ風描画を無効化
-- `html=1` - HTML ラベルを有効化
-- `aspect=fixed` - アスペクト比固定
-- `strokeColor=none` - アイコン自体には枠線を描かない
-- `shadow=0` - 影なし
-- `fillColor=#3B8DF1` - GCP sidebar の既定地色 (六角形アイコンの地色)
-- `verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom` - ラベルをアイコン下部中央に配置
-- `shape=mxgraph.gcp2.<name>` - GCP アイコンの指定
-- `fontSize=12;fontFamily=Helvetica` - 本 skill の正準フォント設定
+`mxgraph.gcp2` のステンシル名は旧プロダクト名ベースであり、Vertex AI/Artifact Registry/Eventarc/Secret Manager 等の新しいプロダクト専用ステンシルは上記一覧に無い。該当するものは最も近い旧アイコン (例: Artifact Registry → `container_registry`) をラベルで補って使うか、汎用図形で代替する。名前を推測して書かない (無効名は空表示になる)。Web 版の新しい GCP アイコン (インライン画像) は手書き XML に使わない。理由は [icon-lookup.md](./icon-lookup.md) の「jgraph/drawio-mcp の shape 索引 (search-index.json) を引く」節。
 
 ## 色の使い方
 
-- アイコンの地色: `fillColor=#3B8DF1` (draw.io の GCP sidebar の実測値)
-- 枠 (コンテナ) の既定色: 次は本 skill が決めた値であり、Google 公式の規定ではない。
+- アイコンの地色: `fillColor=#3B8DF1`
+- 枠 (コンテナ) の既定色: 次の通り (本 skill の既定)。
 
 | 境界          | `fillColor` | `strokeColor` | 備考                |
 | ------------- | ----------- | ------------- | ------------------- |
@@ -77,13 +58,7 @@ a7_power admin_connected advanced_solutions_lab ai_hub anomaly_detection api_ana
 
 ## 境界 (コンテナ) の表現
 
-`mxgraph.gcp2` には AWS の `mxgraph.aws4.group` のような枠専用シェイプが無い。境界は draw.io の汎用コンテナで描く。GCP の典型的な階層は Project → VPC → Region/Zone → Subnet。子は `parent=<コンテナ id>` にして座標をコンテナ相対にし、コンテナをまたぐエッジは `parent="1"` にする (コンテナ内に置くとクリップされる)。
-
-本 skill の既定の枠 style (ラベルは左上、`container=1;pointerEvents=0` 必須):。
-
-```
-rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=<枠の地色>;strokeColor=<枠線色>;fontColor=<枠線色と同じ>;
-```
+`mxgraph.gcp2` には枠専用シェイプが無い。境界は draw.io の汎用コンテナで描く。GCP の典型的な階層は Project → VPC → Region/Zone → Subnet。枠の style と親子の規則は [xml-format.md](./xml-format.md) の「枠専用シェイプが無いライブラリの枠」を参照。
 
 4 段の入れ子の例 (色の使い方の表を適用したセル断片):。
 

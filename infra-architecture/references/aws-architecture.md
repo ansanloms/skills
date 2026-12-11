@@ -56,84 +56,21 @@ draw.io には AWS 2025 ライブラリが組み込まれている。これが�
 - CloudWatch: `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch;fillColor=#E7157B;strokeColor=#ffffff;`
 - CloudTrail: `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudtrail;fillColor=#E7157B;strokeColor=#ffffff;`
 
-### resIcon 名の正規の取得元（重要）
+### resIcon 名の確認
 
-上記の resIcon 一覧は主要サービスの抜粋であり、網羅していない。また AWS のステンシル名は命名規則が一定でない（`ecs` のような略称と `elastic_container_service` のようなフル名が混在し、後者は存在しないこともある）。**サービスの正式名からステンシル名を推測してはならない。**推測した名前が無効だとアイコンが描画されない（空表示になる）。
+上記の resIcon 一覧は主要サービスの抜粋であり、網羅していない。AWS のステンシル名は命名規則が一定でない（`ecs` のような略称と `elastic_container_service` のようなフル名が混在し、後者は存在しないこともある）。**サービスの正式名からステンシル名を推測してはならない。**推測した名前が無効だとアイコンが描画されない（空表示になる）。
 
-resIcon 名の一次情報源は、**レンダリングに使う drawio 本体にバンドルされたシェイプ定義** (`app.asar`)。実際に使うレンダラと同一なので最も確実。
-
-#### app.asar の場所を特定する
-
-`app.asar` の場所は環境依存（`/opt/drawio/resources/` や nix の `share/lib/drawio/resources/` など）。決め打ちせず、インストール先から発見する。
-
-```bash
-ASAR=$(find -L "$(dirname "$(dirname "$(readlink -f "$(which drawio)")")")" -name app.asar 2>/dev/null | head -1)
-echo "$ASAR"
-```
-
-#### resIcon 名を確認する
-
-候補のステンシル名が app.asar に含まれるかを grep で確認する（例: ECS/Fargate）。
+候補は app.asar を grep して確認する（例: ECS/Fargate）。
 
 ```bash
 grep -aoE 'mxgraph\.aws4\.(ecs|fargate)' "$ASAR" | sort -u
 ```
 
-grep で見つかれば有効。ただし**grep の不在は「無効」を意味しない**。app.asar の格納形式の都合で、有効なのに plaintext grep に現れない名前がある（例: `eks_cloud` は grep に出ないが正しく描画される）。`resIcon=` 接頭辞付きの grep は特に取りこぼしが多いので使わない。
-
-resIcon 名の最終的な真偽は、推奨ワークフローの**PNG レンダリングで判定する**。アイコンが空表示になったら resIcon 名が誤り。grep は推測を避けるための事前確認であって、レンダリング結果が最終判定。
-
-他ライブラリを含む横断的な調べ方は [icon-lookup.md](./icon-lookup.md) を参照。
-
-### AWS アイコンのスタイル詳細
-
-```
-sketch=0;
-outlineConnect=0;
-fontColor=#232F3E;
-gradientColor=none;
-fillColor=#ED7100;
-strokeColor=#ffffff;
-dashed=0;
-verticalLabelPosition=bottom;
-verticalAlign=top;
-align=center;
-html=1;
-fontSize=12;
-fontStyle=0;
-aspect=fixed;
-pointerEvents=1;
-shape=mxgraph.aws4.resourceIcon;
-resIcon=mxgraph.aws4.ec2;
-fontFamily=Helvetica;
-```
-
-重要なポイントは次の通り。
-
-- `shape=mxgraph.aws4.resourceIcon` - AWS リソースアイコンの基本形状
-- `resIcon=mxgraph.aws4.<service_name>` - AWS サービスの指定
-- `fillColor` - AWS の公式カラー（サービスカテゴリごとに異なる）
-- `gradientColor=none` - グラデーションなし
-- `strokeColor=#ffffff` - アイコンの白い縁取り
-- `aspect=fixed` - アスペクト比固定
-
-### 色の使い方
-
-AWS の公式カラーパレットを使用する。
-
-- オレンジ（コンピューティング）: `#ED7100`
-- 緑（ストレージ）: `#7AA116`
-- 青（データベース）: `#2E73B8`
-- 紫（ネットワーキング）: `#8C4FFF`
-- 赤（セキュリティ）: `#DD344C`
-- ピンク（管理・監視）: `#E7157B`
-- ローズ（アプリ統合）: `#FF4F8B`
-- グラデーションは使わない： `gradientColor=none;`
-- 線は常に白： `strokeColor=#ffffff`
-
-図の粒度（俯瞰図と詳細図）、レイアウト原則（左右上下配置・グループ化・帯配置）、命名規則、矢印とデータフロー、ベストプラクティスといった provider 非依存の原則は [architecture-principles.md](./architecture-principles.md) を参照。
+有効な名前でも grep に出ないことがある（例: `eks_cloud`）。`ASAR` の特定方法と、最終判定を PNG レンダリングで行う手順は [icon-lookup.md](./icon-lookup.md) を参照。
 
 ## レイアウト原則
+
+provider 非依存の原則は [architecture-principles.md](./architecture-principles.md) を参照。対象は図の粒度（俯瞰図と詳細図）、レイアウト原則（左から右・上から下へのフロー、同じ階層の水平配置、グループ化、横断サービスの帯配置）、命名規則、矢印とデータフローである。
 
 ### 1. 階層構造を明示する
 
@@ -160,8 +97,6 @@ VPC、サブネット、セキュリティグループなどの境界を視覚�
   <mxGeometry x="100" y="60" width="78" height="78" as="geometry" />
 </mxCell>
 ```
-
-その他のレイアウト原則（左から右・上から下へのフロー、同じ階層の水平配置、グループ化、横断サービスの帯配置）は [architecture-principles.md](./architecture-principles.md) を参照。
 
 ## 参考資料
 

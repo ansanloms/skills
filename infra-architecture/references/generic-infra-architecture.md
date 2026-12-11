@@ -1,5 +1,15 @@
 # オンプレミス・汎用インフラアーキテクチャ図ベストプラクティス
 
+## 目次
+
+- 概要
+- アイコンの利用方法 (汎用ネットワーク機器・Cisco・ラック・Kubernetes)
+- 色の使い方
+- 境界 (コンテナ) の表現
+- 最小構成の例 (オンプレミス・Kubernetes・ハイブリッド)
+- ハイブリッド・マルチクラウド構成の描き方
+- 参考資料
+
 ## 概要
 
 オンプレミス (汎用ネットワーク機器・Cisco・ラック)、Kubernetes、およびそれらとクラウドが混在するハイブリッド・マルチクラウド構成の図を draw.io で作成する際のガイドライン。粒度・帯・コネクタの色と線種・凡例・命名など provider に依存しない原則は [architecture-principles.md](./architecture-principles.md) を参照する。本ファイルにはこれらのライブラリ固有のアイコン・色・境界表現のみを記載する。
@@ -20,14 +30,16 @@ fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=c
 
 サイズは 60x60 を基準にし、横長の機器 (`router`/`switch`/`hub`/`modem`/`load_balancer`/`patch_panel`) は 100x30 にする。
 
-#### 名前の取得元 (取得日: 2026-08-23)
+#### 名前の取得元
+
+`$ASAR` の特定方法は [icon-lookup.md](./icon-lookup.md)。
 
 ```
 grep -aoE 'mxgraph\.networks\.[a-z0-9_]+' "$ASAR" | sort -u | sed 's/mxgraph.networks.//' | tr '\n' ' '
 biometric_reader bus business_center cloud comm_link comm_link_edge community copier desktop_pc external_storage firewall gamepad hub laptop load_balancer mail_server mainframe mobile modem monitor nas_filer patch_panel pc phone_1 phone_2 printer proxy_server rack radio_tower router satellite satellite_dish scanner secured security_camera server server_storage storage supercomputer switch tablet tape_storage terminal unsecure ups_enterprise ups_small usb_stick user_female user_male users video_projector video_projector_screen virtual_pc virtual_server virus web_server wireless_hub wireless_modem
 ```
 
-上記のうち `comm_link_edge` と `video_projector_screen` 以外の 57 個を実描画で確認した (`comm_link` はエッジ用の稲妻型、`bus` は横長バー)。
+`comm_link` はエッジ用の稲妻型、`bus` は横長バー。
 
 #### 用途別の代表
 
@@ -45,11 +57,11 @@ sketch=0;verticalLabelPosition=bottom;html=1;verticalAlign=top;aspect=fixed;alig
 
 サイズは 50x50 (`router` 等)/64x50 (`firewall`/`load_balancer`/`storage` 等の横長) を既定にする。
 
-#### 実描画で確認したアイコン
+#### 代表アイコン
 
 `l2_switch`/`l3_switch`/`router`/`wireless_router`/`firewall`/`load_balancer`/`storage`/`asa_5500`/`nexus_9300`/`dual_mode_access_point`/`ip_telephone_router`/`wireless_lan_controller`/`ups`/`vpn_concentrator`。単体シェイプは `server2` (28x50)/`workstation2` (50x40)/`laptop2` (50x35)/`cloud` (50x30、`fillColor=#6B6B6B;strokeColor=none`)。
 
-#### 全 `prIcon` 名の取得元 (取得日: 2026-08-23、索引から)
+#### 全 `prIcon` 名の取得元 (索引から。`search-index.json` の取得方法は [icon-lookup.md](./icon-lookup.md))
 
 ```
 node -e '
@@ -80,14 +92,12 @@ shape=mxgraph.rackGeneral.rackCabinet3;rackUnitSize=14.8;fillColor2=#f4f4f4;cont
 
 機器は `parent` をキャビネットにして縦に積む (`childLayout=rack` が整列する)。
 
-#### 名前の取得元 (取得日: 2026-08-23)
+#### 名前の取得元
 
 ```
 grep -aoE 'mxgraph\.rack\.general\.[a-z0-9_]+' "$ASAR" | sort -u | sed 's/mxgraph.rack.general.//' | tr '\n' ' '
 1u_rack_server cat5e_enhanced_patch_panel_48_ports cat5e_rack_mount_patch_panel_24_ports cat5e_rack_mount_patch_panel_96_ports hub server_1 server_2 server_3 switches_1 switches_2
 ```
-
-実描画で確認したのは `1u_rack_server`/`server_1`/`server_2`/`server_3`/`switches_1`/`switches_2`/`hub`/`cat5e_rack_mount_patch_panel_24_ports`/`rackGeneral.rackCabinet3` の 9 個。`cat5e_enhanced_patch_panel_48_ports` と `cat5e_rack_mount_patch_panel_96_ports` は未確認。
 
 ### Kubernetes (`mxgraph.kubernetes.icon2`)
 
@@ -99,7 +109,7 @@ grep -aoE 'mxgraph\.rack\.general\.[a-z0-9_]+' "$ASAR" | sort -u | sed 's/mxgrap
 aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=<abbr>;fontSize=12;fontFamily=Helvetica;
 ```
 
-サイズは 50x48。`prIcon` は Kubernetes 公式アイコンセットの略称 (38 種。全て実描画で確認済み)。略称と意味の対応は本 skill で付けたもの。
+サイズは 50x48。`prIcon` は Kubernetes 公式アイコンセットの略称 (38 種)。略称と意味の対応は本 skill で付けたもの。
 
 | 略称      | 意味                    | 略称            | 意味                     |
 | --------- | ----------------------- | --------------- | ------------------------ |
@@ -124,7 +134,7 @@ aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bott
 | `ep`      | Endpoints               | `psp`           | PodSecurityPolicy        |
 | `netpol`  | NetworkPolicy           |                 |                          |
 
-#### 取得元 (取得日: 2026-08-23、索引から。title=prIcon の形)
+#### 取得元 (索引から。title=prIcon の形)
 
 ```
 node -e '
@@ -134,57 +144,14 @@ console.log([...new Set(k.map(s=>{const m=/prIcon=([a-z_0-9]+)/.exec(s.style);re
 API=api C-C-M=c_c_m CM=cm C-M=c_m C-Role=c_role Control Plane=control_plane CRB=crb CRD=crd CronJob=cronjob Deploy=deploy DS=ds EP=ep ETCD=etcd Group=group HPA=hpa ING=ing Job=job K-proxy=k_proxy Kubelet=kubelet Limits=limits Netpol=netpol Node=node NS=ns Pod=pod PSP=psp PV=pv PVC=pvc Quota=quota RB=rb Role=role RS=rs SA=sa SC=sc Sched=sched Secret=secret STS=sts SVC=svc User=user Vol=vol
 ```
 
-## スタイル詳細
-
-### 汎用ネットワーク機器
-
-- `fontColor=#0066CC` - ラベル色
-- `verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center` - ラベルをアイコン下部中央に配置
-- `html=1` - HTML ラベルを有効化
-- `outlineConnect=0` - 接続点をアウトラインに固定しない
-- `fillColor=#CCCCCC;strokeColor=#6881B3` - 機器アイコンの既定色
-- `gradientColor=none;gradientDirection=north` - グラデーションなし
-- `strokeWidth=2` - 枠線の太さ
-- `shape=mxgraph.networks.<name>` - 機器の指定
-- `fontSize=12;fontFamily=Helvetica` - 本 skill の正準フォント設定
-
-### Cisco
-
-- `sketch=0` - スケッチ風描画を無効化
-- `verticalLabelPosition=bottom;verticalAlign=top;align=center` - ラベル配置
-- `html=1` - HTML ラベルを有効化
-- `aspect=fixed` - アスペクト比固定
-- `pointerEvents=1` - クリック判定を形状全体に広げる
-- `shape=mxgraph.cisco19.rect;prIcon=<name>` - 台紙と機器アイコンの指定
-- `fillColor=#FAFAFA;strokeColor=#005073` - 台紙の色
-- `fontSize=12;fontFamily=Helvetica` - 本 skill の正準フォント設定
-
-### ラック
-
-機器: `strokeColor=#666666` (枠線色)/`html=1`/`labelPosition=right;align=left;spacingLeft=15` (ラベルを右横に配置)/`shadow=0;dashed=0;outlineConnect=0`/`shape=mxgraph.rack.general.<name>` (機器の指定)/`fontSize=12;fontFamily=Helvetica`。
-
-キャビネット: `shape=mxgraph.rackGeneral.rackCabinet3` (キャビネット本体)/`rackUnitSize=14.8` (1U の高さ)/`fillColor2=#f4f4f4` (内部の地色)/`container=1;collapsible=0` (子要素を格納するコンテナ)/`childLayout=rack;allowGaps=1` (子要素を縦にラック整列)/`marginLeft/marginRight/marginTop/marginBottom` (内側余白)/`textColor=#666666` (ラベル色)/`numDisp=off` (ユニット番号を非表示)。
-
-### Kubernetes
-
-- `aspect=fixed` - アスペクト比固定
-- `sketch=0` - スケッチ風描画を無効化
-- `html=1` - HTML ラベルを有効化
-- `dashed=0` - 実線
-- `whitespace=wrap` - ラベルの折り返し
-- `verticalLabelPosition=bottom;verticalAlign=top` - ラベルをアイコン下部に配置
-- `fillColor=#2875E2;strokeColor=#ffffff` - Kubernetes のブランド色
-- `shape=mxgraph.kubernetes.icon2;prIcon=<abbr>` - アイコンの指定
-- `fontSize=12;fontFamily=Helvetica` - 本 skill の正準フォント設定
-
 ## 色の使い方
 
-- 汎用ネットワーク機器: `fillColor=#CCCCCC;strokeColor=#6881B3` (機器アイコンの既定色)。ラベル色は `fontColor=#0066CC` (`cloud` の sidebar 既定 `fontColor=#ffffff` は使わない)。
+- 汎用ネットワーク機器: `fillColor=#CCCCCC;strokeColor=#6881B3` (機器アイコンの既定色)。ラベル色は `fontColor=#0066CC`。
 - Cisco: 台紙 `fillColor=#FAFAFA;strokeColor=#005073`。単体シェイプの `cloud` のみ `fillColor=#6B6B6B;strokeColor=none`。
 - ラック: 機器・キャビネットとも `strokeColor=#666666`。キャビネット内部は `fillColor2=#f4f4f4`。
 - Kubernetes アイコン: `fillColor=#2875E2;strokeColor=#ffffff`。
 
-境界 (コンテナ) の既定色は次の通り (本 skill が決めた値であり、Kubernetes プロジェクト等の規定ではない)。
+境界 (コンテナ) の既定色は次の通り (本 skill の既定)。
 
 | 境界                                    | `fillColor` | `strokeColor` | 備考                |
 | --------------------------------------- | ----------- | ------------- | ------------------- |
@@ -193,19 +160,11 @@ API=api C-C-M=c_c_m CM=cm C-M=c_m C-Role=c_role Control Plane=control_plane CRB=
 | Node                                    | `#F5F5F5`   | `#9E9E9E`     |                     |
 | オンプレ (データセンター/拠点/ラック室) | `#FAFAFA`   | `#616161`     |                     |
 
-汎用ネットワーク機器・Cisco・ラックの境界 (データセンター、ラック室等) の既定色は `fillColor=#FAFAFA;strokeColor=#616161;fontColor=#616161`。どのベンダの規定でもなく、本 skill が決めた値。
-
 ## 境界 (コンテナ) の表現
 
-これらのライブラリには枠専用シェイプが無い (AWS の `mxgraph.aws4.group` のようなものは無い)。境界は draw.io の汎用コンテナで描く。子は `parent=<コンテナ id>` にして座標をコンテナ相対にし、コンテナをまたぐエッジは `parent="1"` にする (コンテナ内に置くとクリップされる)。
+これらのライブラリには枠専用シェイプが無い。境界は draw.io の汎用コンテナで描く。枠の style と親子の規則は [xml-format.md](./xml-format.md) の「枠専用シェイプが無いライブラリの枠」を参照。
 
-本 skill の既定の枠 style (ラベルは左上、`container=1;pointerEvents=0` 必須):。
-
-```
-rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=<枠の地色>;strokeColor=<枠線色>;fontColor=<枠線色と同じ>;
-```
-
-Kubernetes の典型的な階層は Cluster → Namespace → Node で、色は上表を使う。オンプレ境界は色の使い方の表の既定色を使う。
+Kubernetes の典型的な階層は Cluster → Namespace → Node で、色は上表を使う。データセンター・ラック室等のオンプレ境界は上表の「オンプレ」の既定色 (`fillColor=#FAFAFA;strokeColor=#616161;fontColor=#616161`) を使う。
 
 Kubernetes の 3 段の入れ子の例 (色の使い方の表を適用したセル断片):。
 

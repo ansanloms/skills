@@ -20,15 +20,15 @@ image;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetic
 
 #### 世代について
 
-`azure2` (索引 645 件) が現行世代であり、本 skill ではこれを使う。旧世代として `mxgraph.azure.*` (109 件) と `mxgraph.mscae.*`/`img/lib/mscae/*.svg` (旧 Cloud and Enterprise) があるが使わない。`mxgraph.azure.*` は `fillColor` を明示しないと不可視になる罠があり、実際に `mxgraph.azure.key_vault` を試したところ無地の四角になった (名前違いか旧世代の問題かは未特定。いずれにせよ本 skill では使わない)。
+`azure2` が現行世代であり、本 skill ではこれを使う。旧世代 (`mxgraph.azure.*`・`mscae`) は `fillColor` を明示しないと不可視になるため使わない。
 
-#### カテゴリ (フォルダ) と件数 (取得日: 2026-08-23、`search-index.json` を集計)
+#### カテゴリ (フォルダ)
 
-ai_machine_learning 30/app_services 9/compute 37/analytics 14/databases 27/networking 51/azure_ecosystem 3/azure_stack 8/blockchain 6/containers 7/devops 10/other 148/general 98/hybrid_multicloud 5/identity 35/intune 17/integration 21/storage 17/iot 19/management_governance 32/migrate 5/preview 9/security 14/web 5 ほか。
+ai_machine_learning/app_services/compute/analytics/databases/networking/azure_ecosystem/azure_stack/blockchain/containers/devops/other/general/hybrid_multicloud/identity/intune/integration/storage/iot/management_governance/migrate/preview/security/web ほか。
 
 #### 名前の取得元
 
-`azure2` の `<category>/<Name>` を推測してはならない。無効な名前は空表示になる。一次情報源は jgraph/drawio-mcp の shape 索引 (`search-index.json`)。検索コマンドと実出力の例は次の通り (取得日: 2026-08-23。jgraph/drawio-mcp の `shape-search/search-index.json` を `idx` に読み込み、`style` に `img/lib/azure2/` を含む要素の `title` を部分一致で引いた)。
+`azure2` の `<category>/<Name>` を推測してはならない。無効な名前は空表示になる。一次情報源は jgraph/drawio-mcp の shape 索引 (`search-index.json`。取得方法は [icon-lookup.md](./icon-lookup.md))。`style` に `img/lib/azure2/` を含む要素の `title` を部分一致で引く例は次の通り。
 
 ```
 node -e '
@@ -66,21 +66,9 @@ container apps:
 
 Container Apps、Azure DevOps、GitHub のアイコンは索引に無い。Entra ID は `identity/Entra_ID_Protection` 等の派生名のみで、単体の「Entra ID」という title は無い (`identity/Azure_Active_Directory` を使う)。
 
-## スタイル詳細
-
-基本 style の各キーの意味は次の通り。
-
-- `image` - draw.io の画像シェイプ (定義済みスタイル名)
-- `aspect=fixed` - アスペクト比固定
-- `html=1` - HTML ラベルを有効化
-- `points=[]` - 接続ポイントを既定のまま使う
-- `align=center` - ラベルを中央揃え
-- `fontSize=12;fontFamily=Helvetica` - 本 skill の正準フォント設定
-- `image=img/lib/azure2/<category>/<Name>.svg` - Azure アイコンの指定
-
 ## 色の使い方
 
-`azure2` の SVG は各アイコンにブランド色が焼き込まれているため、`fillColor` は指定しない。枠 (コンテナ) の既定色は次の通りで、本 skill が決めた値であり Microsoft 公式の規定ではない。
+`azure2` の SVG は各アイコンにブランド色が焼き込まれているため、`fillColor` は指定しない。枠 (コンテナ) の既定色は次の通り (本 skill の既定)。
 
 | 境界           | `fillColor` | `strokeColor` | 備考                |
 | -------------- | ----------- | ------------- | ------------------- |
@@ -91,13 +79,7 @@ Container Apps、Azure DevOps、GitHub のアイコンは索引に無い。Entra
 
 ## 境界 (コンテナ) の表現
 
-`azure2` は `Resource_Groups`/`Subscriptions`/`Virtual_Networks`/`Subnet` をアイコンとして持つが、枠 (group) 用シェイプは無い。境界は draw.io の汎用コンテナで描く。Azure の典型的な階層は Subscription → Resource Group → VNet → Subnet。子は `parent=<コンテナ id>` にして座標をコンテナ相対にし、コンテナをまたぐエッジは `parent="1"` にする (コンテナ内に置くとクリップされる)。必要なら枠の左上に該当するアイコン (`Resource_Groups` 等) を小さく添えてもよい。
-
-本 skill の既定の枠 style (ラベルは左上、`container=1;pointerEvents=0` 必須):。
-
-```
-rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=<枠の地色>;strokeColor=<枠線色>;fontColor=<枠線色と同じ>;
-```
+`azure2` は `Resource_Groups`/`Subscriptions`/`Virtual_Networks`/`Subnet` をアイコンとして持つが、枠 (group) 用シェイプは無い。境界は draw.io の汎用コンテナで描く。Azure の典型的な階層は Subscription → Resource Group → VNet → Subnet。枠の style と親子の規則は [xml-format.md](./xml-format.md) の「枠専用シェイプが無いライブラリの枠」を参照。必要なら枠の左上に該当するアイコン (`Resource_Groups` 等) を小さく添えてもよい。
 
 4 段の入れ子の例 (色の使い方の表を適用したセル断片):。
 
