@@ -246,7 +246,7 @@ curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
 
 以下はレスポンスの例である。`timeStamp` は取得時刻 (UTC)。
 
-0 件 (高速自動車国道、狭い BBOX、時間コード 202610120000)。HTTP 200 で `features` が空配列、`crs` が `null`。
+0 件 (高速自動車国道、海上の狭い BBOX、時間コード 202612120805)。HTTP 200 で `features` が空配列、`crs` が `null`。
 
 ```sh
 curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
@@ -257,11 +257,11 @@ curl -sS -G 'https://api.jartic-open-traffic.org/geoserver' \
   --data-urlencode 'srsName=EPSG:4326' \
   --data-urlencode 'outputFormat=application/json' \
   --data-urlencode 'exceptions=application/json' \
-  --data-urlencode "cql_filter=道路種別=1 AND 時間コード=202610120000 AND BBOX(ジオメトリ,139.5,35.5,139.6,35.6,'EPSG:4326')"
+  --data-urlencode "cql_filter=道路種別=1 AND 時間コード=202612120805 AND BBOX(ジオメトリ,139.85,35.50,139.90,35.55,'EPSG:4326')"
 ```
 
 ```json
-{"type": "FeatureCollection", "features": [], "totalFeatures": 0, "numberMatched": 0, "numberReturned": 0, "timeStamp": "2026-10-12T14:23:50.153Z", "crs": null}
+{"type": "FeatureCollection", "features": [], "totalFeatures": 0, "numberMatched": 0, "numberReturned": 0, "timeStamp": "2026-12-11T23:30:20.074Z", "crs": null}
 ```
 
 `typeNames` の欠落 (HTTP 400)。上記のリクエストから `typeNames` の行と `BBOX` を除き、`cql_filter=道路種別=3` のみにした。

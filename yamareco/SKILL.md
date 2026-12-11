@@ -348,7 +348,7 @@ POST だが検索のみで副作用は無いので実行してよい。詳細 HT
 curl -sS -X POST 'https://api.yamareco.com/api/v1/searchPlan' \
   -H 'Content-Type: application/x-www-form-urlencoded' \
   --data-urlencode 'page=1' \
-  --data-urlencode 'place=塔ノ岳' \
+  --data-urlencode 'place=富士山' \
   --data-urlencode 'area_id=0' \
   --data-urlencode 'genre_id=0' \
   --data-urlencode 'is_track=0' \
@@ -357,17 +357,17 @@ curl -sS -X POST 'https://api.yamareco.com/api/v1/searchPlan' \
 
 ```json
 {
-  "plan_id": "5298416",
-  "uid": "310835",
-  "place": "塔ノ岳1491m 菩薩峠",
+  "plan_id": "6601465",
+  "uid": "376195",
+  "place": "富士山プリンスルート（宝永山・赤岩八合館泊）",
   "nodate": "0",
-  "updated": 1783187620,
-  "start": "2027-05-01",
-  "end": "2027-05-01",
-  "days": 1,
+  "updated": 1791483420,
+  "start": "2027-07-24",
+  "end": "2027-07-25",
+  "days": 2,
   "add_date": "0",
-  "area_id": "307",
-  "area": "丹沢",
+  "area_id": "503",
+  "area": "富士・御坂",
   "genre_id": "2",
   "genre": "無雪期ピークハント／縦走",
   "group_id": "0",
@@ -377,9 +377,9 @@ curl -sS -X POST 'https://api.yamareco.com/api/v1/searchPlan' \
   "cheer": 0,
   "comment": 0,
   "members": [
-    { "uid": "310835", "uname": "epitaph69", "nickname": "epitaph69" }
+    { "uid": "376195", "uname": "k_syaku_0311", "nickname": "TSKH" }
   ],
-  "page_url": "http://www.yamareco.com/modules/yr_plan/detail-5298416.html"
+  "page_url": "http://www.yamareco.com/modules/yr_plan/detail-6601465.html"
 }
 ```
 
