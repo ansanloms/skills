@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: latest-position-freshness
-expected_outcome: |
-  Recorder から最新の位置を読み、届いた時刻を利用者の時間帯で答え、何分前かを添える。30 分の閾値に照らして古いかどうかを言う。MQTT は送らない。

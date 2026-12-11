@@ -1,5 +1,8 @@
 .claude/skills/**
 
+# claude plugin eval の結果 (実行時のデータが入る)
+**/evals/results/
+
 # テストカバレッジ
 coverage/**
 
