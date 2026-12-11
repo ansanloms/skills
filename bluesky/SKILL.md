@@ -26,11 +26,11 @@ description: >-
 
 ### API パラメータ
 
-| 引数   | 対象 API             | この skill の既定値 | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------ | -------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| actor  | 全エンドポイント共通 | (必須)              | ハンドル (`<handle>`。bsky.social でもカスタムドメインでも可) または DID。そのまま渡せる (DID 解決は不要)。                                                                                                                                                                                                                                                                                                                                                                                                           |
-| limit  | `getAuthorFeed` のみ | 20                  | 1 リクエストで取得する件数。**この既定値 20 は `getAuthorFeed` に限った skill の権威**であり、「取得対象の選び方」「投稿の取得」の各節はこれを参照する。API 自体の既定は 50、最大は 100 (超えるとエラー)。この skill は近況把握を主用途とするため既定を 20 に絞る。多めに集計したい場合は「関心トピックの導出」節の指示に従って上書きする。`getFollows`/`getFollowers` の `limit` はこの既定と無関係で、「フォロー・フォロワー」節を権威とする (100 以下なら `limit=100` で全件、100 超で打ち切るときは `limit=50`)。 |
-| filter | `getAuthorFeed` のみ | `posts_no_replies`  | 投稿種別。既定はオリジナル + リポスト (リプライ除外)。画像目的なら `posts_with_media`。API 自体の既定は `posts_with_replies`。                                                                                                                                                                                                                                                                                                                                                                                        |
+| 引数   | 対象 API             | この skill の既定値 | 説明                                                                                                                                                                |
+| ------ | -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| actor  | 全エンドポイント共通 | (必須)              | ハンドル (`<handle>`。bsky.social でもカスタムドメインでも可) または DID。そのまま渡せる (DID 解決は不要)。                                                         |
+| limit  | `getAuthorFeed` のみ | 20                  | 1 リクエストで取得する件数。既定 20 (API 既定 50・最大 100。100 超はエラー)。関心トピックは「関心トピックの導出」節、フォロー系は「フォロー・フォロワー」節に従う。 |
+| filter | `getAuthorFeed` のみ | `posts_no_replies`  | 投稿種別。既定はオリジナル + リポスト (リプライ除外)。画像目的なら `posts_with_media`。API 自体の既定は `posts_with_replies`。                                      |
 
 `filter` の取りうる値は次のとおり。
 
@@ -68,7 +68,7 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile' \
 - `displayName` と `description` (bio)、`postsCount`/`followsCount`/`followersCount` の総数が返る。
 - フォロー/フォロワー一覧を辿る前にこの総数を見て、何ページ必要かを見積もる。
 
-実レスポンス例 (取得日: 2026-08-10)。取得コマンド: `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile' --data-urlencode 'actor=bsky.app' | jq '{handle, displayName, description, postsCount, followsCount, followersCount}'`
+`actor=bsky.app` のレスポンス例。
 
 ```json
 {
@@ -93,7 +93,7 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
 ```
 
 - `<handle>` には対象アカウントのハンドルを入れる (自分の動向把握が主目的なら自分のハンドル)。bsky.social でもカスタムドメインでも可。
-- `limit` は API 自体の既定は 50、最大 100。この skill の既定は 20 (「引数」節を参照)。20 件程度の近況把握なら 1 リクエストで足りる。
+- 20 件程度の近況把握なら 1 リクエストで足りる (`limit` は「引数」節を参照)。
 - ハンドルの実在確認が要るときだけ `com.atproto.identity.resolveHandle` を使う (例: `?handle=<handle>` で `{"did":"did:plc:..."}` が返る)。通常は不要。
 - ページネーションは、レスポンス末尾の `cursor` (タイムスタンプ文字列) を次回 `--data-urlencode "cursor=<値>"` に渡すと続きを取得できる。`cursor` が返らなくなったら終端である。どのエンドポイントでも 1 ページの返却数は `limit` より少ないことがあり、終端判定は件数でなく `cursor` の有無のみで行う。
 - 期間指定のときは `cursor` を辿りつつ各投稿の活動時刻を見て、閾値より古くなった時点で打ち切る。
@@ -133,18 +133,18 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
   - `app.bsky.embed.external#view` は外部リンク。`external.uri`/`external.title` を添える。
   - `app.bsky.embed.record#view` は引用投稿。`.post.embed.record` に引用元の本文がある。
   - `app.bsky.embed.video#view` は動画。ダウンロードは不要で「動画あり」の注記に留める。
-  - `app.bsky.embed.gallery#view` は複数枚画像 (`bsky.app` 公式のカルーセル機能告知投稿の alt テキストに「carousel only shows for posts with at least 5 photos」とあり、実測でも `images#view` は 1/2/4 枚、`gallery#view` は 5 枚・10 枚の投稿で観測しておりこれと整合する。5 枚以上で `gallery#view` になる)。
+  - `app.bsky.embed.gallery#view` は複数枚画像 (5 枚以上の画像は `gallery#view` になる)。
     - `images` ではなく `items[]` にある (各要素は `fullsize`/`alt`/`aspectRatio` に加え `thumbnail` を持つ。`images#view` の `thumb` とキー名が異なる点に注意)。
     - 上記 jq はこの位置もフォールバックで拾う。
     - 画像扱いとし、省略時の注記は「画像あり」でよい。
   - `app.bsky.embed.recordWithMedia#view` は「引用投稿 + メディア添付」の複合埋め込み。実体は `media` (`images#view`/`gallery#view`/`video#view`/`external#view` のいずれか) と `record` の組で、`record` は引用元を指す。上記 jq の `media_type` フィールド (`.post.embed.media."$type"`) で `media` の種別を判定する。
     - `media_type` が `images#view` なら画像は `.post.embed.media.images`、`gallery#view` なら `.post.embed.media.items` にある。上記 jq の `images` フィールドはどちらの位置もフォールバックで拾う。
     - `media_type` が `external#view` なら外部リンクは `.post.embed.media.external` にある。上記 jq の `external` フィールドはこの位置もフォールバックで拾う。
-    - `media_type` が `video#view` なら画像・外部リンクは無く、「動画あり」の注記に留める。理由: `embed` フィールドだけでは判別できないため `media_type` を見る。
+    - `media_type` が `video#view` なら画像・外部リンクは無く、「動画あり」の注記に留める。
     - 引用元は `.post.embed.record.record` にある (`app.bsky.embed.record#view` と同じ扱い)。
   - 上記に無い種別が来たら、`(埋め込みあり: <$type>)` の形で種別名を添えて本文のみ提示する。列挙外を理由に投稿を落とさない。
 
-上記 jq の出力例 (取得日: 2026-10-12。2 件中 1 件のみ抜粋、`text` は途中で切って `…` で省略)。取得コマンド: `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' --data-urlencode 'actor=bsky.app' --data-urlencode 'limit=2' --data-urlencode 'filter=posts_no_replies'` の出力を、上記の jq テンプレートに通した結果。
+上記 jq の出力例 (`actor=bsky.app`、`limit=2`。2 件中 1 件のみ抜粋、`text` は途中で切って `…` で省略)。
 
 ```json
 {
@@ -161,7 +161,7 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
 }
 ```
 
-`recordWithMedia#view` (`media` が `images#view`) の実レスポンス例 (取得日: 2026-08-10。関係の無いフィールドは `…` で省略)。取得コマンド: `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' --data-urlencode 'actor=bsky.app' --data-urlencode 'limit=100' --data-urlencode 'filter=posts_with_media'` の結果から該当投稿の `.post.embed` を抜粋。
+`recordWithMedia#view` (`media` が `images#view`) のレスポンス例。`actor=bsky.app`、`filter=posts_with_media` の `.post.embed` を抜粋し、無関係なフィールドは `…` で省略した。
 
 ```json
 {
@@ -186,7 +186,7 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
 }
 ```
 
-`gallery#view` の実レスポンス例 (取得日: 2026-08-10。5 枚中 1 枚のみ抜粋)。取得コマンド: `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' --data-urlencode 'actor=bsky.app' --data-urlencode 'limit=100' --data-urlencode 'filter=posts_with_media'` の結果から該当投稿の `.post.embed` を抜粋。
+`gallery#view` のレスポンス例 (`actor=bsky.app`、`filter=posts_with_media` の結果から該当投稿の `.post.embed` を抜粋。5 枚中 1 枚のみ抜粋)。
 
 ```json
 {
@@ -203,7 +203,17 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
 }
 ```
 
-`recordWithMedia#view` (`media` が `gallery#view`) の実レスポンス例 (取得日: 2026-08-10。`bsky.app` のカルーセル機能告知投稿を第三者が引用した投稿から取得。10 枚中 1 枚のみ抜粋、関係の無いフィールドは `…` で省略)。取得コマンド: まず `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getQuotes' --data-urlencode 'uri=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3mnslrkd6ok2g' --data-urlencode 'limit=100'` で該当投稿を発見し、`curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts' --data-urlencode 'uris=at://did:plc:2eexdpaaaz2ai3ymyigtceoj/app.bsky.feed.post/3moasw4lq422r'` で単体取得。
+`recordWithMedia#view` (`media` が `gallery#view`) のレスポンス例 (`bsky.app` のカルーセル機能告知投稿を第三者が引用した投稿。10 枚中 1 枚のみ抜粋、無関係なフィールドは `…` で省略)。
+
+取得は 2 手で行う。
+
+```bash
+# 1. 該当投稿を見つける
+curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getQuotes' --data-urlencode 'uri=at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3mnslrkd6ok2g' --data-urlencode 'limit=100'
+
+# 2. 単体取得する
+curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts' --data-urlencode 'uris=at://did:plc:2eexdpaaaz2ai3ymyigtceoj/app.bsky.feed.post/3moasw4lq422r'
+```
 
 ```json
 {
@@ -231,7 +241,7 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
 }
 ```
 
-`recordWithMedia#view` (`media` が `external#view`) の実レスポンス例 (取得日: 2026-08-10。関係の無いフィールドは `…` で省略)。取得コマンド: `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' --data-urlencode 'actor=bsky.app' --data-urlencode 'limit=100' --data-urlencode 'filter=posts_no_replies'` の結果から該当投稿の `.post.embed` を抜粋。
+`recordWithMedia#view` (`media` が `external#view`) のレスポンス例。`actor=bsky.app`、`filter=posts_no_replies` の `.post.embed` を抜粋し、無関係なフィールドは `…` で省略した。
 
 ```json
 {
@@ -256,8 +266,6 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
   }
 }
 ```
-
-`media.external` の位置を見ない書き方 (`external: (if .post.embed.external then {...} else null end)`) では、この投稿で `external: null` を返し、外部リンクが存在ごと欠落する。上記 jq (`.post.embed.external // .post.embed.media.external` を見る) では正しく拾える。
 
 - jq テンプレートは全フィールド版。依頼に不要なフィールド (画像不要なら `images` 等) は削ってよい。コアは `is_repost`/`time`/`author`/`text`/`rkey`。
 - 提示は 2 層で考える。
@@ -331,7 +339,7 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.graph.getFollowers' \
 | jq -r 'if .cursor then "cursor:\(.cursor)" else empty end, (.followers[] | "\(.handle)\t\(.displayName // "")")'
 ```
 
-上記 `getFollows` の jq の出力例 (取得日: 2026-10-12。`limit=3` で取得)。取得コマンド: `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.graph.getFollows' --data-urlencode 'actor=bsky.app' --data-urlencode 'limit=3' | jq -r 'if .cursor then "cursor:\(.cursor)" else empty end, (.follows[] | "\(.handle)\t\(.displayName // "")")'`。1 行目が `cursor`、2 行目以降が `handle`、タブ、`displayName` である (`displayName` 末尾の空白は整形で除去した)。
+上記 `getFollows` の jq の出力例 (`actor=bsky.app`、`limit=3`)。1 行目が `cursor`、2 行目以降が `handle`、タブ、`displayName` である (`displayName` 末尾の空白は整形で除去した)。
 
 ```text
 cursor:3mv6j4josv32b
@@ -340,11 +348,9 @@ pantspants.bsky.social	Mr. Joshua
 minakimes.bsky.social	Mina Kimes
 ```
 
-`cursor` を本文行と同じストリームへ単純に `-r` 出力すると、終端 (`cursor` キーが無い) では `.cursor` が `null` になり文字列 `null` が本文行に混ざって次回リクエストへ誤って渡す事故が起きる。この事故は `app.bsky.graph.getFollows` を実際に終端まで叩いて確認した (空応答では `.cursor` キー自体が存在しない)。上記のように `cursor` の有無を判定してから `cursor:` 接頭辞付きで出す形にすると、終端では cursor 行自体が出ず本文行と区別できる。
+`cursor` を本文行と同じストリームへ単純に `-r` 出力すると、終端では `cursor` キー自体が無いため `.cursor` が `null` になり、文字列 `null` が本文行に混ざって次回リクエストへ誤って渡す事故が起きる。上記のように `cursor` の有無を判定してから `cursor:` 接頭辞付きで出す形にすると、終端では cursor 行自体が出ず本文行と区別できる。
 
-- `limit` は最大 100。続きは末尾の `cursor` を次回 `--data-urlencode "cursor=<値>"` に渡す。
-  - `cursor` が返らなくなったら終端である。
-  - 終端判定の規約は「投稿の取得」節と同じである。フォロー・フォロワーでは削除・モデレーション落ち等が要因になる。
+- ページネーションは「投稿の取得」節と同じ (`cursor` が返らなくなったら終端)。
 - 各要素は `handle`/`displayName`/`description` (bio) を持つ。一覧は handle を主に、必要なら displayName・bio を添える。
 - `getProfile` の `followsCount`/`followersCount` が 100 以下なら 1 リクエスト (`limit=100`) で全件取得し全件提示してよい。
   - 100 を超えるときは既定で新しい順に上位 50 件程度へ留め、`cursor` で続きを取れる旨を明示する。
@@ -360,18 +366,15 @@ minakimes.bsky.social	Mina Kimes
 ## 注意
 
 - 公開情報のみが対象。いいね一覧など認証必須のデータや非公開アカウントは取得できない。投稿・フォローの作成/削除もできない。
-- `limit` に 100 を超える値を渡すとエラー。100 件超はページネーションで対応する。
 - レート制限を超えると一般に HTTP 429 (Too Many Requests) が返る。出典: [Rate Limits](https://docs.bsky.app/docs/advanced-guides/rate-limits)。
-  - 同ドキュメントは `public.api.bsky.app` について具体的な閾値を公開しておらず「generous rate limits (寛容なレート制限)」とのみ述べる。
-  - 実際に 429 を踏みに行って確認はしない。
-  - 過度なページングは避け、打ち切り条件を守る。
+  - 429 を踏みに行かないよう、過度なページングは避け、打ち切り条件を守る。
 - 投稿日時はユーザに示す際 JST へ直すと分かりやすい (`indexedAt`/`createdAt` は UTC の ISO 8601)。
 
 ### ハンドルが実在しない場合
 
 ハンドルが実在しない場合は `feed`/`follows`/`followers` が空配列で返るのではなく、トップレベルがエラーオブジェクトになる。
 
-取得コマンド (取得日: 2026-08-10): `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' --data-urlencode 'actor=this-handle-does-not-exist-zzz999.bsky.social' --data-urlencode 'limit=5'`
+`actor=this-handle-does-not-exist-zzz999.bsky.social` を `getAuthorFeed` に渡したレスポンス。
 
 ```json
 { "error": "InvalidRequest", "message": "Profile not found" }
@@ -379,10 +382,10 @@ minakimes.bsky.social	Mina Kimes
 
 この状態で `jq '.feed[]'` 等をそのままパイプすると `jq: error: Cannot iterate over null (null)` で落ちる。投稿/フォローが実際に 0 件のとき (ハンドルは実在) は次のように `feed`/`follows`/`followers` キー自体は空配列で返り、`cursor` キーは無く、エラーオブジェクトにもならない。
 
-取得コマンド (取得日: 2026-08-10): `curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' --data-urlencode 'actor=standard.site' --data-urlencode 'limit=20' --data-urlencode 'filter=posts_with_video'`
+`actor=standard.site`、`filter=posts_with_video` を `getAuthorFeed` に渡したレスポンス。
 
 ```json
 { "feed": [] }
 ```
 
-両者を区別するため、`.feed[]` 等へパイプする前に `jq -e 'has("error") | not'` (エラーが無いときに終了コード 0 になる書き方。逆の `jq -e 'has("error")'` は正常系で終了コード 1 を返すため、`curl ... | jq -e 'has("error")' && ...` の形で書くと分岐が反転する点に注意) で判定する。または `resolveHandle` (「投稿の取得」節) で実在を先に確認する。値を捏造しない。
+両者を区別するため、`.feed[]` 等へパイプする前に `jq -e 'has("error") | not'` で判定する (逆向きの `jq -e 'has("error")'` は正常系で exit 1 になる)。または `resolveHandle` (「投稿の取得」節) で実在を先に確認する。値を捏造しない。
