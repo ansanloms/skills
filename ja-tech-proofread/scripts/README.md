@@ -11,32 +11,24 @@ ja-tech-proofread skill の機械層を実行する Node の薄い層。表記�
 - `textlintrc.test.ts`: `.textlintrc.json` の検査。preset の下に書いた rule 名の実在、4 preset の rule 数と同名の有無、最上位キー、proofdict の `dictURL` を確かめる。
 - `tsconfig.json`・`.oxlintrc.json`: `tsc --noEmit` と oxlint の設定。対象は `*.ts`。
 - `.oxfmtrc.json`: oxfmt の設定。`proseWrap: preserve` (日本語の段落を折り返さない) と `embeddedLanguageFormatting: off` (コードフェンス内を整形しない)。推敲対象の markdown の整形にも使う。
-- `.ignore-none`: 空ファイル。`--ignore-path` に渡して、呼び出し元 cwd の `.textlintignore`・`.prettierignore`・`.gitignore` が対象を黙って除外するのを防ぐ (これらを渡さないと、textlint は除外されても終了コード 0 で指摘 0 件に見え、oxfmt は終了コード 2 になる。2026-10-12 実測)。
+- `.ignore-none`: 空ファイル。`--ignore-path` に渡して、呼び出し元 cwd の `.textlintignore`・`.prettierignore`・`.gitignore` が対象を黙って除外するのを防ぐ (これらを渡さないと、textlint は除外されても終了コード 0 で指摘 0 件に見え、oxfmt は終了コード 2 になる)。
 - `.gitignore`: `node_modules/` と `.cache/` を除外する。
-- `README.md`: この文書。
 
 ## rule の設定
 
 rule の有効・無効と options は `.textlintrc.json` が定める。textlint は options を preset の既定へマージせず、rule 単位で置換する。書かなかった rule は preset の既定のままで、書いた rule は値を丸ごと書き直す必要がある。
 
-| preset               | rule                                                                                                    | 値                                                                             | 理由 (導入時の記録がある分のみ)                                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ja-technical-writing | `sentence-length`                                                                                       | `max: 120`                                                                     | 2026-12-07 に dotfiles と skills の md を計測。1 文の中央値は 41〜42 字で、9 割が 90 字前後に収まる。                                                                |
-| ja-technical-writing | `max-kanji-continuous-len`                                                                              | `max: 15`                                                                      | 記録なし。                                                                                                                                                           |
-| ja-technical-writing | `no-mix-dearu-desumasu`                                                                                 | 本文・見出し・箇条書きとも「である」、`strict: true`                           | 文体を決める rule はこれ 1 つに絞る。                                                                                                                                |
-| ja-technical-writing | `ja-no-weak-phrase`                                                                                     | 無効                                                                           | 機械判定では誤検出が出るため。skill の意味層 (S2) が扱う。                                                                                                           |
-| ja-technical-writing | `no-doubled-joshi`                                                                                      | 無効                                                                           | 機械判定では誤検出が出るため。skill の意味層 (S3) が扱う。                                                                                                           |
-| ja-technical-writing | `ja-no-mixed-period`                                                                                    | `forceAppendPeriod: true`                                                      | 記録なし。                                                                                                                                                           |
-| ja-spacing           | `ja-space-between-half-and-full-width`                                                                  | `space: always`                                                                | 記録なし。                                                                                                                                                           |
-| ja-spacing           | `ja-space-around-code`                                                                                  | `before: true`、`after: true`                                                  | 記録なし。                                                                                                                                                           |
-| ja-spacing           | `ja-space-around-link`                                                                                  | `before: true`、`after: true`                                                  | 記録なし。                                                                                                                                                           |
-| jtf-style            | `1.1.1.本文`                                                                                            | 無効                                                                           | 多数決で敬体を要求し、`no-mix-dearu-desumasu` と矛盾する指摘を出すため。                                                                                             |
-| jtf-style            | `1.1.2.見出し`                                                                                          | 無効                                                                           | jtf-style のこの rule は検出と同時に autofix (句点の削除) を行い、検出だけにする設定が無い。autofix を避けるため無効にする。見出し末尾の句点は機械層では検出しない。 |
-| jtf-style            | `1.1.3.箇条書き`                                                                                        | 無効                                                                           | 文体を決める rule は `no-mix-dearu-desumasu` 1 つに絞るため。                                                                                                        |
-| jtf-style            | `3.1.1.全角文字と半角文字の間`                                                                          | 無効                                                                           | 記録なし。                                                                                                                                                           |
-| jtf-style            | `4.2.6.ハイフン(-)`、`4.2.7.コロン(：)`、`4.3.1.丸かっこ（）`、`4.3.2.大かっこ［］`、`4.3.7.山かっこ<>` | 無効                                                                           | 記録なし。                                                                                                                                                           |
-| ai-writing           | `no-ai-list-formatting`                                                                                 | `disableBoldListItems: true`                                                   | 「**ラベル**: 説明」の形の箇条書きを許容するため、太字ラベルの検出だけを止める。装飾絵文字の検出は残す。                                                             |
-| proofdict            | (rule 全体)                                                                                             | `dictURL: https://azu.github.io/proof-dictionary/`、`autoUpdateInterval: 1000` | `dictURL` を渡さないと「Not found dictionary in Config」を報告する。                                                                                                 |
+| preset               | rule                    | 値                                                                             | 理由                                                                                                                                                                 |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ja-technical-writing | `sentence-length`       | `max: 120`                                                                     | 既存文書の 1 文は 9 割が 90 字前後に収まるため。                                                                                                                     |
+| ja-technical-writing | `no-mix-dearu-desumasu` | 本文・見出し・箇条書きとも「である」、`strict: true`                           | 文体を決める rule はこれ 1 つに絞る。                                                                                                                                |
+| ja-technical-writing | `ja-no-weak-phrase`     | 無効                                                                           | 機械判定では誤検出が出るため。skill の意味層 (S2) が扱う。                                                                                                           |
+| ja-technical-writing | `no-doubled-joshi`      | 無効                                                                           | 機械判定では誤検出が出るため。skill の意味層 (S3) が扱う。                                                                                                           |
+| jtf-style            | `1.1.1.本文`            | 無効                                                                           | 多数決で敬体を要求し、`no-mix-dearu-desumasu` と矛盾する指摘を出すため。                                                                                             |
+| jtf-style            | `1.1.2.見出し`          | 無効                                                                           | jtf-style のこの rule は検出と同時に autofix (句点の削除) を行い、検出だけにする設定が無い。autofix を避けるため無効にする。見出し末尾の句点は機械層では検出しない。 |
+| jtf-style            | `1.1.3.箇条書き`        | 無効                                                                           | 文体を決める rule は `no-mix-dearu-desumasu` 1 つに絞るため。                                                                                                        |
+| ai-writing           | `no-ai-list-formatting` | `disableBoldListItems: true`                                                   | 「**ラベル**: 説明」の形の箇条書きを許容するため、太字ラベルの検出だけを止める。装飾絵文字の検出は残す。                                                             |
+| proofdict            | (rule 全体)             | `dictURL: https://azu.github.io/proof-dictionary/`、`autoUpdateInterval: 1000` | `dictURL` を渡さないと「Not found dictionary in Config」を報告する。                                                                                                 |
 
 `2.1.5.カタカナ` は jtf-style の既定が無効で、`.textlintrc.json` には書かない。JTF の外来語辞書は「プラットフォーム → プラットホーム」「インタフェース → インターフェイス」のような表記を要求し、一般的な技術文書の表記と合わないため、無効のままにする。
 
@@ -52,9 +44,9 @@ npx --no --prefix "<scripts の絶対パス>" -- oxfmt -c "<scripts の絶対パ
 ```
 
 - `--` は必須。npm 11 は `--config` や `--fix` を npx 自身のフラグとして解釈するため、`--` で区切らないと textlint に届かない。
-- `--prefix` は bin の解決先の指定で、cwd は呼び出し元のまま変わらない。相対パスの対象は呼び出し元の cwd 基準で解決される (2026-10-12 実測)。
+- `--prefix` は bin の解決先の指定で、cwd は呼び出し元のまま変わらない。相対パスの対象は呼び出し元の cwd 基準で解決される。
 - `--no` を付けて、未インストールの依存を npx が勝手に取得しないようにする。`node_modules` が無いと `npm error npx canceled due to missing packages and no YES option` を出して終了コード 1 になる。
-  - 以下は `node_modules` を別名へ退避した状態で、cwd を `/` にして実行して得た実物の出力 (取得コマンドは次のとおり、取得日 2026-10-12、実行後に `node_modules` は戻した。パスはリポジトリ外の probe)。
+  - 以下は `node_modules` を別名へ退避した状態で、cwd を `/` にして実行して得た出力 (取得コマンドは次のとおり。パスはリポジトリ外の probe)。
 
     ```sh
     npx --no --prefix "<scripts の絶対パス>" -- textlint --config "<scripts の絶対パス>/.textlintrc.json" --ignore-path "<scripts の絶対パス>/.ignore-none" /home/ansanloms/.claude/jobs/4da019b2/tmp/jtp-r1/cwd/t.md
@@ -70,7 +62,7 @@ npx --no --prefix "<scripts の絶対パス>" -- oxfmt -c "<scripts の絶対パ
 
 ## 依存が入っていないときの挙動
 
-rule が解決できない状態 (`node_modules` に rule パッケージが無い、`.textlintrc.json` の rule 名が誤っている等) で実行すると、rule が 1 つも読み込めないまま textlint が終了する。1 つでも解決できない rule があると、残りの rule も有効にならない。`package-lock.json` が変わった後に `node_modules` を入れ直していない場合も、現行の `.textlintrc.json` の rule を解決できず同じ出力になる。この場合は `npm ci --omit=dev --prefix "<scripts の絶対パス>"` をやり直す。以下は `.textlintrc.json` の `@proofdict/proofdict` を存在しない名前 `@proofdict/proofdictx` に書き換えて得た実物の出力の先頭 3 行 (取得コマンドは次のとおり、取得日 2026-11-25、実行後に `.textlintrc.json` は戻した)。
+rule が解決できない状態 (`node_modules` に rule パッケージが無い、`.textlintrc.json` の rule 名が誤っている等) で実行すると、rule が 1 つも読み込めないまま textlint が終了する。1 つでも解決できない rule があると、残りの rule も有効にならない。`package-lock.json` が変わった後に `node_modules` を入れ直していない場合も、現行の `.textlintrc.json` の rule を解決できず同じ出力になる。この場合は `npm ci --omit=dev --prefix "<scripts の絶対パス>"` をやり直す。以下は `.textlintrc.json` の `@proofdict/proofdict` を存在しない名前 `@proofdict/proofdictx` に書き換えて得た出力の先頭 3 行 (取得コマンドは次のとおり)。
 
 ```sh
 npx --no --prefix "<scripts の絶対パス>" -- textlint --config "<scripts の絶対パス>/.textlintrc.json" --ignore-path "<scripts の絶対パス>/.ignore-none" /home/ansanloms/.claude/jobs/ce913ece/tmp/r2/v.md
@@ -82,7 +74,7 @@ npx --no --prefix "<scripts の絶対パス>" -- textlint --config "<scripts の
 Possible reasons:
 ```
 
-終了コードは 1。rule の解決失敗が「rule が 0 件」という形で現れるため、SKILL.md の手順ではこの `No rules found` を「機械層: 実行不可 (理由)」として扱う。
+終了コードは 1。rule の解決失敗が「rule が 0 件」という形で現れる。
 
 ## 開発
 
@@ -95,9 +87,7 @@ npm run lint      # oxlint && oxfmt --check && tsc --noEmit
 npm run fix       # oxlint --fix && oxfmt
 ```
 
-テストは `.textlintrc.json` の内容 (rule 名の実在、最上位キー、`dictURL`、`package.json` の依存との対応) を検査する。
-
 ## 注意
 
-- `.cache/`: proofdict の辞書キャッシュは `<scripts>/.cache/kvs-node-localstorage/` に作られる。呼び出し元の cwd には作られない (cwd を `/` や別ディレクトリにして実測、2026-10-12)。`.gitignore` で除外している。
-- rule の options は書いた値で丸ごと置換され、preset の既定とマージされない。無効にした rule を再び有効にしたいときは、その rule の値を `true` (既定の options) か options のオブジェクトに置き換える。
+- `.cache/`: proofdict の辞書キャッシュは `<scripts>/.cache/kvs-node-localstorage/` に作られる。呼び出し元の cwd には作られない。`.gitignore` で除外している。
+- 無効にした rule を再び有効にしたいときは、その rule の値を `true` (既定の options) か options のオブジェクトに置き換える。
