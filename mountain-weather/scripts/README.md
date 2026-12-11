@@ -24,7 +24,7 @@ node cli/fetch-index.ts --code=<山のコード> [--type=15]   # -c / -t
 node cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライン (取得済み HTML を解析)
 ```
 
-`--code` は地域リスト `kasel.html` から引く (SKILL.md 参照)。`--type` は既定 15 (登山)。`--code` と `--file` のどちらも無ければ usage を出して exit 1。
+`--code` は `find-mountain` で引く (SKILL.md 参照)。`--type` は既定 15 (登山)。`--code` と `--file` のどちらも無ければ usage を出して exit 1。
 
 ### 出力 (JSON)
 
