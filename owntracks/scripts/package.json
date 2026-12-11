@@ -1,0 +1,23 @@
+{
+  "name": "owntracks-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "oxlint && oxfmt --check && tsc --noEmit",
+    "fix": "oxlint --fix && oxfmt"
+  },
+  "dependencies": {
+    "mqtt": "5.17.0",
+    "valibot": "1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24.2"
+  }
+}

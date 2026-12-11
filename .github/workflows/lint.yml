@@ -24,6 +24,7 @@ jobs:
           - google-health/scripts
           - infra-architecture/scripts
           - mountain-weather/scripts
+          - owntracks/scripts
           - ja-tech-proofread/scripts
     steps:
       - uses: actions/checkout@v7.0.1
