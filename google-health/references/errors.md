@@ -5,7 +5,13 @@
 
 ## エラー応答 (非 2xx 全般)
 
-401 (実測、2026-10-12 取得): 不正なアクセストークンを渡して `datapoints steps` と同じエンドポイントを curl で叩いた。取得コマンドは `curl -sS -w '\n%{http_code}\n' 'https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints?pageSize=1' -H 'Authorization: Bearer invalid-token'`。本文の後ろの `401` は `-w` が付けた HTTP ステータスで、本文ではない。
+401: 不正なアクセストークンを渡して `datapoints steps` と同じエンドポイントを curl で叩いた応答。コマンドは次のとおり。
+
+```sh
+curl -sS -w '\n%{http_code}\n' 'https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints?pageSize=1' -H 'Authorization: Bearer invalid-token'
+```
+
+本文の後ろの `401` は `-w` が付けた HTTP ステータスで、本文ではない。
 
 ```json
 {
@@ -17,7 +23,7 @@
 }
 ```
 
-400 (実測、2026-09-26 JST 取得): 修正前の CLI が sleep の filter に `sleep.interval.civil_start_time` (開始基準、非対応) を使って叩いた際の応答。`fieldViolations` まで載せた。
+400: sleep の filter に開始基準の member (`sleep.interval.civil_start_time`、非対応) を使った際の応答。`fieldViolations` まで載せた。
 
 ```json
 {
@@ -52,7 +58,7 @@
 }
 ```
 
-invalid_grant (実測、2026-09-26 JST 取得): OAuth token endpoint (`https://oauth2.googleapis.com/token`) に `refresh_token=bogus` (不正な値) を渡して叩いた応答。`datapoints`・`daily-rollup` のトークン更新失敗時もこの形で本文が返る。
+invalid_grant: OAuth token endpoint (`https://oauth2.googleapis.com/token`) に `refresh_token=bogus` (不正な値) を渡して叩いた応答。`datapoints`・`daily-rollup` のトークン更新失敗時もこの形で本文が返る。
 
 ```json
 {
@@ -61,7 +67,7 @@ invalid_grant (実測、2026-09-26 JST 取得): OAuth token endpoint (`https://o
 }
 ```
 
-unauthorized_client (実測、2026-12-06 取得): `auth-setup` で OAuth client を取り込む前に取得してあったトークンファイルを `GOOGLE_HEALTH_TOKEN_PATH` で指し、アクセストークンが期限切れの状態で `daily-rollup steps` を実行した際に、トークン更新が HTTP 401 で返した本文。取り込んだ client で認可し直して取得したトークンファイルは、同じ手順で更新できた。取得コマンドは次のとおり。
+unauthorized_client: `auth-setup` で OAuth client を取り込む前に取得したトークンファイルを `GOOGLE_HEALTH_TOKEN_PATH` で指す。アクセストークンの期限が切れた状態で `daily-rollup steps` を実行すると、トークン更新が HTTP 401 でこの本文を返す。取り込んだ client で認可し直したトークンファイルは、同じ手順で更新できる。コマンドは次のとおり。
 
 ```sh
 GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンファイル> node "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from=2026-12-06 --to=2026-12-06
@@ -74,7 +80,7 @@ GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンフ
 }
 ```
 
-403 (実測、2026-12-06 取得): Google Health API を有効化する前に `datapoints steps` を実行した際の応答。取得コマンドは `node "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-12-05 --to 2026-12-06`。`details` の 2 番目以降の要素は省略した。プロジェクト番号は `<project_number>` に置換してある。
+403: Google Health API を有効化する前に `datapoints steps` を実行した際の応答。コマンドは `node "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-12-05 --to 2026-12-06`。`details` の 2 番目以降の要素は省略した。プロジェクト番号は `<project_number>` に置換してある。
 
 ```json
 {
@@ -100,11 +106,11 @@ GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンフ
 }
 ```
 
-429 (レート制限): 実測できていない (300 requests/minute を短時間で使い切る手段が無い)。公式ドキュメントにも 429 時の JSON 形の記載が見当たらない。`datapoints`・`daily-rollup` は非 2xx 全般を同じ経路 (HTTP ステータスと生のレスポンスボディをそのまま stderr に出力) で扱うため、429 が来ても body をそのまま出す。
+429 (レート制限): 実サンプルは無い。公式にも JSON 形の記載が無い。body はそのまま stderr に出る。
 
 ## filter のエラー理由の対応
 
-`datapoints --filter` に表に無い dataType・filter member を渡したときのエラー理由の対応 (2026-09-27 実測)。200 が返れば filter は受理されている (黙って無視はされない)。
+`datapoints --filter` に表に無い dataType・filter member を渡したときのエラー理由の対応。200 が返れば filter は受理されている (黙って無視はされない)。
 
 | 状況                                                 | エラー理由 (`details[].metadata.detailedReasons`)     |
 | ---------------------------------------------------- | ----------------------------------------------------- |
@@ -113,4 +119,4 @@ GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンフ
 | filter member のプレフィックスがどの型にも一致しない | 400 `INVALID_DATA_POINT_FILTER_DATA_TYPE_RESTRICTION` |
 | dataType は存在するがサブフィールドが存在しない      | 400 `INVALID_DATA_POINT_FILTER_DATA_TYPE_MEMBER`      |
 
-`hydration-log` は `hydration_log.interval.civil_start_time` で 200 になる (2026-09-27 実測、該当期間 0 件)。
+`hydration-log` は `hydration_log.interval.civil_start_time` で 200 になる。

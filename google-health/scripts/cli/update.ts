@@ -13,7 +13,7 @@ const { values, positionals } = parseCliArgs(
   {
     // 更新後の DataPoint の JSON (文字列)。'-' を指定すると標準入力から読む
     body: { type: "string" },
-    // 更新するフィールドをカンマ区切りで指定する (query の updateMask に載せる。省略可)。2026-09-27 の実測では 400 で拒否された (Cannot bind query parameter)。通常は付けない
+    // 更新するフィールドをカンマ区切りで指定する (query の updateMask に載せる。省略可)。付けると 400 で拒否される (Cannot bind query parameter)。通常は付けない
     "update-mask": { type: "string" },
   },
   USAGE,
