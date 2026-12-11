@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from "node:fs/promises";
-import { cli, define } from "gunshi";
+import { parseCliArgs } from "./args.ts";
 import {
   BA_LIST,
   type MountainEntry,
@@ -11,6 +11,8 @@ import {
 
 const BASE = "https://tenkura.n-kishou.co.jp/tk/kanko/kasel.html";
 const UA = "Mozilla/5.0";
+const USAGE =
+  "usage: find-mountain --name=<山名> [--update] | find-mountain --update";
 const TYPE = "15"; // 登山カテゴリ固定
 
 /** キャッシュの置き場所 (skill 内 assets/。コミットして配布する)。 */
@@ -64,75 +66,66 @@ async function readAsset(): Promise<Asset> {
   }
 }
 
-const command = define({
-  name: "find-mountain",
-  description:
-    "てんくらの山リストのキャッシュから山名で code を検索する (--update でキャッシュを取り直す)",
-  args: {
-    name: {
-      type: "string",
-      short: "n",
-      description: "山名 (部分一致)",
-    },
-    update: {
-      type: "boolean",
-      short: "u",
-      default: false,
-      description: "全地域の kasel.html を取得しキャッシュを書き直す",
-    },
+// てんくらの山リストのキャッシュから山名で code を検索する (--update でキャッシュを取り直す)。
+const { values } = parseCliArgs(
+  {
+    // 山名 (部分一致)
+    name: { type: "string", short: "n" },
+    // 全地域の kasel.html を取得しキャッシュを書き直す
+    update: { type: "boolean", short: "u", default: false },
   },
-  run: async (ctx) => {
-    const { name, update } = ctx.values;
+  USAGE,
+);
 
-    if (name === undefined && !update) {
-      console.error(
-        "usage: find-mountain --name=<山名> [--update] | find-mountain --update",
-      );
-      process.exit(1);
-    }
+async function main(): Promise<void> {
+  const { name, update } = values;
 
-    try {
-      const asset = update ? await updateAsset() : await readAsset();
+  if (name === undefined && !update) {
+    console.error(USAGE);
+    process.exit(1);
+  }
 
-      if (name === undefined) {
-        console.log(
-          JSON.stringify(
-            {
-              updated: true,
-              fetchedAt: asset.fetchedAt,
-              count: asset.entries.length,
-            },
-            null,
-            2,
-          ),
-        );
-        return;
-      }
+  try {
+    const asset = update ? await updateAsset() : await readAsset();
 
-      const matches = searchMountains(asset.entries, name).map((e) => ({
-        ...e,
-        pref: prefectureOf(e.code),
-      }));
-
-      if (matches.length === 0 && !update) {
-        console.error(
-          `「${name}」が 0 件。キャッシュ (${asset.fetchedAt} 取得) が古い可能性がある。--update を付けて取り直してから再判断する。`,
-        );
-        process.exit(1);
-      }
-
+    if (name === undefined) {
       console.log(
         JSON.stringify(
-          { query: name, fetchedAt: asset.fetchedAt, matches },
+          {
+            updated: true,
+            fetchedAt: asset.fetchedAt,
+            count: asset.entries.length,
+          },
           null,
           2,
         ),
       );
-    } catch (e) {
-      console.error(e instanceof Error ? e.message : String(e));
+      return;
+    }
+
+    const matches = searchMountains(asset.entries, name).map((e) => ({
+      ...e,
+      pref: prefectureOf(e.code),
+    }));
+
+    if (matches.length === 0 && !update) {
+      console.error(
+        `「${name}」が 0 件。キャッシュ (${asset.fetchedAt} 取得) が古い可能性がある。--update を付けて取り直してから再判断する。`,
+      );
       process.exit(1);
     }
-  },
-});
 
-await cli(process.argv.slice(2), command);
+    console.log(
+      JSON.stringify(
+        { query: name, fetchedAt: asset.fetchedAt, matches },
+        null,
+        2,
+      ),
+    );
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exit(1);
+  }
+}
+
+await main();

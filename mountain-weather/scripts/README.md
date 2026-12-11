@@ -2,9 +2,9 @@
 
 てんくらの登山指数 HTML と Open-Meteo の山頂数値予報を取得・解析し、山コード・気象庁区域コードを検索する CLI ツール。
 
-`node_modules` が無いときは `npm ci --omit=dev --prefix "<scripts の絶対パス>"` で入れる (Node.js 24 以上)。実行に要るのは gunshi だけなので devDependencies は入れない。
+Node.js 24 以上が必要。依存パッケージは無い。
 
-CLI は package.json の `bin` として公開しており `npx --no -- <name> <args>` で実行する (cwd が `scripts` ディレクトリの場合。別の cwd からは `npx --no --prefix "<scripts の絶対パス>" -- <name> <args>`)。別の cwd から `--prefix` で実行する場合、`--file` 等のパスは絶対パスで渡す (`--prefix` は bin の解決先を変えるだけで、相対パスは呼び出し元の cwd 基準で解決される)。`--` は必須。無いと npm 11 が `--config` 等のフラグを自分の設定として取り込む。
+CLI は `node cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレクトリの場合)。別の cwd からは `node "<scripts の絶対パス>/cli/<name>.ts" <args>`。`--file` 等のパスは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
 
 `find-mountain`・`find-area` は `../assets/` のキャッシュ (コミット済み) を検索する。キャッシュは各コマンドの `--update` で再生成する。
 
@@ -17,12 +17,11 @@ CLI は package.json の `bin` として公開しており `npx --no -- <name> <
 - 取得物が要求した山か検証する (`alt="登山指数"` の存在・`code=` の一致)。外れれば値を捏造せず exit 1 で停止する。
 - 時間帯別・週間の各テーブルを列位置で対応づけて抽出する。過去時間帯 (`t_no`)・予報範囲外は `null`。同一見出しの分割版・麓の天気テーブルは正本にしない。
 
-引数解析は [gunshi](https://gunshi.dev/) を使う。`--help` で使い方、各オプションに短縮形がある。
+各オプションに短縮形がある。
 
 ```sh
-npx --no -- fetch-index --code=<山のコード> [--type=15]   # -c / -t
-npx --no -- fetch-index --file=<iconv 済み UTF-8 HTML>    # -f。オフライン (取得済み HTML を解析)
-npx --no -- fetch-index --help                            # 使い方
+node cli/fetch-index.ts --code=<山のコード> [--type=15]   # -c / -t
+node cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライン (取得済み HTML を解析)
 ```
 
 `--code` は地域リスト `kasel.html` から引く (SKILL.md 参照)。`--type` は既定 15 (登山)。`--code` と `--file` のどちらも無ければ usage を出して exit 1。
@@ -74,8 +73,8 @@ npx --no -- fetch-index --help                            # 使い方
 - 出力の `pref` はコード先頭 2 桁から引いた都道府県名。同名の山の識別に使う。
 
 ```sh
-npx --no -- find-mountain --name=<山名>   # -n。キャッシュを検索
-npx --no -- find-mountain --update        # -u。キャッシュを再生成
+node cli/find-mountain.ts --name=<山名>   # -n。キャッシュを検索
+node cli/find-mountain.ts --update        # -u。キャッシュを再生成
 ```
 
 `--update` なしで 0 件のときは「キャッシュが古い可能性」を stderr に出して exit 1 で止まる (呼び出し側に `--update` での取り直しを促す)。`--update` 付きで 0 件なら確定的な空結果として exit 0 で空の `matches` を返す。
@@ -89,8 +88,8 @@ npx --no -- find-mountain --update        # -u。キャッシュを再生成
 - 複数ヒットは全件返す。どれを使うかは呼び出し側の判断 (SKILL.md 参照)。
 
 ```sh
-npx --no -- find-area --municipality=<市町村・地区名>   # -m。キャッシュを検索
-npx --no -- find-area --update                          # -u。キャッシュを再生成
+node cli/find-area.ts --municipality=<市町村・地区名>   # -m。キャッシュを検索
+node cli/find-area.ts --update                          # -u。キャッシュを再生成
 ```
 
 0 件時の挙動は find-mountain と同じ (`--update` なしは exit 1、あわせて広い地名での引き直しを促す)。
@@ -106,10 +105,10 @@ npx --no -- find-area --update                          # -u。キャッシュ�
 - API の並列配列 (`hourly.time` と各変数の配列) を時刻 1 点 = 1 レコードに整形する。全変数の存在と時刻列との長さ一致を検証し、欠測 (`null`) はそのまま残す (補完しない)。
 - `weather_code` は WMO コードの数値のまま出力する (和名変換はしない。読み方は SKILL.md)。
 
-引数解析は fetch-index と同じく [gunshi](https://gunshi.dev/) を使う。`--help` で使い方、各オプションに短縮形がある。
+各オプションに短縮形がある。
 
 ```sh
-npx --no -- fetch-openmeteo --lat=<緯度> --lon=<経度> --elevation=<山頂標高 m> [--days=<1..7>]
+node cli/fetch-openmeteo.ts --lat=<緯度> --lon=<経度> --elevation=<山頂標高 m> [--days=<1..7>]
 # 短縮形: -a / -o / -e / -d。--days の既定は 3、最大 7
 ```
 
