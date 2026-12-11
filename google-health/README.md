@@ -14,7 +14,7 @@ OAuth2 の認可コードフローで Google Health API と連携する。`auth`
 
 ## 限界
 
-プロフィール・ペアリング済みデバイス情報の取得・変更には対応しない。書き込みは writeonly スコープの制約により、自分が書いたデータの編集・削除のみ可能で、他ソース由来のデータは編集・削除できない。`update` は現状サーバ側の 500 で機能しない (2026-09-27 実測)。訂正は削除して再登録する。
+プロフィール・ペアリング済みデバイス情報の取得・変更には対応しない。書き込みは writeonly スコープの制約により、自分が書いたデータの編集・削除のみ可能で、他ソース由来のデータは編集・削除できない。`update` は現状サーバ側の 500 で機能しない。訂正は削除して再登録する。
 
 初回はユーザ自身がブラウザで認可する必要がある (完全な自動化はできない)。`auth` はブラウザが実行環境の localhost に届くことが前提で、WSL2 なら Windows 側のブラウザから届く。届かない環境では `auth-url` + `token` の手動手順を使う。Personal mode は新規アプリの設定時にだけ選べ、既存の External・Internal のアプリからは切り替えられない。
 
@@ -33,6 +33,6 @@ Fitbit Web API を直接叩く用途・Google Fit・Health Connect の代替で�
 詳細は [SKILL.md](./SKILL.md) を参照。必要な場面でだけ読む詳細は `references/` にある。
 
 - `references/setup.md`: 初回セットアップ (Cloud Console の作業、`auth-setup` ・ `auth` ・ `auth-url` ・ `token` の手順と出力の実例)。
-- `references/responses-read.md`: 読み取り系 (`datapoints` ・ `daily-rollup` ・ `get`) の実サンプルと検証記録。
-- `references/responses-write.md`: 書き込み系 (`create` ・ `update` ・ `batch-delete`) の実サンプルと検証記録。
+- `references/responses-read.md`: 読み取り系 (`datapoints` ・ `daily-rollup` ・ `get`) の実サンプル。
+- `references/responses-write.md`: 書き込み系 (`create` ・ `update` ・ `batch-delete`) の実サンプル。
 - `references/errors.md`: 非 2xx のエラー応答の実サンプルと、filter のエラー理由の対応表。

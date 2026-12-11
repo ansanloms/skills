@@ -5,9 +5,11 @@ OAuth client が未設定のエラーが出たとき、トークンファイル�
 
 ## Personal mode の制約
 
-- 全スコープが Restricted。OAuth 同意画面の user type は Personal (Personal mode) を前提にする。Personal mode のアプリは OAuth app verification (審査) が不要で、ユーザ数上限と 7 日のトークン失効の対象外。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
-- Personal mode のプロジェクトはアプリを作成した Google アカウント 1 つだけに認可を限定する。別の Google アカウントで認可しようとすると `client_user_mismatch` エラーになる。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
-- Personal mode は新規アプリの設定時に 1 回だけ選べる。既存の External・Internal のアプリからは切り替えられないので、Personal mode のプロジェクトを新規に作る。出典: <https://support.google.com/cloud/answer/15549945> (2026-12-06 取得)
+出典: <https://support.google.com/cloud/answer/15549945>
+
+- 全スコープが Restricted。OAuth 同意画面の user type は Personal (Personal mode) を前提にする。Personal mode のアプリは OAuth app verification (審査) が不要で、ユーザ数上限と 7 日のトークン失効の対象外。
+- Personal mode のプロジェクトはアプリを作成した Google アカウント 1 つだけに認可を限定する。別の Google アカウントで認可しようとすると `client_user_mismatch` エラーになる。
+- Personal mode は新規アプリの設定時に 1 回だけ選べる。既存の External・Internal のアプリからは切り替えられないので、Personal mode のプロジェクトを新規に作る。
 
 ## Cloud Console での作業
 
@@ -36,11 +38,7 @@ node "<scripts の絶対パス>/cli/auth-setup.ts" --oauth-client-file <ダウ�
 - `GOOGLE_HEALTH_TOKEN_PATH` を指定している場合は、認可し直すときの `auth` ・ `token` にも同じ値を付ける。理由: 付けないと、新しいトークンは既定の `token.json` に保存される。
 - 置き場所のディレクトリには client_secret とリフレッシュトークンが入る。dotfiles のリポジトリやバックアップの同期の対象に含めない。
 
-実測 (2026-12-06 取得): `auth-setup` の標準出力。`client_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
-
-```sh
-node "<scripts の絶対パス>/cli/auth-setup.ts" --oauth-client-file <ダウンロードした JSON>
-```
+`auth-setup` の標準出力。`client_path` のホームディレクトリ名は `<user>` に置換してある。
 
 ```json
 {
@@ -48,7 +46,7 @@ node "<scripts の絶対パス>/cli/auth-setup.ts" --oauth-client-file <ダウ�
 }
 ```
 
-元のファイルが読めないときの標準エラー (exit 1)。取得コマンドは上と同じで、`--oauth-client-file` に存在しないパスを渡した。取得日は 2026-12-06。
+元のファイルが読めないときの標準エラー (exit 1)。`--oauth-client-file` に存在しないパスを渡した場合。
 
 ```text
 OAuth client ファイル (/tmp/tmp.V5B5Ll5Kj4/nonexist.json) が読めない: ENOENT: no such file or directory, open '/tmp/tmp.V5B5Ll5Kj4/nonexist.json'
@@ -68,15 +66,11 @@ node "<scripts の絶対パス>/cli/auth.ts"
 2. 認可後 `http://localhost:8765/?code=...` へリダイレクトされ、`auth` がそれを受信して自動でトークン交換・保存まで行い、ブラウザには「認可完了。このタブは閉じてよい」の HTML を返して終了する (exit 0)。
 3. 認可がエラーだった場合 (`?error=...`) は標準エラーにエラー内容を出し、ブラウザには 400 の HTML を返して終了する (exit 1)。5 分以内に応答が無ければタイムアウトとして exit 1 になる。
 4. 既定スコープは `activity_and_fitness` ・ `health_metrics_and_measurements` ・ `sleep` ・ `nutrition` の readonly・writeonly 計 8 種。絞る・広げる場合は `--scope` を繰り返し指定する (`-s <scope> -s <scope> ...`)。
-5. `--port` (既定 8765) で待ち受け port を変えられる (`node "<scripts の絶対パス>/cli/auth.ts" --port <n>`)。Desktop app 型 client は redirect URI の登録が不要なので、port を変えても Cloud Console での作業は無い。
+5. `--port` (既定 8765) で待ち受け port を変えられる (`node "<scripts の絶対パス>/cli/auth.ts" --port <n>`)。
 
 成功するとトークンファイル (既定は `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/token.json`、`GOOGLE_HEALTH_TOKEN_PATH` で変更できる) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。トークン自体は標準出力に出さない。標準出力には認可 URL の行を出し、成功時にはその後に次を出す。
 
-実測 (2026-12-06 取得): `auth` の標準出力のうち、成功時の出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
-
-```sh
-node "<scripts の絶対パス>/cli/auth.ts"
-```
+`auth` の標準出力のうち、成功時の出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。
 
 ```json
 {
@@ -84,7 +78,7 @@ node "<scripts の絶対パス>/cli/auth.ts"
 }
 ```
 
-実際のトークンファイルの構造 (`access_token` ・ `refresh_token` の値は `<masked>` に置換、他は実物、2026-12-06 取得)。上の `auth` の実行で保存されたファイルで、表示に使ったコマンドは次のとおり。
+トークンファイルの構造 (`access_token` ・ `refresh_token` の値は `<masked>` に置換)。上の `auth` の実行で保存されたファイルで、表示に使ったコマンドは次のとおり。
 
 ```sh
 jq '.access_token="<masked>" | .refresh_token="<masked>"' <トークンファイルの絶対パス>
@@ -101,7 +95,7 @@ jq '.access_token="<masked>" | .refresh_token="<masked>"' <トークンファイ
 }
 ```
 
-`/token` (authorization_code 交換) の応答のキーと型は次の 5 つ。`refresh_token_expires_in` は含まれない。この応答の 5 キーを `toStoredToken` がそのまま写し、スクリプトが保存時に付ける `obtained_at` を足して保存したものが、上のトークンファイルの実例である。`obtained_at` は応答のキーではない。
+`/token` (authorization_code 交換) の応答のキーと型は次の 5 つ。`refresh_token_expires_in` は無い。`obtained_at` はスクリプトが付ける。
 
 | キー            | 型     | 備考                   |
 | --------------- | ------ | ---------------------- |
@@ -111,7 +105,7 @@ jq '.access_token="<masked>" | .refresh_token="<masked>"' <トークンファイ
 | `scope`         | string | 8 スコープの空白区切り |
 | `token_type`    | string | `Bearer`               |
 
-次はアクセストークンの更新 (`grant_type=refresh_token`) の応答の実サンプルで、`lib/oauth.ts` の `refreshToken` がパースする。取得日は 2026-12-06 で、`access_token` の値は `<masked>` に置換し、他は実物である。応答に `refresh_token` と `refresh_token_expires_in` は含まれず、`applyRefresh` は前回の `refresh_token` を引き継ぐ。取得に使ったリクエストを `curl` で書くと次のとおり。
+次はアクセストークンの更新 (`grant_type=refresh_token`) の応答の実サンプル。`access_token` の値は `<masked>` に置換してある。応答に `refresh_token` は無く、前回の値を引き継ぐ。リクエストを `curl` で書くと次のとおり。
 
 ```sh
 curl -sS https://oauth2.googleapis.com/token \
@@ -142,11 +136,7 @@ curl -sS https://oauth2.googleapis.com/token \
 
    標準出力は認可 URL の 1 行だけで、標準エラーに `state: <値>` の行が出る。`state` は `token` に渡さない。
 
-   実測 (2026-12-06 取得): `auth-url --port 8766` の標準出力と標準エラー。`client_id` の値は `<client_id>` に置換してある。取得コマンドは次のとおり。
-
-   ```sh
-   node "<scripts の絶対パス>/cli/auth-url.ts" --port 8766
-   ```
+   `auth-url --port 8766` の標準出力と標準エラー。`client_id` の値は `<client_id>` に置換してある。
 
    標準出力は次のとおり。
 
@@ -167,13 +157,9 @@ curl -sS https://oauth2.googleapis.com/token \
    node "<scripts の絶対パス>/cli/token.ts" <認可コード>
    ```
 
-   成功するとトークンファイル (保存先は `auth` と同じ) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む (構造は「auth (主)」節のトークンファイルの実例を参照)。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。標準出力へは次を返し、トークン自体は出力しない。
+   成功すると、`auth` と同じ保存先・構造でトークンファイルに保存する。標準出力へは次を返し、トークン自体は出力しない。
 
-   実測 (2026-12-06 取得): `token --port 8766 <認可コード>` の標準出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
-
-   ```sh
-   node "<scripts の絶対パス>/cli/token.ts" --port 8766 <認可コード>
-   ```
+   `token --port 8766 <認可コード>` の標準出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。
 
    ```json
    {
@@ -182,5 +168,3 @@ curl -sS https://oauth2.googleapis.com/token \
      "obtained_at": "2026-12-06T06:31:40.075Z"
    }
    ```
-
-   `auth-url` で `--port` を変えた場合は `token` にも同じ `--port` を渡す。

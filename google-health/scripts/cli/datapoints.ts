@@ -63,9 +63,7 @@ try {
       : `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints`,
   );
   url.searchParams.set("filter", filter);
-  // dataPoints:reconcile も dataPoints (list) と同じ pageSize を受理する
-  // (2026-09-26 実測: sleep に pageSize=25、steps・heart-rate に pageSize=10000 で
-  // HTTP 200、件数も list と整合)。表に無い dataType (--filter 生指定時) は pageSize を付けない。
+  // reconcile も list と同じ pageSize を受ける。表に無い dataType (--filter 生指定時) は pageSize を付けない。
   if (known) {
     url.searchParams.set(
       "pageSize",

@@ -97,8 +97,7 @@ test("getPaginated: 非 2xx は HTTP ステータスとボディを含む HttpEr
 });
 
 test("getPaginated: 配列キーが欠落している場合は proto3 の空配列省略として正常終端扱い (items は空)", async () => {
-  // ページネーションの最終ページで dataPoints・nextPageToken の両方が省略された `{}` を模する
-  // (2026-09-26 実測、steps 6 ページ目)。
+  // ページネーションの最終ページで dataPoints・nextPageToken の両方が省略された `{}` を模する。
   const mockFn: typeof fetch = () =>
     Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
 

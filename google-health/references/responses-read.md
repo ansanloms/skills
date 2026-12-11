@@ -1,21 +1,24 @@
 # Google Health の読み取り系レスポンスの実例
 
-`datapoints` ・ `daily-rollup` ・ `get` の実サンプル (sleep・steps・exercise・heart-rate・weight・body-fat 等) と、データ源・filter の検証記録を置く。
-読み取り系コマンドの出力をパースするとき、filter やデータ源の挙動の根拠を確かめるときに読む。
+`datapoints` ・ `daily-rollup` ・ `get` の実サンプル (sleep・steps・exercise・heart-rate・weight・body-fat 等) と、データ源の補足を置く。
+読み取り系コマンドの出力をパースするとき、データ源を確かめるときに読む。
 
 節の一覧は次のとおり。
 
-- 実サンプル (`datapoints`):「datapoints sleep --reconcile (公式ドキュメント掲載の例)」「datapoints sleep --reconcile (実測)」「datapoints sleep (--reconcile 無し、実測)」「datapoints steps・active-minutes・distance (実測)」「datapoints exercise (実測)」「datapoints heart-rate (実測)」「datapoints weight (実測)」「datapoints body-fat (実測)」「datapoints nutrition-log (実測)」
-- 実サンプル (`daily-rollup` ・ `get`):「daily-rollup total-calories (実測)」「daily-rollup steps (実測)」「get (実測)」
-- 検証記録:「データ源の検証記録 (実測)」「filter の検証記録 (実測)」「daily-rollup・rollup の検証記録 (実測)」
+- `datapoints`
+  - 「datapoints sleep --reconcile (公式ドキュメント掲載の例)」「datapoints sleep --reconcile」「datapoints sleep (--reconcile 無し)」
+  - 「datapoints steps・active-minutes・distance」「datapoints exercise」「datapoints heart-rate」
+  - 「datapoints weight」「datapoints body-fat」「datapoints nutrition-log」
+- `daily-rollup` ・ `get`:「daily-rollup total-calories」「daily-rollup steps」「get」
+- データ源:「データ源」
 
-公開リポジトリのため、サンプル中の測定値・ID・日時はダミー値に置き換えている。構造と型は実測のまま。
+公開リポジトリのため、サンプル中の値・ID・日時はダミー値に置き換えている。構造と型は実物のまま。
 
-次のサンプルは、いずれも CLI の実出力。取得コマンドは現行の起動の形 `node "<scripts の絶対パス>/cli/<サブコマンド>.ts"` で示す。`datapoints` ・ `daily-rollup` の各サンプル (sleep・steps・active-minutes・distance・exercise・heart-rate・weight・body-fat・total-calories・daily-rollup steps) は 2026-10-12 に取得した。`get` ・ `datapoints nutrition-log` のサンプルは 2026-10-13 に取得した。この 2 つは、`create` で登録したテスト用の記録を読んだもので、記録は検証後に `batch-delete` で削除した。削除後の `datapoints nutrition-log` で残存なしを確認済み。
+次のサンプルは、いずれも CLI の実出力。コマンドは `node "<scripts の絶対パス>/cli/<サブコマンド>.ts"` の形で示す。出力は `{"dataPoints": [...]}` (`daily-rollup` は `{"rollupDataPoints": [...]}`) の形で、`nextPageToken` は含まない。
 
 ## datapoints sleep --reconcile (公式ドキュメント掲載の例)
 
-出典: <https://developers.google.com/health/endpoints> (2026-09-26 取得。stages 配列等は省略)。
+出典: <https://developers.google.com/health/endpoints> (stages 配列等は省略)。
 
 ```json
 {
@@ -47,9 +50,9 @@
 }
 ```
 
-## datapoints sleep --reconcile (実測)
+## datapoints sleep --reconcile
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27 --reconcile` (Pixel Watch 4)。6 件中 1 件目。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。2026-09-26 の取得では `summary.stagesSummary` に同じ内訳が重複して現れたが、2026-10-12 の再測定では重複は無かった。重複の有無は再現しないため、`stagesSummary` の件数に依存した処理を書かない。
+コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27 --reconcile` (Pixel Watch 4)。6 件中 1 件目。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。`summary.stagesSummary` に同じ内訳が重複することがあるので、件数に依存した処理を書かない。
 
 ```jsonc
 {
@@ -122,9 +125,9 @@
 }
 ```
 
-## datapoints sleep (--reconcile 無し、実測)
+## datapoints sleep (--reconcile 無し)
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27` (Pixel Watch 4)。6 件中 1 件目 (`--reconcile` 版と同じ睡眠記録)。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。CLI の実出力は `{"dataPoints": [...]}` の形で `nextPageToken` は含まない。
+コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27` (Pixel Watch 4)。6 件中 1 件目 (`--reconcile` 版と同じ睡眠記録)。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。
 
 ```jsonc
 {
@@ -202,9 +205,17 @@
 }
 ```
 
-## datapoints steps・active-minutes・distance (実測)
+## datapoints steps・active-minutes・distance
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-09-25 --to 2026-09-26` (466 件中先頭 2 件)、`node "<scripts の絶対パス>/cli/datapoints.ts" active-minutes --from 2026-09-25 --to 2026-09-26` (216 件中先頭 1 件)、`node "<scripts の絶対パス>/cli/datapoints.ts" distance --from 2026-09-25 --to 2026-09-26` (466 件中先頭 1 件)。いずれも Pixel Watch 4、CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。`civilStartTime`/`civilEndTime` は filter に `civil_start_time` (日付形式) を使ったときも常に付いてくる。2026-09-26 の取得では steps・distance が 326 件だったが、同じ期間でも 2026-10-12 の再測定では 466 件になった (増えた原因は未確認)。
+コマンドは次のとおり。
+
+```sh
+node "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-09-25 --to 2026-09-26
+node "<scripts の絶対パス>/cli/datapoints.ts" active-minutes --from 2026-09-25 --to 2026-09-26
+node "<scripts の絶対パス>/cli/datapoints.ts" distance --from 2026-09-25 --to 2026-09-26
+```
+
+いずれも Pixel Watch 4。steps は 466 件中先頭 2 件、active-minutes は 216 件中先頭 1 件、distance は 466 件中先頭 1 件を掲載した。`civilStartTime`/`civilEndTime` は filter に `civil_start_time` (日付形式) を使ったときも常に付いてくる。
 
 ```jsonc
 // steps
@@ -331,9 +342,9 @@
 }
 ```
 
-## datapoints exercise (実測)
+## datapoints exercise
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" exercise --from 2026-09-19 --to 2026-09-26` (Pixel Watch 4)。CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。全 26 件のうち `exerciseType` が異なる先頭 2 件 (`CARDIO_WORKOUT`・`WEIGHTLIFTING`) を掲載した。`metricsSummary` はそのまま残した。
+コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" exercise --from 2026-09-19 --to 2026-09-26` (Pixel Watch 4)。全 26 件のうち `exerciseType` が異なる先頭 2 件 (`CARDIO_WORKOUT`・`WEIGHTLIFTING`) を掲載した。`metricsSummary` はそのまま残した。
 
 ```jsonc
 {
@@ -421,9 +432,15 @@
 }
 ```
 
-## datapoints heart-rate (実測)
+## datapoints heart-rate
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" heart-rate --from 2026-09-25T10:00:00Z --to 2026-09-25T10:05:00Z` (Pixel Watch 4)。CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。全 138 件中先頭 2 件。
+コマンドは次のとおり。
+
+```sh
+node "<scripts の絶対パス>/cli/datapoints.ts" heart-rate --from 2026-09-25T10:00:00Z --to 2026-09-25T10:05:00Z
+```
+
+Pixel Watch 4。全 138 件中先頭 2 件。
 
 ```jsonc
 {
@@ -469,9 +486,9 @@
 }
 ```
 
-## datapoints weight (実測)
+## datapoints weight
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" weight --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は Health Planet アプリが Health Connect に書き込んだ体重で、`dataSource.platform` は `HEALTH_CONNECT`。同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った (2026-09-27 の取得では重複は無く、同じ期間は 2 件だった)。
+コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" weight --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は Health Planet アプリが Health Connect に書き込んだ体重で、`dataSource.platform` は `HEALTH_CONNECT`。同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
 
 ```jsonc
 {
@@ -521,9 +538,9 @@
 }
 ```
 
-## datapoints body-fat (実測)
+## datapoints body-fat
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" body-fat --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は `weight` と同じく Health Planet アプリが Health Connect に書き込んだ体脂肪率で、こちらも同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
+コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" body-fat --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は `weight` と同じく Health Planet アプリが Health Connect に書き込んだ体脂肪率で、こちらも同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
 
 ```jsonc
 {
@@ -573,9 +590,9 @@
 }
 ```
 
-## daily-rollup total-calories (実測)
+## daily-rollup total-calories
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/daily-rollup.ts" total-calories --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。CLI の実出力 (`{"rollupDataPoints": [...]}` の形で `nextPageToken` は含まない)。全 7 件を掲載した (省略なし)。
+コマンド: `node "<scripts の絶対パス>/cli/daily-rollup.ts" total-calories --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。全 7 件を掲載した (省略なし)。
 
 ```json
 {
@@ -661,9 +678,9 @@
 }
 ```
 
-## daily-rollup steps (実測)
+## daily-rollup steps
 
-取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。CLI の実出力 (`{"rollupDataPoints": [...]}` の形で `nextPageToken` は含まない)。全 7 件中先頭 2 件。
+コマンド: `node "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。全 7 件中先頭 2 件。
 
 ```jsonc
 {
@@ -695,9 +712,15 @@
 }
 ```
 
-## get (実測)
+## get
 
-取得コマンド (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` (上記 create で登録した記録)。応答は `Operation` で包まれず、`DataPoint` がそのまま返る (`name` ・ `dataSource` ・ `nutritionLog` のみで `create` の `response` と同じ形)。
+コマンド (上記 create で登録した記録) は次のとおり。
+
+```sh
+node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>
+```
+
+応答は `Operation` で包まれず、`DataPoint` がそのまま返る (`name` ・ `dataSource` ・ `nutritionLog` のみで `create` の `response` と同じ形)。
 
 ```json
 {
@@ -734,11 +757,17 @@
 }
 ```
 
-削除後に同じ `name` で `get` を叩くと 404 になる (`responses-write.md` の「batch-delete (実測)」参照)。
+削除後に同じ `name` で `get` を叩くと 404 になる (`responses-write.md` の「batch-delete」参照)。
 
-## datapoints nutrition-log (実測)
+## datapoints nutrition-log
 
-取得コマンド (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" nutrition-log --from 2026-10-13 --to 2026-10-14` (上記 create で登録した記録のみが該当期間に存在した状態)。`{"dataPoints": [...]}` の形で、要素は `get` と同じ `DataPoint`。
+コマンド (上記 create で登録した記録のみが該当期間に存在した状態) は次のとおり。
+
+```sh
+node "<scripts の絶対パス>/cli/datapoints.ts" nutrition-log --from 2026-10-13 --to 2026-10-14
+```
+
+`{"dataPoints": [...]}` の形で、要素は `get` と同じ `DataPoint`。
 
 ```json
 {
@@ -779,31 +808,9 @@
 }
 ```
 
-filter は `nutrition_log.interval.civil_start_time` (日付) のみ通る。`start_time`・`end_time`・`civil_end_time` はいずれも 400 (`INVALID_DATA_POINT_FILTER_DATA_TYPE_MEMBER`)。`pageSize=10000` は通った (`pageSize=25` は未検証)。
+filter は `nutrition_log.interval.civil_start_time` (日付) のみ通る。`start_time`・`end_time`・`civil_end_time` はいずれも 400 (`INVALID_DATA_POINT_FILTER_DATA_TYPE_MEMBER`)。`pageSize=10000` を付けられる。
 
-## データ源の検証記録 (実測)
+## データ源
 
-- データ源は Fitbit・Pixel Watch と、Health Connect 経由の一部データ型。公式ドキュメントでは Health Connect のデータ型は 2026 Q4 に追加予定で未提供とされていた。出典: <https://developers.google.com/health/about>。ただし 2026-09-27 時点の実測では、少なくとも体重 (`weight`) と体脂肪率 (`body-fat`) は取得できた。Health Planet アプリが Health Connect に書き込んだデータで、`dataSource.platform` が `HEALTH_CONNECT` として返る。
-- `datapoints --reconcile` は google-wearables (Fitbit・Pixel Watch) 由来のデータだけをマージするため、Health Connect 由来の型 (`weight` ・ `body-fat`) では空になる (2026-09-27 実測)。
-- 参考 (2026-09-27 実測、`--reconcile` は family 名を選べない固定フラグのため、その挙動とは別に内部検証したもの): `dataSourceFamily` に `users/me/dataSourceFamilies/health-connect` を直接指定しても family 自体が存在せず 400 (`Data family is missing or is not supported`) になる。
-
-## filter の検証記録 (実測)
-
-- `dataPoints:reconcile` も `dataPoints` (list) と同じ `pageSize` を受ける (2026-09-26 実測: sleep に `pageSize=25`、steps・heart-rate に `pageSize=10000` を付けて HTTP 200、件数も list と整合)。
-- `heart-rate` は `pageSize` 未指定で 50 件/ページだった (2026-09-26 実測)。既定値は型によって公式リファレンスの記載 (既定 1440・最大 10000、`exercise` と `sleep` は既定・最大とも 25) と異なりうる。
-- weight・body-fat は `--reconcile` を付けると空になる (2026-09-27 実測)。nutrition-log は RFC3339・終了基準の filter がいずれも 400 になる (2026-09-27 実測)。
-- 日付の filter は記録時のローカル時刻の暦日で切られる (2026-12-06 実測)。`datapoints sleep --from=2026-11-29 --to=2026-12-06` の応答に、起床時刻が UTC では前日 (JST では 11-29 の朝) の記録が含まれた。公式リファレンスは civil time を "in the timezone the subject is in" と説明している。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints>
-- 主睡眠でない sleep のレコードは `metadata` に `mainSleep` キーが無かった (2026-12-06 実測、同じ応答の 9 件中 2 件)。`false` の値を持つレコードは無かった。
-- filter の組み立ては `lib/filter.ts` の表に集約してある (2026-09-26、Pixel Watch 4 で実測)。
-  - steps・active-minutes・distance は `<snake>.interval.start_time` (RFC3339) と `<snake>.interval.civil_start_time` (日付) の両方が通る。active-zone-minutes は未実測で同じ表に乗せてあるだけ。
-  - exercise は `exercise.interval.civil_start_time` (日付) のみ通る。nutrition-log も同じで、`nutrition_log.interval.civil_start_time` (日付) のみ通る。nutrition-log の `pageSize` は 10000 が通った (`pageSize=25` は未検証。いずれも 2026-09-27 実測)。
-  - sleep は `sleep.interval.end_time` (RFC3339) と `sleep.interval.civil_end_time` (日付) のみ通る。
-  - heart-rate・weight・body-fat (Sample 型) は、それぞれ `heart_rate.sample_time.physical_time`・`weight.sample_time.physical_time`・`body_fat.sample_time.physical_time` を使う。いずれも RFC3339 のみ受け付ける。
-  - 非対応の組み合わせ (exercise + RFC3339、heart-rate + 日付など) はリクエスト前にエラーになり、メッセージにどちらの形式なら通るかを書く。
-- 出力は `nextPageToken` が空になるまで全ページ結合した `{"dataPoints": [...]}`。最終ページは `dataPoints`・`nextPageToken` の両キーが省略された `{}` で返ることがある (2026-09-26 実測、steps 6 ページ目。proto3 の JSON マッピングで空の repeated field がまるごと省略されるため)。この場合はページ終端として扱い、それまでに集めた結果をそのまま返す。
-
-## daily-rollup・rollup の検証記録 (実測)
-
-- `daily-rollup` の dataType は identifier (kebab-case、例 `total-calories`) をそのまま URL パスに使う (2026-09-26 実測)。
-- `rollup` は値が 0 の窓を応答に含まない (2026-09-27 実測、steps の 10 分窓)。
-- `daily-rollup steps --from=2026-12-05 --to=2026-12-05` の `countSum` は `datapoints steps --from=2026-12-05 --to=2026-12-06` の `count` の合計と一致した (2026-12-06 実測)。1 日窓と日付の filter は同じ暦日で切られている。
+- データ源は Fitbit・Pixel Watch と、Health Connect 経由の一部データ型。公式は Health Connect のデータ型を未提供とする。出典: <https://developers.google.com/health/about>。ただし実際には少なくとも体重 (`weight`) と体脂肪率 (`body-fat`) は取得できる。Health Planet アプリが Health Connect に書き込んだデータで、`dataSource.platform` が `HEALTH_CONNECT` として返る。
+- `dataSourceFamily` に `users/me/dataSourceFamilies/health-connect` を直接指定すると、400 (`Data family is missing or is not supported`) になる。family 自体が存在しない。

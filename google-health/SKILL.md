@@ -42,7 +42,7 @@ Node.js 24.2 以上が要る。
 
 OAuth client (client_id・client_secret) は環境変数では渡さない。Google Cloud からダウンロードした client JSON (Desktop app 型) を、初回に `auth-setup --oauth-client-file <path>` で 1 回取り込む。以後のコマンドは取り込んだ写し `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/client_credentials.json` を読むので、環境変数もフラグも要らない。手順は `references/setup.md` にある。
 
-`XDG_CONFIG_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.config` を使う。置き場所のディレクトリが無ければ、途中の親ディレクトリも含めて `auth-setup` が 0700 で作る。既にあるディレクトリのパーミッションは変えない。写しは 0600 にする。このディレクトリには client_secret とリフレッシュトークンが入るので、dotfiles のリポジトリやバックアップの同期の対象に含めない。
+`XDG_CONFIG_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.config` を使う。置き場所には client_secret とリフレッシュトークンが入るので、同期対象に含めない。ディレクトリの作成と権限は `references/setup.md` の `auth-setup` 節にある。
 
 任意の環境変数は次の 1 つ。
 
@@ -66,15 +66,14 @@ GOOGLE_HEALTH_TOKEN_PATH=<既存のトークンファイルの絶対パス> \
 ### 認証
 
 - 全スコープが Restricted。OAuth 同意画面の user type は Personal (Personal mode) を前提にする。審査は不要で、認可できるのはアプリを作成した Google アカウント 1 つだけ。
-- 認可用の 4 コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token`) を除く各コマンドは、アクセストークンの期限切れ (`obtained_at` + `expires_in` 秒 - 60 秒のマージンを過ぎた場合) を実行前に自動検出し、リフレッシュトークンで更新する。更新後のトークンはトークンファイルへ書き戻す。
+- 認可用の 4 コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token`) を除く各コマンドは、期限切れのアクセストークンは実行前に自動でリフレッシュする。更新後のトークンはトークンファイルへ書き戻す。
 - OAuth client が未設定のエラーが出たとき、トークンファイルが無いとき、再認可を促されたとき、`SERVICE_DISABLED` (HTTP 403) が返ったときは、`references/setup.md` を読んで認可する。認可は人手のブラウザ操作を含む。
 
 ### 制約
 
 - レート制限はユーザ単位 300 requests/minute。超過すると 429 が返る。出典: <https://developers.google.com/health/rate-limits>
 - データ源は Fitbit・Pixel Watch と、Health Connect 経由の一部データ型 (体重 `weight` ・ 体脂肪率 `body-fat`)。出典: <https://developers.google.com/health/about>
-- Google Fit REST API は廃止済み (新規登録は 2024-05-01 終了、サポートは 2026 年末まで、代替なし)。Health Connect は端末内 API でサーバから読めない。Google Health API がサーバから叩ける唯一の公式手段。出典: <https://developer.android.com/health-and-fitness/health-connect/migration/fit/faq>
-- 料金の記載は公式ページ上に見当たらない (`/health/pricing` は 404)。
+- Google Fit REST API は廃止済み。Health Connect は端末内 API でサーバから読めない。Google Health API がサーバから叩ける唯一の公式手段。出典: <https://developer.android.com/health-and-fitness/health-connect/migration/fit/faq>
 - 書き込みには対応する系統の `writeonly` スコープが要る。writeonly スコープは自分が書いたデータの編集・削除のみ可で、他ソース (Fitbit・Pixel Watch 等) が書いたデータや `foodDisplayName` だけの手入力ログは編集できない。出典: <https://developers.google.com/health/scopes>
 
 ## コマンド
@@ -103,17 +102,17 @@ node "<scripts の絶対パス>/cli/datapoints.ts" steps --from=2026-04-20 --to=
 - `heart-rate` ・ `weight` ・ `body-fat` (いずれも Sample 型) は RFC3339 のみ受け付ける。日付形式を渡すとエラーになる。
 - `exercise` ・ `nutrition-log` は日付 (`YYYY-MM-DD`) のみ受け付ける。RFC3339 を渡すとエラーになる。理由: 実 API が `<型>.interval.start_time` を filter member として認めない。
 - `sleep` は `--from`/`--to` が起床時刻 (interval の終端) で切られる。理由: 実 API は開始基準の filter member (`civil_start_time`・`start_time`) を認めない。
-- `--from`/`--to` に渡した日付は記録時のローカル時刻 (civil time) の暦日として扱われる。JST で記録されたデータなら JST の暦日で切られる。
+- `--from`/`--to` に渡した日付は記録時のローカル時刻 (civil time) の暦日として扱われる。JST で記録されたデータなら JST の暦日で切られる。公式リファレンスは civil time を "in the timezone the subject is in" と説明している。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints>
 - `sleep` は期間内の全セッション (昼寝を含む) を返す。夜の主睡眠は各レコードの `metadata.mainSleep: true` で見分ける。
 - `mainSleep` は 1 日のうち最長のセッションに付く。主睡眠でないレコードには `mainSleep` キー自体が無いので、値が `true` かどうかで判定する。夕方の睡眠がその日の最長なら、その記録に付く。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints>
 - 睡眠時間は `summary.minutesAsleep` で答える。AWAKE を除いた実睡眠の分数に当たる。就床から起床までの長さが要るときは `summary.minutesInSleepPeriod` を使う。
 - 「直近の睡眠」は `sleep.interval.endTime` が最新のレコードで選ぶ。「昨夜の睡眠」は `mainSleep: true` かつ `endTime` に `endUtcOffset` (JST なら `32400s`) を足して得た暦日が当日のレコードで選ぶ。sleep の `interval` に `civilStartTime`/`civilEndTime` は無い。
 - `weight` ・ `body-fat` に `--reconcile` を付けない。`--reconcile` は google-wearables (Fitbit・Pixel Watch) 由来のデータだけをマージするため、Health Connect 由来のこの 2 型は空の `{"dataPoints":[]}` になる。
 - 非対応の組み合わせ (exercise + RFC3339、heart-rate + 日付など) はリクエスト前にエラーになる。メッセージにどちらの形式なら通るかが書いてある。
-- filter の組み立ては `lib/filter.ts` に集約してある。通るメンバーは「データ型とスコープ」の表を見る。
+- 通る filter メンバーは「データ型とスコープ」の表を見る。
 - 出力は `nextPageToken` が空になるまで全ページ結合した `{"dataPoints": [...]}`。最終ページは両キーが省略された `{}` で返ることがあり、ページ終端として扱ってそれまでの結果をそのまま返す。
 
-出力をパースするときは `references/responses-read.md` の `datapoints <dataType> (実測)` の見出しの各節 (sleep・steps・exercise・heart-rate・weight・body-fat・nutrition-log) を読む。データ源と filter の検証記録は同ファイルの「データ源の検証記録 (実測)」「filter の検証記録 (実測)」にある。
+出力をパースするときは `references/responses-read.md` の `datapoints <dataType>` の見出しを読む。節は sleep・steps・exercise・heart-rate・weight・body-fat・nutrition-log に分かれる。
 
 ### daily-rollup
 
@@ -133,10 +132,10 @@ node "<scripts の絶対パス>/cli/daily-rollup.ts" total-calories --from=2026-
 
 - 1 日窓は記録時のローカル時刻 (civil time) の暦日で区切られる。JST で記録されたデータなら JST の 1 日ごとに集計される。
 - `total-calories` ・ `heart-rate` ・ `active-minutes` ・ `calories-in-heart-rate-zone` は期間 (`--to` の翌日 - `--from`) が 14 日を超えるとリクエスト前にエラーになる。
-- `calories-in-heart-rate-zone` は公式リファレンスの上限リストに載る型。この skill では未実測で、scope と filter メンバーは確認していない。
-- `POST .../dataTypes/<dataType>/dataPoints:dailyRollUp` を叩き、`nextPageToken` が空になるまで全ページ結合した `{"rollupDataPoints": [...]}` を出す。最終ページは両キー省略の `{}` で返ることがある。
+- `calories-in-heart-rate-zone` は公式リファレンスの上限リストに載る型。scope と filter メンバーは未確認。
+- 出力は `nextPageToken` が空になるまで全ページ結合した `{"rollupDataPoints": [...]}`。最終ページは両キー省略の `{}` で返ることがあり、ページ終端として扱ってそれまでの結果を返す。
 
-出力をパースするときは `references/responses-read.md` の「daily-rollup total-calories (実測)」「daily-rollup steps (実測)」を読む。
+出力をパースするときは `references/responses-read.md` の「daily-rollup total-calories」「daily-rollup steps」を読む。
 
 ### get
 
@@ -154,7 +153,7 @@ node "<scripts の絶対パス>/cli/get.ts" users/me/dataTypes/steps/dataPoints/
 
 - `GET <name>` の応答をそのまま標準出力へ出す。
 
-出力をパースするときは `references/responses-read.md` の「get (実測)」を読む。
+出力をパースするときは `references/responses-read.md` の「get」を読む。
 
 ### rollup
 
@@ -173,10 +172,10 @@ node "<scripts の絶対パス>/cli/rollup.ts" steps --from=2026-04-20T00:00:00Z
 
 注意は次のとおり。
 
-- `POST .../dataTypes/<dataType>/dataPoints:rollUp` を `{"range": {"startTime", "endTime"}, "windowSize": "<秒>s"}` で叩き、`nextPageToken` が空になるまで全ページ結合した `{"rollupDataPoints": [...]}` を出す。
+- `POST .../dataTypes/<dataType>/dataPoints:rollUp` を `{"range": {"startTime", "endTime"}, "windowSize": "<秒>s"}` で叩く。`nextPageToken` が空になるまで全ページ結合した `{"rollupDataPoints": [...]}` を出す。
 - 値が 0 の窓は応答に含まれない。
 
-検証の記録は `references/responses-read.md` の「daily-rollup・rollup の検証記録 (実測)」にある。
+`rollup` の出力の実サンプルは無い。最上位のキーは `daily-rollup` と同じ `rollupDataPoints`。`daily-rollup` の実例は `references/responses-read.md` の「daily-rollup total-calories」にある。要素の形が同じかは未確認。
 
 ### create
 
@@ -199,12 +198,12 @@ node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body='<JSON>'
 - `nutrition-log` の `nutrients[]` は `{"nutrient": "<enum 名、例 PROTEIN>", "quantity": {"grams": <数値>}}` で通る。`quantity` の型は `WeightQuantity`。
 - `interval` の `startTime` は `endTime` より厳密に前でなければならない。同一時刻だと 400 (`INVALID_TIME_RANGE`) になるので、単一時点の食事も 20 分程度の幅を持たせる。
 - `interval` には `startUtcOffset`/`endUtcOffset` を必ず付ける (JST なら `"32400s"`)。理由: 公式リファレンスがこの 2 つを Required としている。`startTime`/`endTime` は `+09:00` のようなオフセット付き RFC3339 で渡す。
+- 応答の `startTime`/`endTime` は UTC (`Z`) に正規化されるが、`civilStartTime`/`civilEndTime` は指定したオフセットの暦日時刻になる。
 - 公式リファレンスが `nutritionLog` で Required と明記するフィールドは `interval` だけ。`foodDisplayName` は食品の表示名で、実例はいずれも付けている。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints>
-  -応答の `startTime`/`endTime` は UTC (`Z`) に正規化されるが、`civilStartTime`/`civilEndTime` は指定したオフセットの暦日時刻になる。
 - `mealType` は公式リファレンスの enum: `MEAL_TYPE_UNSPECIFIED` ・ `BREAKFAST` ・ `LUNCH` ・ `DINNER` ・ `SNACK`。出典: <https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints#DataPoint>
-- `nutrients[].nutrient` は `PROTEIN` のみ実測済みで、他の値は同ページの Nutrient enum を参照する。
+- 試した `mealType` は `LUNCH` と `SNACK`、`nutrients[].nutrient` は `PROTEIN` のみ。他の値は未確認で、`nutrient` は同ページの Nutrient enum を参照する。
 
-リクエスト body と応答の実例、通らなかった形の記録は `references/responses-write.md` の「create nutrition-log (実測)」「create の検証記録 (実測)」にある。body を組み立てるときに読む。
+リクエスト body と応答の実例、公式との差は `references/responses-write.md` の「create nutrition-log」「create の補足」にある。body を組み立てるときに読む。
 
 ### update
 
@@ -224,9 +223,8 @@ node "<scripts の絶対パス>/cli/update.ts" users/me/dataTypes/nutrition-log/
 
 - `PATCH <name>` で更新し、応答をそのまま標準出力へ出す。`--body` の JSON 検証は `create` と同じ。
 - `nutrition-log` は、部分更新・全体更新・`--update-mask` の有無のいずれでも成功しない。`--update-mask` を付けると query パラメータ自体が 400 になり、外すと body によらず一律 500 になる。
-- 他データ型や将来の API 更新で挙動が変わりうるため、実装 (`cli/update.ts`) は残してある。
 
-失敗の実例と試した形は `references/responses-write.md` の「update (実測、失敗)」「update の検証記録 (実測)」にある。
+失敗の実例と試した形は `references/responses-write.md` の「update (失敗)」「update の試した形」にある。
 
 ### batch-delete
 
@@ -245,28 +243,26 @@ node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/me/data
 - `POST .../dataTypes/<dataType>/dataPoints:batchDelete` を `{"names": [...]}` で叩く。
 - 応答 (`Operation`) をそのまま標準出力へ出す。`response` に `BatchDeleteDataPointsResponse` (削除した DataPoint の配列) が入る。応答の `done` が `false` の場合は標準エラーに警告を出す (応答自体は出力する。exit code は 0 のまま)。
 
-応答の実例は `references/responses-write.md` の「batch-delete (実測)」にある。
+応答の実例は `references/responses-write.md` の「batch-delete」にある。
 
 ## データ型とスコープ
 
-出典: issue #77 (`gh issue view 77`)。
+| データ              | identifier            | scope (`https://www.googleapis.com/auth/googlehealth` 配下)                                | 種別                      | filter で通るメンバー                                                                      | 書き込み                                                                                                              |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| 歩数                | `steps`               | `.activity_and_fitness.readonly` / `.activity_and_fitness.writeonly`                       | Interval (1 分)           | `interval.civil_start_time` (日付) / `interval.start_time` (RFC3339)                       | 未確認                                                                                                                |
+| Active Minutes      | `active-minutes`      | 同上                                                                                       | Interval (1 分)           | 同上                                                                                       | 未確認                                                                                                                |
+| Active Zone Minutes | `active-zone-minutes` | 同上                                                                                       | Interval                  | 未確認 (上と同じ扱いにしてある)                                                            | 未確認                                                                                                                |
+| 距離                | `distance`            | 同上                                                                                       | Interval (1 分)           | 同上 (steps と同じ)                                                                        | 未確認                                                                                                                |
+| 運動セッション      | `exercise`            | 同上                                                                                       | Session                   | `interval.civil_start_time` (日付) のみ。RFC3339 は 400                                    | 未確認                                                                                                                |
+| 総消費カロリー      | `total-calories`      | 同上                                                                                       | rollUp / dailyRollUp のみ | 対象外 (dailyRollUp は filter を使わない)                                                  | 未確認                                                                                                                |
+| 心拍                | `heart-rate`          | `.health_metrics_and_measurements.readonly` / `.health_metrics_and_measurements.writeonly` | Sample (1 秒)             | `sample_time.physical_time` (RFC3339 のみ)                                                 | 未確認                                                                                                                |
+| 睡眠                | `sleep`               | `.sleep.readonly` / `.sleep.writeonly`                                                     | Session                   | `interval.civil_end_time` (日付) / `interval.end_time` (RFC3339)。どちらも終了 (起床) 基準 | 未確認                                                                                                                |
+| 体重                | `weight`              | `.health_metrics_and_measurements.readonly` / `.health_metrics_and_measurements.writeonly` | Sample                    | `sample_time.physical_time` (RFC3339 のみ)。`--reconcile` は空になるため付けない           | 未確認                                                                                                                |
+| 体脂肪率            | `body-fat`            | `.health_metrics_and_measurements.readonly` / `.health_metrics_and_measurements.writeonly` | Sample                    | `sample_time.physical_time` (RFC3339 のみ)。`--reconcile` は空になるため付けない           | 未確認                                                                                                                |
+| 食事の記録          | `nutrition-log`       | `.nutrition.readonly` / `.nutrition.writeonly`                                             | Session                   | `interval.civil_start_time` (日付) のみ。RFC3339・終了基準はいずれも 400                   | `create` ・ `batch-delete` は可。`update` は現状 500 で使えない (`references/responses-write.md` の「update (失敗)」) |
+| 食品マスタ          | `food`                | `.nutrition.readonly`                                                                      | Food                      | 未確認                                                                                     | 不可 (list/get のみの参照専用リソース)                                                                                |
 
-| データ              | identifier            | scope (`https://www.googleapis.com/auth/googlehealth` 配下)                                | 種別                      | filter で通るメンバー                                                                      | 書き込み                                                                                                                           |
-| ------------------- | --------------------- | ------------------------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 歩数                | `steps`               | `.activity_and_fitness.readonly` / `.activity_and_fitness.writeonly`                       | Interval (1 分)           | `interval.civil_start_time` (日付) / `interval.start_time` (RFC3339)                       | 未実測                                                                                                                             |
-| Active Minutes      | `active-minutes`      | 同上                                                                                       | Interval (1 分)           | 同上                                                                                       | 未実測                                                                                                                             |
-| Active Zone Minutes | `active-zone-minutes` | 同上                                                                                       | Interval                  | 未実測 (上と同じ扱いにしてある)                                                            | 未実測                                                                                                                             |
-| 距離                | `distance`            | 同上                                                                                       | Interval (1 分)           | 同上 (steps と同じ)                                                                        | 未実測                                                                                                                             |
-| 運動セッション      | `exercise`            | 同上                                                                                       | Session                   | `interval.civil_start_time` (日付) のみ。RFC3339 は 400                                    | 未実測                                                                                                                             |
-| 総消費カロリー      | `total-calories`      | 同上                                                                                       | rollUp / dailyRollUp のみ | 対象外 (dailyRollUp は filter を使わない)                                                  | 未実測                                                                                                                             |
-| 心拍                | `heart-rate`          | `.health_metrics_and_measurements.readonly` / `.health_metrics_and_measurements.writeonly` | Sample (1 秒)             | `sample_time.physical_time` (RFC3339 のみ)                                                 | 未実測                                                                                                                             |
-| 睡眠                | `sleep`               | `.sleep.readonly` / `.sleep.writeonly`                                                     | Session                   | `interval.civil_end_time` (日付) / `interval.end_time` (RFC3339)。どちらも終了 (起床) 基準 | 未実測                                                                                                                             |
-| 体重                | `weight`              | `.health_metrics_and_measurements.readonly` / `.health_metrics_and_measurements.writeonly` | Sample                    | `sample_time.physical_time` (RFC3339 のみ)。`--reconcile` は空になるため付けない           | 未実測                                                                                                                             |
-| 体脂肪率            | `body-fat`            | `.health_metrics_and_measurements.readonly` / `.health_metrics_and_measurements.writeonly` | Sample                    | `sample_time.physical_time` (RFC3339 のみ)。`--reconcile` は空になるため付けない           | 未実測                                                                                                                             |
-| 食事の記録          | `nutrition-log`       | `.nutrition.readonly` / `.nutrition.writeonly`                                             | Session                   | `interval.civil_start_time` (日付) のみ。RFC3339・終了基準はいずれも 400                   | `create` ・ `batch-delete` は可 (実測)。`update` は現状 500 で使えない (`references/responses-write.md` の「update (実測、失敗)」) |
-| 食品マスタ          | `food`                | `.nutrition.readonly`                                                                      | Food                      | 未実測                                                                                     | 不可 (list/get のみの参照専用リソース)                                                                                             |
-
-`pageSize` の既定は 1440・最大 10000。`exercise` と `sleep` は既定・最大とも 25。スクリプトはデータ型ごとに上限値を `pageSize` として付ける (interval・sample 型は 10000、`exercise`・`sleep` は 25)。ただし `heart-rate` は `pageSize` 未指定だと 50 件/ページになる。既定値は型によって公式リファレンスの記載と異なりうるため、スクリプトでは常に上限値を明示指定している。`nutrition-log` も Session 型だが `exercise`・`sleep` と異なり `pageSize=10000` が通った (`pageSize=25` は未検証)。
+`pageSize` の既定は 1440・最大 10000。`exercise` と `sleep` は既定・最大とも 25。スクリプトはデータ型ごとに上限値を `pageSize` として付ける (interval・sample 型は 10000、`exercise`・`sleep` は 25)。ただし `heart-rate` は `pageSize` 未指定だと 50 件/ページになる。既定値は型によって公式リファレンスの記載と異なりうるため、スクリプトでは常に上限値を明示指定している。`nutrition-log` も Session 型だが `exercise`・`sleep` と異なり `pageSize=10000` が通る (`pageSize=25` は未確認)。
 
 上表に無いデータ型も `datapoints --filter` (生指定) や `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete` で扱える可能性がある。出典 (データ型一覧): <https://developers.google.com/health/data-types>
 
@@ -283,4 +279,3 @@ node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/me/data
 - loms-claw 側の組み込み (compose の環境変数、トークンファイルの置き場、system-prompt)。
 - Health Planet (別 skill `healthplanet`)、筋トレメニュー管理、PFC やカロリーの推定 (bot 側)。
 - プロフィール・ペアリング済みデバイス情報の取得・変更。
-- Fitbit Web API・Google Fit (廃止済み)・Health Connect (端末内 API) を直接扱うこと。

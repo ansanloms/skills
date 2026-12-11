@@ -13,32 +13,32 @@ export type FilterFieldEntry =
       dateMember?: string;
       /** RFC3339 のとき interval.<member> に使うメンバー名。undefined なら RFC3339 は非対応。 */
       rfc3339Member?: string;
-      /** dataPoints.list に付ける pageSize (公式リファレンス実測値)。 */
+      /** dataPoints.list に付ける pageSize (型ごとの上限値)。 */
       pageSize: number;
     }
   | {
       kind: "sample";
       /** filter 文字列で使う snake_case のフィールド名。 */
       field: string;
-      /** dataPoints.list に付ける pageSize (公式リファレンス実測値)。 */
+      /** dataPoints.list に付ける pageSize (型ごとの上限値)。 */
       pageSize: number;
     };
 
 /**
- * 実 API (2026-09-26、Pixel Watch 4 で実測) で通った filter メンバーの表。
- * - steps・active-minutes・distance は日付・RFC3339 の両方が通る。active-zone-minutes は未実測で同じ扱いにしてある。
+ * 実 API で通る filter メンバーの表。
+ * - steps・active-minutes・distance は日付・RFC3339 の両方が通る。active-zone-minutes は未確認で同じ扱いにしてある。
  * - exercise は日付 (civil_start_time) のみ通り、RFC3339 (start_time) は 400 (`Member 'exercise.interval.start_time' is not supported for filtering`)。
  * - sleep は開始基準 (civil_start_time・start_time) がどちらも 400 (`INVALID_DATA_POINT_FILTER_DATA_TYPE_MEMBER`) で、終了基準 (civil_end_time・end_time) のみ通る。
  *   つまり --from/--to は起床時刻 (interval の終端) で切られる。
  * - heart-rate・weight・body-fat (いずれも sample 型) は sample_time.physical_time (RFC3339 のみ) が通る
- *   (weight・body-fat は 2026-09-27 実測、Health Planet アプリが Health Connect に書いたデータ)。
+ *   (weight・body-fat は Health Planet アプリが Health Connect に書いたデータ)。
  * - nutrition-log は exercise と同じ傾向で、開始基準の日付 (civil_start_time) のみ通る。
- *   start_time・end_time・civil_end_time はいずれも 400 (INVALID_DATA_POINT_FILTER_DATA_TYPE_MEMBER、2026-09-27 実測)。
- *   pageSize は 25 (exercise・sleep と同じ Session 型) ではなく 10000 が通った (2026-09-27 実測)。
+ *   start_time・end_time・civil_end_time はいずれも 400 (INVALID_DATA_POINT_FILTER_DATA_TYPE_MEMBER)。
+ *   pageSize は 25 (exercise・sleep と同じ Session 型) ではなく 10000 が通る。
  *
  * pageSize は公式リファレンス (https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints/list)
  * の既定は 1440・最大は 10000 (exercise・sleep は既定・最大とも 25)。ただし heart-rate は
- * pageSize 未指定で 50 件/ページだった (2026-09-26 実測)。ここでは全型で上限値を明示指定し、
+ * pageSize 未指定で 50 件/ページになる。ここでは全型で上限値を明示指定し、
  * 実際の既定値に関わらずリクエスト数の膨張を避ける。
  */
 export const DATA_TYPE_FILTER_FIELDS: Readonly<
