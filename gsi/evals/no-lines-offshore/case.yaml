@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-lines-offshore
+expected_outcome: |
+  タイルが 404 を返しても失敗として扱わず、半径の内側に線が無いと答える。線路が無いことを、鉄道に乗っていない根拠にしない。
