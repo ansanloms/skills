@@ -15,39 +15,51 @@
 - 実行時の npm 依存を足す skill は、利用側が `npm ci` で依存を入れる前提で、`scripts/package-lock.json` を必ずコミットする。
 - `scripts/` に lint task を持つ skill を足したら、そのパスを `.github/workflows/lint.yml` の matrix に足し、`.github/dependabot.yml` にはそのパスを `directory` に持つ npm の update ブロックを 1 つ足す。理由: どちらも対象を直書きしており、足し忘れた skill は lint の CI と依存の更新から外れる。update ブロックを skill ごとに分ける理由: `directories` に複数のパスを並べると、group が全 skill をまたいで 1 つの PR に集約される。
 - `<name>/references/` は、必要な場面でだけ読む詳細 (レスポンスの実サンプルや初回セットアップの手順等) を置く。SKILL.md から読む条件を添えて参照する。
+- `<name>/evals/` は skill-creator が作るテストケースで、次の改訂で同じケースを回し直すためにコミットする。比較実行の出力 `<name>-workspace/` は gitignore 済みでコミットしない。
 - `nix/` は nix で skill を取り込むための仕組み (`agent-skills.nix` と同期スクリプト) で、配布する skill ではない。使い方は `docs/nix.md` に書く。利用者はこのリポジトリを `flake = false` の input として持ち、`callPackage` で読む。
-- コミットするのは各 skill の `SKILL.md`・`README.md`・`scripts/`・`references/`・`assets/`、`nix/`、`docs/`、`.github/`、`.gitignore`、`CLAUDE.md`。`.claude/skills/`・`coverage/` は gitignore 済み。
+- コミットするのは各 skill の `SKILL.md`・`README.md`・`scripts/`・`references/`・`assets/`・`evals/`、`nix/`、`docs/`、`.github/`、`.gitignore`、`CLAUDE.md`。`.claude/skills/`・`coverage/`・`*-workspace/` は gitignore 済み。
 
 ## skill を追加・修正するフロー
 
-1. `<name>/SKILL.md` を作成・編集し、frontmatter (`name`/`description`) と本文を書く。
+1. skill-creator skill で `<name>/SKILL.md` (frontmatter の `name`/`description` と本文) を執筆する。テストケース (`<name>/evals/`) の作成と、skill あり・なしの比較実行までを skill-creator の手順で行う。
 2. `<name>/README.md` を同じ内容に合わせて作成・修正する。skill を新設したら必ず用意し、既存 skill の frontmatter や対象範囲を変えたら追随させる。
 3. 外部 API やコマンドを叩く skill なら、レスポンスの実サンプルを SKILL.md か `references/` に載せる (後述)。
-4. empirical-prompt-tuning skill でブラッシュアップする (後述)。
+4. empirical-prompt-tuning skill で仕上げる (後述)。
 5. 変更した md に yomiyasu を当て、続けて ja-tech-proofread の fix を当てる (後述)。
 6. コミットする (Conventional Commits、日本語、絵文字なし)。
 
 skill の実行方法・CLI 引数・出力・exit code を変える変更は、skill の外の呼び出し元 (cron・スクリプト等) を壊す破壊的変更として扱う。コミットの type に `!` を付け (例: `fix!:`)、移行手順はコミット本文の `BREAKING CHANGE:` フッタに書く。README・SKILL.md には変更前の情報を残さず、現行の状態だけを書く。理由: 外部の呼び出し元は SKILL.md を読まず、変更に気づく手段がコミット履歴しか無い。
+
+## 執筆の規準
+
+- `SKILL.md` は 500 行未満に収める。超えるなら詳細を `references/` へ切り出し、読む条件を添えて参照する。
+- 300 行を超える `references/` のファイルは冒頭に目次を置く。
+- 本文に出所・検証の経緯・日付 (「実測」「確認済み」「YYYY-MM-DD 時点」等) を書かない。理由: skill を使う側の行動を変えない。
+  - 公式ドキュメントと食い違う挙動は、食い違う事実だけを書く。理由: 書かないと、読み手が公式に合わせて直す。
+  - 試していない組み合わせは「未確認」と書く。
+  - 挙動がツールのバージョンで変わる場合は、そのバージョンを書く。
+- 同じ内容を複数の箇所に書かない。1 箇所に置き、他からは参照する。
+- 指示には理由を添える。MUST 等の強調を並べて理由の代わりにしない。
+- `description` には使う場面と使わない場面を具体的に書く。skill-creator の「発動しやすいよう押し気味に書く」指針は採らない。理由: 誤発動を抑えるため。
+
+行数・目次・理由の規準は skill-creator の執筆指針に拠る。
 
 ## レスポンスの実サンプル
 
 外部 API やコマンドを叩き、その出力をパースして値を取り出す skill は、代表的なエンドポイント・コマンドについて**実際のレスポンスのサンプルを最低 1 つ**載せる。載せる先は SKILL.md、または SKILL.md から参照する `references/` のファイルとする。キー名の表と散文の説明だけで代用しない。エラー時のレスポンスの形も同様に載せる。出力を人間がそのまま読むだけで機械処理しないものは対象外とする。
 
 - サンプルは実際に叩いて得た実物を使う。記憶や推測から再構成しない。
-- **サンプルの直上に、取得に使った完全なコマンドと取得日を書く**。理由: 実物であるという主張を後から検証できるようにするため。これが無いとレビュー時に毎回 API を叩き直すはめになり、対象が消えた後は検証不能になる。
 - 長い場合は後続の処理に必要な構造が読み取れる範囲へ絞り、省略した旨をサンプル内に明記する。エントリの途中で切った場合も同様に明記する。
 - サンプルを `references/` に置く場合は、SKILL.md に読む条件 (どのコマンドの出力をパースするときか) とファイル・節の名前を添えて参照を書く。理由: 参照が無いと、エージェントは実サンプルの存在に気づかない。
-- 実行できない場合 (認証情報が無い、副作用がある等) は捏造せず、公式ドキュメントの該当箇所を出典 URL 付きで引用し、出所をサンプルと同じファイルに明記する。実測したものと引用したものを 1 つの見出しで括らない。
+- 実行できない場合 (認証情報が無い、副作用がある等) は捏造せず、公式ドキュメントの該当箇所を出典 URL 付きで引用する。実物と引用を 1 つの見出しで括らない。
 
-リクエストの完全な例だけがあってレスポンスの実サンプルが無いと、値の型・ネストの深さ・欠測時の形がサンプルを載せたファイルから確定できず、パースが推測になる。しかも外れたときは、エラーで止まるのではなく、気づかないうちに誤った値を返す。失敗として表面化しないぶん質が悪い。
-
-書き手は API の応答を既に知っているため、この情報を書く必要を感じにくい。自明に見える情報ほど落ちる。
+理由: レスポンスの実サンプルが無いと、値の型・ネストの深さ・欠測時の形が確定できず、パースが推測になる。外れてもエラーにならず、誤った値を返す。
 
 ## ブラッシュアップ
 
-skill/プロンプトを新規作成・大幅改訂したら、empirical-prompt-tuning skill を使って磨く。
+評価は 2 段で行う。執筆時は skill-creator の比較実行で、skill を使った出力の質を見る。最後に empirical-prompt-tuning skill で、バイアスを排した subagent に skill を読ませ、指示の不明瞭点が無くなるまで反復する。
 
-バイアスを排した subagent に実際に skill を読ませて両面評価し、不明瞭点をなくすまで反復する手法。`description` と本文の整合、発動トリガの曖昧さの検出に効く。
+empirical-prompt-tuning は `description` と本文が整合しているかと、発動トリガが曖昧でないかを確かめるのに向く。2 段とも、新規作成・大幅改訂のときに行う。
 
 ## 推敲と検査
 
@@ -57,7 +69,7 @@ yomiyasu の lint スクリプトは Python 製で、実行には `python3` が�
 
 skill の `scripts/` (TS・設定) を変更したら、そのディレクトリの lint task を通す。lint task は `npm run lint` で実行する。
 
-機械層だけを直接使う場合は `npx --no --prefix <scripts の絶対パス> -- textlint --config <scripts の絶対パス>/.textlintrc.json --ignore-path <scripts の絶対パス>/.ignore-none [--fix] <絶対パス...>` と `npx --no --prefix <scripts の絶対パス> -- oxfmt -c <scripts の絶対パス>/.oxfmtrc.json --ignore-path <scripts の絶対パス>/.ignore-none [--check] <絶対パス...>` (`<scripts の絶対パス>` は `ja-tech-proofread/scripts` の絶対パス。`node_modules` が無いときは `npm ci --omit=dev --prefix <scripts の絶対パス>` で依存を入れる)。
+機械層だけを直接使う場合の起動コマンドは `ja-tech-proofread/scripts/README.md` にある。
 
 rule の有効・無効と options は `ja-tech-proofread/scripts/.textlintrc.json` が定め、各値の理由は `ja-tech-proofread/scripts/README.md` にある。機械層の正本はリポジトリ内の `ja-tech-proofread/scripts`。依存 (textlint、4 preset、proofdict、oxfmt 等) は npm registry から入り、Dependabot が追う。preset のバージョンを上げるときは、rule 名が変わっていないかを確かめるため `ja-tech-proofread/scripts` で `npm test` を通す。
 

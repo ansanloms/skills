@@ -4,3 +4,6 @@
 coverage/**
 
 .env
+
+# skill-creator の比較実行の出力
+*-workspace/
