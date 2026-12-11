@@ -24,7 +24,7 @@ Data Access への googlehealth スコープの登録は不要。既定の 8 ス
 ダウンロードした client JSON を検査し、以後のコマンドが読む場所 `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/client_credentials.json` へ写す。`XDG_CONFIG_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.config` を使う。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- auth-setup --oauth-client-file <ダウンロードした JSON>
+node "<scripts の絶対パス>/cli/auth-setup.ts" --oauth-client-file <ダウンロードした JSON>
 ```
 
 - 受け付けるのは Desktop app 型 (最上位に `installed` を持つ形) の JSON だけ。`web` 型や、`installed.client_id`・`installed.client_secret` が空・欠落した JSON は、写さずにエラーで終了する (exit 1)。エラー文に client_secret の値は出ない。
@@ -39,7 +39,7 @@ npx --no --prefix "<scripts の絶対パス>" -- auth-setup --oauth-client-file 
 実測 (2026-12-06 取得): `auth-setup` の標準出力。`client_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- auth-setup --oauth-client-file <ダウンロードした JSON>
+node "<scripts の絶対パス>/cli/auth-setup.ts" --oauth-client-file <ダウンロードした JSON>
 ```
 
 ```json
@@ -61,21 +61,21 @@ OAuth client ファイル (/tmp/tmp.V5B5Ll5Kj4/nonexist.json) が読めない: E
 `auth` は認可 URL の表示と、`http://localhost:8765` (既定 port) での認可コードの受信・交換・保存を 1 コマンドで行う。ブラウザが実行環境の localhost に届く場合 (WSL2 なら Windows 側のブラウザから届く) に使う。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- auth
+node "<scripts の絶対パス>/cli/auth.ts"
 ```
 
 1. 標準出力に認可 URL、標準エラーに「ブラウザで開いて認可すること」の案内を出す。URL をユーザに提示し、ブラウザで開いてログイン・認可してもらう。
 2. 認可後 `http://localhost:8765/?code=...` へリダイレクトされ、`auth` がそれを受信して自動でトークン交換・保存まで行い、ブラウザには「認可完了。このタブは閉じてよい」の HTML を返して終了する (exit 0)。
 3. 認可がエラーだった場合 (`?error=...`) は標準エラーにエラー内容を出し、ブラウザには 400 の HTML を返して終了する (exit 1)。5 分以内に応答が無ければタイムアウトとして exit 1 になる。
 4. 既定スコープは `activity_and_fitness` ・ `health_metrics_and_measurements` ・ `sleep` ・ `nutrition` の readonly・writeonly 計 8 種。絞る・広げる場合は `--scope` を繰り返し指定する (`-s <scope> -s <scope> ...`)。
-5. `--port` (既定 8765) で待ち受け port を変えられる (`npx --no --prefix "<scripts の絶対パス>" -- auth --port <n>`)。Desktop app 型 client は redirect URI の登録が不要なので、port を変えても Cloud Console での作業は無い。
+5. `--port` (既定 8765) で待ち受け port を変えられる (`node "<scripts の絶対パス>/cli/auth.ts" --port <n>`)。Desktop app 型 client は redirect URI の登録が不要なので、port を変えても Cloud Console での作業は無い。
 
 成功するとトークンファイル (既定は `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/token.json`、`GOOGLE_HEALTH_TOKEN_PATH` で変更できる) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。トークン自体は標準出力に出さない。標準出力には認可 URL の行を出し、成功時にはその後に次を出す。
 
 実測 (2026-12-06 取得): `auth` の標準出力のうち、成功時の出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- auth
+node "<scripts の絶対パス>/cli/auth.ts"
 ```
 
 ```json
@@ -137,7 +137,7 @@ curl -sS https://oauth2.googleapis.com/token \
 1. `auth-url` で認可 URL を組み立てる (取り込み済みの client ファイルから client_id だけを読む)。`--port` (既定 8765) で redirect_uri の port を変えられ、変えた場合は次の `token` にも同じ `--port` を渡す。手順 2 の `<port>` はこの値を指す。
 
    ```sh
-   npx --no --prefix "<scripts の絶対パス>" -- auth-url
+   node "<scripts の絶対パス>/cli/auth-url.ts"
    ```
 
    標準出力は認可 URL の 1 行だけで、標準エラーに `state: <値>` の行が出る。`state` は `token` に渡さない。
@@ -145,7 +145,7 @@ curl -sS https://oauth2.googleapis.com/token \
    実測 (2026-12-06 取得): `auth-url --port 8766` の標準出力と標準エラー。`client_id` の値は `<client_id>` に置換してある。取得コマンドは次のとおり。
 
    ```sh
-   npx --no --prefix "<scripts の絶対パス>" -- auth-url --port 8766
+   node "<scripts の絶対パス>/cli/auth-url.ts" --port 8766
    ```
 
    標準出力は次のとおり。
@@ -164,7 +164,7 @@ curl -sS https://oauth2.googleapis.com/token \
 3. 認可コードを `token` コマンドへ渡す。
 
    ```sh
-   npx --no --prefix "<scripts の絶対パス>" -- token <認可コード>
+   node "<scripts の絶対パス>/cli/token.ts" <認可コード>
    ```
 
    成功するとトークンファイル (保存先は `auth` と同じ) に `access_token` ・ `expires_in` ・ `refresh_token` ・ `scope` ・ `token_type` ・ `obtained_at` を書き込む (構造は「auth (主)」節のトークンファイルの実例を参照)。`obtained_at` は RFC3339 形式の UTC で、ファイルのパーミッションは 0o600。標準出力へは次を返し、トークン自体は出力しない。
@@ -172,7 +172,7 @@ curl -sS https://oauth2.googleapis.com/token \
    実測 (2026-12-06 取得): `token --port 8766 <認可コード>` の標準出力。`token_path` のホームディレクトリ名は `<user>` に置換してある。取得コマンドは次のとおり。
 
    ```sh
-   npx --no --prefix "<scripts の絶対パス>" -- token --port 8766 <認可コード>
+   node "<scripts の絶対パス>/cli/token.ts" --port 8766 <認可コード>
    ```
 
    ```json

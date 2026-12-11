@@ -11,7 +11,7 @@
 
 公開リポジトリのため、サンプル中の測定値・ID・日時はダミー値に置き換えている。構造と型は実測のまま。
 
-次のサンプルは、いずれも現行のコマンド `npx --no --prefix "<scripts の絶対パス>" -- <サブコマンド>` で実測したもの。`datapoints` ・ `daily-rollup` の各サンプル (sleep・steps・active-minutes・distance・exercise・heart-rate・weight・body-fat・total-calories・daily-rollup steps) は 2026-10-12 に取得した。`get` ・ `datapoints nutrition-log` のサンプルは 2026-10-13 に取得した。この 2 つは、`create` で登録したテスト用の記録を読んだもので、記録は検証後に `batch-delete` で削除した。削除後の `datapoints nutrition-log` で残存なしを確認済み。
+次のサンプルは、いずれも CLI の実出力。取得コマンドは現行の起動の形 `node "<scripts の絶対パス>/cli/<サブコマンド>.ts"` で示す。`datapoints` ・ `daily-rollup` の各サンプル (sleep・steps・active-minutes・distance・exercise・heart-rate・weight・body-fat・total-calories・daily-rollup steps) は 2026-10-12 に取得した。`get` ・ `datapoints nutrition-log` のサンプルは 2026-10-13 に取得した。この 2 つは、`create` で登録したテスト用の記録を読んだもので、記録は検証後に `batch-delete` で削除した。削除後の `datapoints nutrition-log` で残存なしを確認済み。
 
 ## datapoints sleep --reconcile (公式ドキュメント掲載の例)
 
@@ -49,7 +49,7 @@
 
 ## datapoints sleep --reconcile (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints sleep --from 2026-09-23 --to 2026-09-27 --reconcile` (Pixel Watch 4)。6 件中 1 件目。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。2026-09-26 の取得では `summary.stagesSummary` に同じ内訳が重複して現れたが、2026-10-12 の再測定では重複は無かった。重複の有無は再現しないため、`stagesSummary` の件数に依存した処理を書かない。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27 --reconcile` (Pixel Watch 4)。6 件中 1 件目。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。2026-09-26 の取得では `summary.stagesSummary` に同じ内訳が重複して現れたが、2026-10-12 の再測定では重複は無かった。重複の有無は再現しないため、`stagesSummary` の件数に依存した処理を書かない。
 
 ```jsonc
 {
@@ -124,7 +124,7 @@
 
 ## datapoints sleep (--reconcile 無し、実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints sleep --from 2026-09-23 --to 2026-09-27` (Pixel Watch 4)。6 件中 1 件目 (`--reconcile` 版と同じ睡眠記録)。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。CLI の実出力は `{"dataPoints": [...]}` の形で `nextPageToken` は含まない。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27` (Pixel Watch 4)。6 件中 1 件目 (`--reconcile` 版と同じ睡眠記録)。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。CLI の実出力は `{"dataPoints": [...]}` の形で `nextPageToken` は含まない。
 
 ```jsonc
 {
@@ -204,7 +204,7 @@
 
 ## datapoints steps・active-minutes・distance (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints steps --from 2026-09-25 --to 2026-09-26` (466 件中先頭 2 件)、`npx --no --prefix "<scripts の絶対パス>" -- datapoints active-minutes --from 2026-09-25 --to 2026-09-26` (216 件中先頭 1 件)、`npx --no --prefix "<scripts の絶対パス>" -- datapoints distance --from 2026-09-25 --to 2026-09-26` (466 件中先頭 1 件)。いずれも Pixel Watch 4、CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。`civilStartTime`/`civilEndTime` は filter に `civil_start_time` (日付形式) を使ったときも常に付いてくる。2026-09-26 の取得では steps・distance が 326 件だったが、同じ期間でも 2026-10-12 の再測定では 466 件になった (増えた原因は未確認)。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-09-25 --to 2026-09-26` (466 件中先頭 2 件)、`node "<scripts の絶対パス>/cli/datapoints.ts" active-minutes --from 2026-09-25 --to 2026-09-26` (216 件中先頭 1 件)、`node "<scripts の絶対パス>/cli/datapoints.ts" distance --from 2026-09-25 --to 2026-09-26` (466 件中先頭 1 件)。いずれも Pixel Watch 4、CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。`civilStartTime`/`civilEndTime` は filter に `civil_start_time` (日付形式) を使ったときも常に付いてくる。2026-09-26 の取得では steps・distance が 326 件だったが、同じ期間でも 2026-10-12 の再測定では 466 件になった (増えた原因は未確認)。
 
 ```jsonc
 // steps
@@ -333,7 +333,7 @@
 
 ## datapoints exercise (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints exercise --from 2026-09-19 --to 2026-09-26` (Pixel Watch 4)。CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。全 26 件のうち `exerciseType` が異なる先頭 2 件 (`CARDIO_WORKOUT`・`WEIGHTLIFTING`) を掲載した。`metricsSummary` はそのまま残した。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" exercise --from 2026-09-19 --to 2026-09-26` (Pixel Watch 4)。CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。全 26 件のうち `exerciseType` が異なる先頭 2 件 (`CARDIO_WORKOUT`・`WEIGHTLIFTING`) を掲載した。`metricsSummary` はそのまま残した。
 
 ```jsonc
 {
@@ -423,7 +423,7 @@
 
 ## datapoints heart-rate (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints heart-rate --from 2026-09-25T10:00:00Z --to 2026-09-25T10:05:00Z` (Pixel Watch 4)。CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。全 138 件中先頭 2 件。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" heart-rate --from 2026-09-25T10:00:00Z --to 2026-09-25T10:05:00Z` (Pixel Watch 4)。CLI の実出力 (`{"dataPoints": [...]}` の形で `nextPageToken` は含まない)。全 138 件中先頭 2 件。
 
 ```jsonc
 {
@@ -471,7 +471,7 @@
 
 ## datapoints weight (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints weight --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は Health Planet アプリが Health Connect に書き込んだ体重で、`dataSource.platform` は `HEALTH_CONNECT`。同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った (2026-09-27 の取得では重複は無く、同じ期間は 2 件だった)。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" weight --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は Health Planet アプリが Health Connect に書き込んだ体重で、`dataSource.platform` は `HEALTH_CONNECT`。同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った (2026-09-27 の取得では重複は無く、同じ期間は 2 件だった)。
 
 ```jsonc
 {
@@ -523,7 +523,7 @@
 
 ## datapoints body-fat (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints body-fat --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は `weight` と同じく Health Planet アプリが Health Connect に書き込んだ体脂肪率で、こちらも同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" body-fat --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は `weight` と同じく Health Planet アプリが Health Connect に書き込んだ体脂肪率で、こちらも同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
 
 ```jsonc
 {
@@ -575,7 +575,7 @@
 
 ## daily-rollup total-calories (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- daily-rollup total-calories --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。CLI の実出力 (`{"rollupDataPoints": [...]}` の形で `nextPageToken` は含まない)。全 7 件を掲載した (省略なし)。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/daily-rollup.ts" total-calories --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。CLI の実出力 (`{"rollupDataPoints": [...]}` の形で `nextPageToken` は含まない)。全 7 件を掲載した (省略なし)。
 
 ```json
 {
@@ -663,7 +663,7 @@
 
 ## daily-rollup steps (実測)
 
-取得コマンド (2026-10-12 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- daily-rollup steps --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。CLI の実出力 (`{"rollupDataPoints": [...]}` の形で `nextPageToken` は含まない)。全 7 件中先頭 2 件。
+取得コマンド (2026-10-12 JST 取得): `node "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。CLI の実出力 (`{"rollupDataPoints": [...]}` の形で `nextPageToken` は含まない)。全 7 件中先頭 2 件。
 
 ```jsonc
 {
@@ -697,7 +697,7 @@
 
 ## get (実測)
 
-取得コマンド (2026-10-13 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- get users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` (上記 create で登録した記録)。応答は `Operation` で包まれず、`DataPoint` がそのまま返る (`name` ・ `dataSource` ・ `nutritionLog` のみで `create` の `response` と同じ形)。
+取得コマンド (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` (上記 create で登録した記録)。応答は `Operation` で包まれず、`DataPoint` がそのまま返る (`name` ・ `dataSource` ・ `nutritionLog` のみで `create` の `response` と同じ形)。
 
 ```json
 {
@@ -738,7 +738,7 @@
 
 ## datapoints nutrition-log (実測)
 
-取得コマンド (2026-10-13 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- datapoints nutrition-log --from 2026-10-13 --to 2026-10-14` (上記 create で登録した記録のみが該当期間に存在した状態)。`{"dataPoints": [...]}` の形で、要素は `get` と同じ `DataPoint`。
+取得コマンド (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/datapoints.ts" nutrition-log --from 2026-10-13 --to 2026-10-14` (上記 create で登録した記録のみが該当期間に存在した状態)。`{"dataPoints": [...]}` の形で、要素は `get` と同じ `DataPoint`。
 
 ```json
 {

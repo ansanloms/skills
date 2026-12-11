@@ -16,13 +16,11 @@ Google Health API (REST v4) から、Fitbit・Pixel Watch が記録した歩数�
 
 ### 実行方法
 
-コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete`) は、`google-health/scripts` を `npx --no --prefix` に指定して実行する。形は次のとおり。
+コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete`) は、`google-health/scripts/cli/<コマンド>.ts` を `node` で実行する。形は次のとおり。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- <コマンド> [引数]
+node "<scripts の絶対パス>/cli/<コマンド>.ts" [引数]
 ```
-
-`--no` は未インストールのパッケージを registry から取りに行かないための指定で、bin 名が汎用名のため必須。`--` も必須で、無いと npm 11 が `--config` 等のフラグを自分の設定として取り込む。
 
 パスは変数に代入せず、最初に 1 度だけ次のコマンドで絶対パスを確定し、以降はその結果をそのままリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。
 
@@ -38,7 +36,7 @@ done
 - 複数ヒットしたら先に見つかったものを使う。
 - 0 件のときは実際のインストール先を確認してから進める (推測でパスを組み立てない)。
 
-Node.js 24.2 以上が要る。依存 (gunshi) は `<scripts の絶対パス>/node_modules` が無いときに `npm ci --omit=dev --prefix "<scripts の絶対パス>"` で入れる。devDependencies は実行に不要なので入れない。`--prefix` は bin の解決先を指定するだけで、CLI の cwd は呼び出し元のまま変わらない。
+Node.js 24.2 以上が要る。
 
 ### OAuth client と環境変数
 
@@ -60,7 +58,7 @@ OAuth client (client_id・client_secret) は環境変数では渡さない。Goo
 
 ```sh
 GOOGLE_HEALTH_TOKEN_PATH=<既存のトークンファイルの絶対パス> \
-  npx --no --prefix "<scripts の絶対パス>" -- <コマンド> [引数]
+  node "<scripts の絶対パス>/cli/<コマンド>.ts" [引数]
 ```
 
 トークンファイルは取り込んだ OAuth client で取得したものを使う。アクセストークンの更新が HTTP 401 (`unauthorized_client`) で失敗したら、`references/setup.md` を読み、取り込んだ client で認可し直す。
@@ -88,7 +86,7 @@ GOOGLE_HEALTH_TOKEN_PATH=<既存のトークンファイルの絶対パス> \
 dataPoint を期間指定で一覧取得する。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- datapoints steps --from=2026-04-20 --to=2026-04-21
+node "<scripts の絶対パス>/cli/datapoints.ts" steps --from=2026-04-20 --to=2026-04-21
 ```
 
 | 引数          | 必須 | 意味                                                                                                                                                                                                                                                            |
@@ -122,7 +120,7 @@ npx --no --prefix "<scripts の絶対パス>" -- datapoints steps --from=2026-04
 dataType を 1 日窓 (`windowSizeDays: 1`) で集計する。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- daily-rollup total-calories --from=2026-04-01 --to=2026-04-14
+node "<scripts の絶対パス>/cli/daily-rollup.ts" total-calories --from=2026-04-01 --to=2026-04-14
 ```
 
 | 引数     | 必須 | 意味                                                                                                                                                                      |
@@ -145,7 +143,7 @@ npx --no --prefix "<scripts の絶対パス>" -- daily-rollup total-calories --f
 dataPoint 1 件を取得する。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- get users/me/dataTypes/steps/dataPoints/<id>
+node "<scripts の絶対パス>/cli/get.ts" users/me/dataTypes/steps/dataPoints/<id>
 ```
 
 | 引数     | 必須 | 意味                                                                                          |
@@ -163,7 +161,7 @@ npx --no --prefix "<scripts の絶対パス>" -- get users/me/dataTypes/steps/da
 任意の窓幅で dataType を集計する。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- rollup steps --from=2026-04-20T00:00:00Z --to=2026-04-21T00:00:00Z --window=5m
+node "<scripts の絶対パス>/cli/rollup.ts" steps --from=2026-04-20T00:00:00Z --to=2026-04-21T00:00:00Z --window=5m
 ```
 
 | 引数       | 必須 | 意味                                                                                                          |
@@ -185,7 +183,7 @@ npx --no --prefix "<scripts の絶対パス>" -- rollup steps --from=2026-04-20T
 書き込み系のデータ型を 1 件登録する。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- create nutrition-log --body='<JSON>'
+node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body='<JSON>'
 ```
 
 | 引数     | 必須 | 意味                                                                  |
@@ -213,7 +211,7 @@ npx --no --prefix "<scripts の絶対パス>" -- create nutrition-log --body='<J
 登録済みの dataPoint を更新する。現状はサーバ側の 500 で機能しない。訂正は `batch-delete` で消して再 `create` する。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- update users/me/dataTypes/nutrition-log/dataPoints/<id> --body='<JSON>'
+node "<scripts の絶対パス>/cli/update.ts" users/me/dataTypes/nutrition-log/dataPoints/<id> --body='<JSON>'
 ```
 
 | 引数            | 必須 | 意味                                                                        |
@@ -235,7 +233,7 @@ npx --no --prefix "<scripts の絶対パス>" -- update users/me/dataTypes/nutri
 dataPoint を 1 件以上まとめて削除する。
 
 ```sh
-npx --no --prefix "<scripts の絶対パス>" -- batch-delete nutrition-log users/me/dataTypes/nutrition-log/dataPoints/<id1> users/me/dataTypes/nutrition-log/dataPoints/<id2>
+node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/me/dataTypes/nutrition-log/dataPoints/<id1> users/me/dataTypes/nutrition-log/dataPoints/<id2>
 ```
 
 | 引数     | 必須 | 意味                                                         |
@@ -277,7 +275,7 @@ npx --no --prefix "<scripts の絶対パス>" -- batch-delete nutrition-log user
 ## エラー時の挙動
 
 - 認可用を除く各コマンドと `/token` へのリクエストのいずれも、非 2xx レスポンス (429 を含む) は HTTP ステータスと生のレスポンスボディを stderr に出力し、exit code 1 で終了する。リトライしない。値を捏造しない。
-- アクセストークンの更新 (refresh) に失敗した場合 (リフレッシュトークンの取り消し、取り込んだ OAuth client で取得していないトークンファイル等) は、リフレッシュトークンが失効している可能性がある旨と `npx --no --prefix "<scripts の絶対パス>" -- auth` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。再認可の手順は `references/setup.md` にある。
+- アクセストークンの更新 (refresh) に失敗した場合 (リフレッシュトークンの取り消し、取り込んだ OAuth client で取得していないトークンファイル等) は、リフレッシュトークンが失効している可能性がある旨と `node "<scripts の絶対パス>/cli/auth.ts"` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。再認可の手順は `references/setup.md` にある。
 - 非 2xx の応答ボディの実例 (401・400・`invalid_grant`・`unauthorized_client`・403・429) は `references/errors.md` にある。
 
 ## 対象外

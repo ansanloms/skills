@@ -5,7 +5,7 @@
 
 公開リポジトリのため、サンプル中の測定値・ID・日時はダミー値に置き換えている。構造と型は実測のまま。
 
-次のサンプルは、いずれも現行のコマンド `npx --no --prefix "<scripts の絶対パス>" -- <サブコマンド>` で実測したもの。`create nutrition-log` ・ `update` ・ `batch-delete` のサンプルは 2026-10-13 に取得した。テスト用の記録を作成し、検証後に `batch-delete` で削除した。削除後の `datapoints nutrition-log` で残存なしを確認済み。
+次のサンプルは、いずれも CLI の実出力。取得コマンドは現行の起動の形 `node "<scripts の絶対パス>/cli/<サブコマンド>.ts"` で示す。`create nutrition-log` ・ `update` ・ `batch-delete` のサンプルは 2026-10-13 に取得した。テスト用の記録を作成し、検証後に `batch-delete` で削除した。削除後の `datapoints nutrition-log` で残存なしを確認済み。
 
 ## create nutrition-log (公式ドキュメント掲載の例)
 
@@ -31,7 +31,7 @@
 
 ## create nutrition-log (実測)
 
-取得コマンド (2026-10-13 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- create nutrition-log --body '<下記のリクエスト body>'`。テスト用の記録で、確認後に `batch-delete` で削除済み。
+取得コマンド (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '<下記のリクエスト body>'`。テスト用の記録で、確認後に `batch-delete` で削除済み。
 
 リクエスト body は次のとおり。`energy` ・ `totalCarbohydrate` ・ `totalFat` は公式例と同じ形で、`nutrients[]` の量は `quantity.grams` で通ることを実測で確認した。`interval` には `startUtcOffset`/`endUtcOffset` を付けて JST を明示した。
 
@@ -116,7 +116,7 @@
 
 ## update (実測、失敗)
 
-取得コマンド (2026-10-13 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- create nutrition-log --body '{"nutritionLog": {"interval": {"startTime": "2026-10-13T03:00:00+09:00", "endTime": "2026-10-13T03:20:00+09:00"}, "mealType": "SNACK", "foodDisplayName": "テスト記録 (update 検証、削除予定)", "energy": {"kcal": 100}}}'` で `users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` を作成し、`npx --no --prefix "<scripts の絶対パス>" -- update users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID> --body '{"nutritionLog": {"energy": {"kcal": 120}}}'` を実行した。今回も成功する形を確認できなかった。詳細と試した形は「サブコマンド」節の `update` の説明を参照。標準エラーに `PATCH <URL> 失敗 (HTTP 500): ` に続けて応答ボディが出力され、exit code 1 で終了する。応答ボディ (500) は次のとおり。
+取得コマンド (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '{"nutritionLog": {"interval": {"startTime": "2026-10-13T03:00:00+09:00", "endTime": "2026-10-13T03:20:00+09:00"}, "mealType": "SNACK", "foodDisplayName": "テスト記録 (update 検証、削除予定)", "energy": {"kcal": 100}}}'` で `users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` を作成し、`node "<scripts の絶対パス>/cli/update.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID> --body '{"nutritionLog": {"energy": {"kcal": 120}}}'` を実行した。今回も成功する形を確認できなかった。詳細と試した形は「サブコマンド」節の `update` の説明を参照。標準エラーに `PATCH <URL> 失敗 (HTTP 500): ` に続けて応答ボディが出力され、exit code 1 で終了する。応答ボディ (500) は次のとおり。
 
 ```json
 {
@@ -128,7 +128,7 @@
 }
 ```
 
-検証後、`npx --no --prefix "<scripts の絶対パス>" -- batch-delete nutrition-log users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` で作成した記録を削除し、`npx --no --prefix "<scripts の絶対パス>" -- datapoints nutrition-log --from 2026-10-13 --to 2026-10-14` で残存なし (`{"dataPoints":[]}`) を確認した。
+検証後、`node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` で作成した記録を削除し、`node "<scripts の絶対パス>/cli/datapoints.ts" nutrition-log --from 2026-10-13 --to 2026-10-14` で残存なし (`{"dataPoints":[]}`) を確認した。
 
 ## update の検証記録 (実測)
 
@@ -138,7 +138,7 @@
 
 ## batch-delete (実測)
 
-取得コマンド (2026-10-13 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- batch-delete nutrition-log users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` (上記の記録を削除)。応答は `Operation` で、`response` に `BatchDeleteDataPointsResponse` (削除した `DataPoint` の配列。要素の形は `get` と同じ) が入る。
+取得コマンド (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` (上記の記録を削除)。応答は `Operation` で、`response` に `BatchDeleteDataPointsResponse` (削除した `DataPoint` の配列。要素の形は `get` と同じ) が入る。
 
 ```json
 {
@@ -183,7 +183,7 @@
 }
 ```
 
-削除後の `get` (2026-10-13 JST 取得): `npx --no --prefix "<scripts の絶対パス>" -- get users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>`。標準エラーに `<URL> 取得失敗 (HTTP 404): ` に続けて応答ボディが出力され、exit code 1 で終了する。応答ボディ (404) は次のとおり。
+削除後の `get` (2026-10-13 JST 取得): `node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>`。標準エラーに `<URL> 取得失敗 (HTTP 404): ` に続けて応答ボディが出力され、exit code 1 で終了する。応答ボディ (404) は次のとおり。
 
 ```json
 {
