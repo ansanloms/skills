@@ -1,7 +1,7 @@
 ---
 name: geocoding
 description: >-
-  座標 (緯度・経度) から日本語の町名と市区町村名を引く手順。手段は Nominatim (OpenStreetMap) で、結果をキャッシュする。「ここはどこ」「この座標の地名は」「町名を知りたい」「何区何町か」と聞かれたときや、座標を地名で言い表す前に使う。扱うのは座標から地名への逆引きだけで、地名から座標を引くことは扱わない。入力は緯度・経度で、環境変数 `NOMINATIM_USER_AGENT` が要る。
+  座標 (緯度・経度) から日本語の町名と市区町村名を引く手順。手段は Nominatim (OpenStreetMap) で、結果をキャッシュする。「ここはどこ」「この座標の地名は」「町名を知りたい」「何区何町か」と聞かれたときや、座標を地名で言い表す前に使う。扱うのは座標から地名への逆引きだけで、地名から座標を引くことは扱わない。入力は緯度・経度。
 ---
 
 # 座標から地名
@@ -19,10 +19,10 @@ description: >-
 前提は次のとおり。
 
 - `curl` と `jq` が使える。
-- 環境変数 `NOMINATIM_USER_AGENT`: 利用者を識別できる User-Agent。必須。
-  - 空か未設定なら、要求を送らずに終わる。このときは設定を求める。
-  - 例は `my-app/1.0 (contact: you@example.com)`。ライブラリの既定の値や、他人と共有する値を使わない。
-- 環境変数 `NOMINATIM_CACHE_DIR`: キャッシュを置くディレクトリ。任意。無ければ `${XDG_CACHE_HOME:-$HOME/.cache}/geocoding` を使う。
+- 環境変数 `NOMINATIM_USER_AGENT`: 要求に付ける User-Agent。任意。無ければ `ansanloms-skills-geocoding (+https://github.com/ansanloms/skills)` を使う。
+  - 既定の値は、この手順を使う全員が共有する。誰かの使い方で遮断されると、全員が引けなくなる。
+  - 頻繁に引くなら、自分のアプリケーションを識別できる値を設定する。例は `my-app/1.0 (contact: you@example.com)`。
+- 環境変数 `NOMINATIM_CACHE_DIR`: キャッシュを置くディレクトリ。任意。無ければ `${XDG_CACHE_HOME:-$HOME/.cache}/nominatim` を使う。
 
 入力は次のとおり。
 
@@ -32,11 +32,11 @@ description: >-
 bash <<'EOF'
 set -eu
 lat='<緯度>' lon='<経度>'
-[ -n "${NOMINATIM_USER_AGENT:-}" ] || { echo 'NOMINATIM_USER_AGENT を設定してください' >&2; exit 1; }
+ua="${NOMINATIM_USER_AGENT:-ansanloms-skills-geocoding (+https://github.com/ansanloms/skills)}"
 lat=$(jq -nr --argjson v "$lat" '$v * 1000 | round / 1000')
 lon=$(jq -nr --argjson v "$lon" '$v * 1000 | round / 1000')
 key="$lat,$lon,14,ja"
-dir="${NOMINATIM_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/geocoding}"
+dir="${NOMINATIM_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/nominatim}"
 mkdir -p "$dir"
 cache="$dir/reverse.jsonl"
 touch "$cache"
@@ -50,7 +50,7 @@ if [ -n "$hit" ]; then
   printf '%s' "$hit" | jq -c "$out + {cached: true}"
 else
   res=$(curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' \
-    -A "$NOMINATIM_USER_AGENT" \
+    -A "$ua" \
     --data-urlencode format=jsonv2 --data-urlencode zoom=14 --data-urlencode accept-language=ja \
     --data-urlencode "lat=$lat" --data-urlencode "lon=$lon")
   if printf '%s' "$res" | jq -e 'has("error")' >/dev/null; then

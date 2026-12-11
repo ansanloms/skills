@@ -16,8 +16,8 @@
 
 ## 必要な環境変数
 
-- `NOMINATIM_USER_AGENT` (必須): 利用者を識別できる User-Agent。空か未設定なら、要求を送らずに終わる。
-- `NOMINATIM_CACHE_DIR` (任意): キャッシュを置くディレクトリ。無ければ `${XDG_CACHE_HOME:-$HOME/.cache}/geocoding`。
+- `NOMINATIM_USER_AGENT` (任意): 要求に付ける User-Agent。無ければ `ansanloms-skills-geocoding (+https://github.com/ansanloms/skills)`。頻繁に引くなら、自分のアプリケーションを識別できる値を設定する。
+- `NOMINATIM_CACHE_DIR` (任意): キャッシュを置くディレクトリ。無ければ `${XDG_CACHE_HOME:-$HOME/.cache}/nominatim`。
 
 ## 利用条件
 

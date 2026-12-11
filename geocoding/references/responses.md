@@ -38,7 +38,7 @@ curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER
 2026-12-12 に、SKILL.md の手順を `lat=34.70248`・`lon=135.49593` で流して取得した。丸めた座標は `34.702`・`135.496` である。キャッシュに入った応答から `address` だけを次のコマンドで取り出して載せる。
 
 ```sh
-jq -c 'select(.key == "34.702,135.496,14,ja") | .res.address' "${NOMINATIM_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/geocoding}/reverse.jsonl"
+jq -c 'select(.key == "34.702,135.496,14,ja") | .res.address' "${NOMINATIM_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/nominatim}/reverse.jsonl"
 ```
 
 ```json
