@@ -3,6 +3,8 @@
  * ネットワーク非依存 (テスト可能)。取得・キャッシュ管理は cli/find-mountain.ts が行う。
  */
 
+import { includesLoose } from "./normalize.ts";
+
 /** 地域コード一覧。kasel.html?ba= に渡す値。 */
 export const BA_LIST = [
   "hk",
@@ -108,7 +110,7 @@ export function parseKasel(html: string, ba: string): MountainEntry[] {
   return entries;
 }
 
-/** 山名の部分一致で検索する (code で重複排除)。 */
+/** 山名の部分一致で検索する (`normalizeForSearch` で表記ゆれを同一視し、code で重複排除する)。 */
 export function searchMountains(
   entries: MountainEntry[],
   name: string,
@@ -116,7 +118,7 @@ export function searchMountains(
   const seen = new Set<string>();
   const hits: MountainEntry[] = [];
   for (const e of entries) {
-    if (e.name.includes(name) && !seen.has(e.code)) {
+    if (includesLoose(e.name, name) && !seen.has(e.code)) {
       seen.add(e.code);
       hits.push(e);
     }

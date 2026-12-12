@@ -3,6 +3,8 @@
  * ネットワーク非依存 (テスト可能)。取得・キャッシュ管理は cli/find-area.ts が行う。
  */
 
+import { includesLoose } from "./normalize.ts";
+
 type ChildNode = { name: string; parent: string };
 
 /** area.json のうち区域解決に必要な部分だけを正規化した形 (offices の parent は空)。 */
@@ -67,7 +69,7 @@ export function resolveMunicipality(
 ): AreaMatch[] {
   const matches: AreaMatch[] = [];
   for (const [c20code, c20] of Object.entries(data.class20s)) {
-    if (!c20.name.includes(query)) {
+    if (!includesLoose(c20.name, query)) {
       continue;
     }
     const c15 = data.class15s[c20.parent];

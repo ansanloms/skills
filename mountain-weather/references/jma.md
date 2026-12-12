@@ -99,7 +99,8 @@ curl -s "https://www.jma.go.jp/bosai/amedas/data/point/50066/20260810_12.json"
 
 - この skill が使う `temp`・`humidity`・`pressure` は `[値, 品質フラグ]` の 2 要素配列で返る。スカラーではない。
   - レコード内の全キーがこの形とは限らない。`maxTempTime`・`minTempTime`・`gustTime` はオブジェクト、`prefNumber`・`observationNumber` は素の数値。
-  - 「非 `null`」の判定は要素キーの有無ではなく `temp[0]` (値本体) が `null` かどうかで行う。`temp[1]` は品質フラグで、値の有無の判定には使わない。
+  - `temp` が配列でなく `null` そのものになっているレコードがある。これも欠測として扱う。
+  - 「非 `null`」の判定は要素キーの有無ではなく `temp[0]` (値本体) が `null` かどうかで行う。`temp[1]` は品質フラグで、値の有無の判定には使わない。jq の `.temp[0]` は `temp` が `null` のときも `null` を返すので、配列と `null` のどちらの形でも同じ式で判定できる。
 - レコードのキーは `yyyymmddHHMMSS` で、時刻順にソートした最後の要素が最新値。
 - 要素ごとに配信粒度が違う。`temp` は 10 分ごと (3 時間で 18 レコード)、`humidity` と `pressure` は毎正時のみ。
   - 粒度を一律と決め打ちせず、必要な要素が入っているレコードを選ぶ。
