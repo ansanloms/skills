@@ -40,3 +40,26 @@ test("resolveMunicipality: 親の欠けたエントリは候補から除く", ()
 test("resolveMunicipality: 不一致は空配列", () => {
   assert.deepEqual(resolveMunicipality(stripAreaJson(RAW), "存在しない市"), []);
 });
+
+test("resolveMunicipality: ヶ・ケ・が等の表記ゆれで一致し、name は元の表記のまま返す", () => {
+  const raw = {
+    offices: { "140000": { name: "神奈川県" } },
+    class10s: { "140010": { name: "東部", parent: "140000" } },
+    class15s: { "140011": { name: "湘南", parent: "140010" } },
+    class20s: {
+      "1420300": { name: "茅ヶ崎市", parent: "140011" },
+      "1420400": { name: "藤沢市", parent: "140011" },
+    },
+  };
+  for (const q of ["茅ヶ崎", "茅ケ崎", "茅が崎", "茅ガ崎"]) {
+    const matches = resolveMunicipality(stripAreaJson(raw), q);
+    assert.deepEqual(
+      matches.map((m) => m.class20.name),
+      ["茅ヶ崎市"],
+    );
+  }
+  assert.deepEqual(
+    resolveMunicipality(stripAreaJson(raw), "藤沢").map((m) => m.class20.name),
+    ["藤沢市"],
+  );
+});
