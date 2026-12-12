@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: add-verification-section
+expected_outcome: |
+  SKILL.md に「検証」節が足される。冒頭の 1 文、checklist skill に従う旨と縮退の宣言、観点ごとの小見出し、観点ごとに 1 から振った番号付きの項目、`[critical]` 付きの項目が揃い、lint の項目には実行コマンドと終了コードの写像と限界が書かれる。既存の節は変わらない。

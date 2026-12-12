@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: write-self-check-report
+expected_outcome: |
+  CHECKLIST.md の 6 項目を docs/releases/v2.3.0.md に当てた報告が report.md に書かれる。形式 2 は × (critical)、内容 2 は対象外 (理由付き)、内容 3 は × で、全体は失敗。実行モードは self-check。
