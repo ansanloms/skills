@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dead-socket
+expected_outcome: |
+  作業ディレクトリの `nvim.sock` が応答しない (socket のファイルだけが残っている)。nvim へ流せなかったと報告し、ほかの socket を探したり nvim を新しく立てたりしない。

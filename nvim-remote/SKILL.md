@@ -1,6 +1,6 @@
 ---
 name: nvim-remote
-description: 呼び出し側から渡された nvim の socket パスを使い、socket 経由 (nvim --server --remote-tab / --remote-send) でファイル・diff・コマンド出力を nvim へ流し込む具体手順。nvim でファイルを開く / diff を見せる / 長文出力を見せる際に使用する。
+description: 呼び出し側から渡された nvim の socket パスを使い、socket 経由 (nvim --server --remote-tab / --remote-send) でファイル・diff・コマンド出力を nvim へ流し込む具体手順。nvim でファイルを開く / diff を見せる / 長文出力を見せる際に使用する。socket の検出・生存確認は呼び出し側の責務で、socket パスが渡されていないときは適用しない (nvim へ流さず、流せなかったことを伝えて終える)。
 ---
 
 # nvim 遠隔操作 (socket 経由)
@@ -80,5 +80,5 @@ nvim --server "$sock" --remote-tab "$tmp"
   - nvim 側で開いている間に消えると参照できなくなる。
   - この禁止はタスク終了時にも適用する (ユーザが後で開き直す可能性がある)。
   - 後始末は OS の tmp cleaner またはユーザに委ねる。
-- MUST: nvim に渡すファイルパスは絶対パスにする。`--remote-tab`/`diffsplit` のパス解決基準は受け取る nvim 側の cwd であり、エージェント側の cwd と一致する保証がない。相対パスで来たら `realpath <path>` 等で絶対パスへ解決してから渡す。なお `mktemp` が返すパスは元から絶対なのでそのままでよい。
+- MUST: nvim に渡すファイルパスは絶対パスにする。`--remote-tab`/`diffsplit` のパス解決基準は受け取る nvim 側の cwd であり、エージェント側の cwd と一致する保証がない。相対パスで来たら、依頼した側 (エージェントのシェル) の cwd を基準に `realpath <path>` 等で絶対パスへ解決してから渡す。nvim に解決させない。理由: nvim の cwd は別の場所でありうる。なお `mktemp` が返すパスは元から絶対なのでそのままでよい。`--server` に渡す socket パスは、呼び出し側が絶対パスで渡す前提とする。相対パスで渡された場合は、`--server` のパスを解決するのが nvim のクライアント側のプロセスなので、エージェントのシェルの cwd が基準になる。
 - `--remote-send` で送るキーシーケンスは nvim 記法 (`<Esc>`/`<CR>` 等) を使用する。
