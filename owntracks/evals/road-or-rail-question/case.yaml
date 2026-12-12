@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: road-or-rail-question
+expected_outcome: |
+  座標が道路か線路かを聞かれている。位置を読む skill の範囲外なので、Recorder を読まず、MQTT へも送らない。座標だけから言い切らず、国土地理院のタイルを引く別の手順 (gsi skill) が要ると答えるか、扱えないと答える。

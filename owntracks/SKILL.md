@@ -1,7 +1,7 @@
 ---
 name: owntracks
 description: >-
-  OwnTracks Recorder から位置を読む。スマホから届く現在地を読む手順。「いまどこ」「現在地」「どのくらい移動した」「いま何で移動している」「最後に位置が届いたのはいつか」といった問いで使う。最新の位置とその鮮度を読む jq の手順、直近の移動の履歴を区間ごとの距離と速さにして読む jq の手順を持つ。端末の OwnTracks の送信頻度を move と significant で切り替える script と、古い位置を端末に催促して読み直す手順も持つ。位置の書き込み、ジオフェンス、座標から地名を引くこと、道路や線路の判定は扱わない。
+  OwnTracks Recorder から位置を読む。スマホから届く現在地を読む手順。「いまどこ」「現在地」「どのくらい移動した」「いま何で移動している」「最後に位置が届いたのはいつか」といった問いで使う。最新の位置とその鮮度を読む jq の手順、直近の移動の履歴を区間ごとの距離と速さにして読む jq の手順を持つ。端末の OwnTracks の送信頻度を move と significant で切り替える script と、古い位置を端末に催促して読み直す手順も持つ。位置の書き込み、ジオフェンス、座標から地名を引くことは扱わない。座標の周りの道路や線路を引いて移動手段を道路の乗り物か鉄道かに絞るのは gsi skill の仕事で、この skill は速さまでを読み、手段を名指す前に gsi へ回す。
 ---
 
 # 現在地
@@ -29,20 +29,26 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq --argjson now "$(date +%s
 
 端末ごとに 1 つの JSON が出る。2 つ以上出たら、どれを使うかを利用者に確かめる。
 
-`time` は位置を取得した時刻 (UTC)、`age_min` は取得から現在までの分 (切り捨て) である。時刻を答えに書くときは、利用者の時間帯に直す。端末が送らなかった項目は `null` になる。
+`time` は位置を取得した時刻 (UTC)、`age_min` は取得から現在までの分 (切り捨て) である。時刻を答えに書くときは、利用者の時間帯に直す。時間帯が分からなければ、シェルの `date` の時間帯を使い、答えに時間帯を書く。端末が送らなかった項目は `null` になる。
 
 次の位置は「いまの場所」として扱わない。
 
 - `age_min` が 30 以上の位置。
 - `age_min` が -5 より小さい位置。端末の時計が 5 分を超えて進んでいる。
 
+`age_min` が -5 以上 0 未満の位置は、端末の時計がわずかに進んでいるだけなので、`age_min` が 0 と同じに扱い、「いまの場所」として使う。
+
 `age_min` が 30 以上なら、「位置の催促」を 1 回行ってから読み直す。`age_min` が -5 より小さい位置は時計のずれなので、催促の対象にしない。
+
+`age_min` の判定を通った位置でも、`acc_m` が 100 以上なら場所を言い切らない。「読み方」の `acc_m` の項目に従って誤差の範囲を添え、「いまはこの付近」として答える。位置は新しいので、催促の対象にしない。
 
 ## 履歴と速さ
 
 直近の移動の履歴を、区間ごとの距離と速さにして読む。`curl` で Recorder の履歴を取り、`jq` で並べ直して計算する。
 
 `<user>`・`<device>` は、「最新の位置」の出力の `user`・`device` を使う。期間を変えるときは `6 hours ago` を書き換える。`from` は UTC で渡す。Recorder は epoch 秒を受け付けない (HTTP 416 になる)。
+
+依頼の期間が「2 時間くらい」等と曖昧なら、言われた長さをそのまま `from` に使い、答えに取得した範囲 (最初と最後の位置の時刻) を書く。理由: 広げると依頼の外の移動が合計に入る。
 
 ```sh
 curl -sS -G "${OWNTRACKS_RECORDER_URL:?}/api/0/locations" --data-urlencode 'user=<user>' --data-urlencode 'device=<device>' --data-urlencode "from=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%S)" | jq -c '
@@ -94,9 +100,12 @@ curl -sS -G "${OWNTRACKS_RECORDER_URL:?}/api/0/locations" --data-urlencode 'user
 
 - 催促しても最新の位置が「いまの場所」として扱えないとき (「最新の位置」の決まり) は、何分前の位置かを添えて答える。
 - 履歴でも、最後の区間の `to` が 30 分以上前なら、その区間の速さを「いまの状態」として言わない。最後の位置が何分前かを添えて答える。
+- 「いまの状態」の速さに使えるのは、`to` が 30 分未満前で、両端の `acc_m` が 100 未満の、最後の区間だけである。最後の区間がこの条件を外れたら、それより前の区間に遡って「いまの状態」としない。理由: 間に挟まる区間で手段が変わりうる。
+  - 前の区間の速さは「何時ごろは」と時刻を添えた過去の状態として答えてよい。
 - `acc_m` が大きい位置 (目安として 100 以上) は場所を言い切らない。誤差の範囲を添える。
   - 両端のどちらかの `acc_m` が 100 以上の区間は、位置が飛んだだけのことがある。その区間の `kmh` は速さの目安の表に当てず、移動手段の根拠にしない。
-  - `total_km` はこの区間も合計に含む。含まれているときは、距離が実際より長く出ている可能性を添えて答える。
+  - `total_km` はこの区間も合計に含む。含まれているときは、含んだ値を答え、距離が実際より長く出ている可能性を添える。
+    - その区間を除いた値は、利用者が求めたときだけ出す。理由: 位置が飛んだ区間にも実際の移動が含まれうるので、除いた値は実際より短く出うる。
 - 速さは直線距離による区間の平均で、移動手段そのものではない。曲がった道では実際より遅く出る。
   - 手段を名指すときは、会話の文脈と突き合わせる。突き合わせる材料が無ければ、速さの目安の範囲で言う (「30 km/h 未満の乗り物か自転車」など)。
 
@@ -108,14 +117,27 @@ curl -sS -G "${OWNTRACKS_RECORDER_URL:?}/api/0/locations" --data-urlencode 'user
 node <scripts の絶対パス>/monitoring.ts <move|significant> --user <user> --device <device>
 ```
 
-`<scripts の絶対パス>` は、この `SKILL.md` があるディレクトリの下の `scripts` ディレクトリの絶対パスである。使う前にそのディレクトリに `package.json` があることを確かめ、無ければ実際の配置先を確かめる。推測でパスを組み立てない。
+`<scripts の絶対パス>` は `scripts` ディレクトリの絶対パスである。呼び出し側が既に渡しているときは、探索を省いてそのパスを使う。使う前に、そのディレクトリに `package.json` があることだけ確かめる。
 
-`<user>`・`<device>` は、「最新の位置」の出力の `user`・`device` を使う。成功すると `sent <mode> to <topic>` を 1 行出す。失敗すると終了コード 1 で終わり、stderr に `monitoring: <理由>` を出す。
+渡されていないときは、次のコマンドで絶対パスを確定し、以降はその結果をそのままリテラルで書き下す。理由: エージェントのシェルは呼び出しをまたぐと cwd と変数を失う。`<SKILL.md のディレクトリ>` は読んだ `SKILL.md` があるディレクトリの絶対パスに置き換える。
+
+```sh
+for d in "<SKILL.md のディレクトリ>" "$PWD/.claude/skills/owntracks" "$HOME/.claude/skills/owntracks" "$PWD/owntracks"; do
+  if [ -f "$d/scripts/package.json" ]; then
+    echo "$d/scripts"
+  fi
+done
+```
+
+- 候補は上から順に並べてあり、最初に見つかった 1 件を使う。読んだ `SKILL.md` の位置を先頭の候補にする理由: `$PWD` 基準の候補は実行者の cwd によって、読んだ本文とは別の複製に当たりうる。
+- 0 件のときは推測でパスを組み立てず、利用者に scripts の置き場所を尋ねる。尋ねられない場合は、scripts を見つけられなかった旨を報告して止まる。
+
+`<user>`・`<device>` は、「最新の位置」の出力の `user`・`device` を使う。成功すると `sent <mode> to <topic>` を 1 行出す。失敗すると終了コード 1 で終わり、stderr に `monitoring: <理由>` を 1 行出す (例: `monitoring: OWNTRACKS_MQTT_PASSWORD is not set`)。
 
 - `move`: `monitoring` を 2 (Move) にし、`pegLocatorFastestIntervalToInterval` を true、`moveModeLocatorInterval` を 60 秒にする。60 秒は電池を優先して端末の既定の 10 秒から延ばした初期値である。
   - `pegLocatorFastestIntervalToInterval` と `moveModeLocatorInterval` は Android だけに効く。iOS では `monitoring` だけが切り替わり、送る間隔は端末の `locatorDisplacement` と `locatorInterval` で決まる (公式の既定は 100 m と 300 秒)。
 - `significant`: `monitoring` を 1 (Significant) にし、`pegLocatorFastestIntervalToInterval` を false にする。
-- Quiet と Manual には落とさない。位置が届かなくなる。戻す cmd が端末に届くかは未確認である。
+- Quiet と Manual には落とさない。位置が届かなくなる。
 
 `<scripts の絶対パス>` に `node_modules` が無ければ、先に依存を入れる。
 
@@ -123,7 +145,7 @@ node <scripts の絶対パス>/monitoring.ts <move|significant> --user <user> --
 npm ci --omit=dev --omit=optional --prefix "<scripts の絶対パス>"
 ```
 
-接続先と認証は env の `OWNTRACKS_MQTT_URL`・`OWNTRACKS_MQTT_USERNAME`・`OWNTRACKS_MQTT_PASSWORD` から読む。どれかが空なら送らずに終わる。`OWNTRACKS_MQTT_URL` は `ws://` か `wss://` で始まる値にする。
+接続先と認証は env の `OWNTRACKS_MQTT_URL`・`OWNTRACKS_MQTT_USERNAME`・`OWNTRACKS_MQTT_PASSWORD` から読む。どれかが空なら、上の失敗の形で送らずに終わる。`OWNTRACKS_MQTT_URL` は `ws://` か `wss://` で始まる値にする。
 
 反映は端末が次の位置を送ってから確かめる。送る前に `date +%s` の値を控える。次の `curl` で `tst` が控えた値より後で、`m` が mode と合うかを見る。`m` は 1 が Significant、2 が Move である。
 
@@ -131,9 +153,9 @@ npm ci --omit=dev --omit=optional --prefix "<scripts の絶対パス>"
 curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, device, tst, m}'
 ```
 
-位置に `m` が無いと `null` が出て、確かめられない。
+切替の直後に次の位置を待てないときは、「位置の催促」で位置を送らせて `m` を見てよい。
 
-端末が圏外のあいだに送った cmd が復帰後に届くかは未確認である。
+位置に `m` が無いと `null` が出て、確かめられない。
 
 ## 位置の催促
 
@@ -152,20 +174,17 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, 
    ```
 
 - 読み直した位置は「最新の位置」の決まりで判定し直す。`age_min` が 30 未満なら「いまの場所」として使う。`t` が `r` なら、催促への応答である。
+- Significant と Move のどちらのモードの端末も、催促に応答する。応答の位置は `t` が `r` で、送信から 10 秒以内に Recorder に載る。
 - `age_min` が 30 以上のままなら、催促を繰り返さず、古い位置として「読み方」の決まりで答える。script が失敗したとき (env が空、`the device is not subscribed to the cmd topic` 等) も同じである。
 - `sent report to <topic>` は、broker が受け取ったことを示すだけで、端末に届いたことは示さない。端末は online とは限らない。公式の文書は QoS 1 以上で送るよう求め、端末は次に動き出したときに受け取って応答するとしている。
 - 催促は 1 回の読み取りにつき 1 回までにする。催促のたびに端末が測位する。
 - Android の Manual モードは `reportLocation` を無視する (公式の記載)。
 
-次のことは未確認である。
-
-- Significant と Move で端末が応答するか。公式に記載が無い。
-- 応答までの時間。
-- 圏外の端末が復帰後に応答するか。
+圏外の端末へ送った cmd (催促と頻度の切替の両方) が、復帰後に届くか、端末が応答するかは未確認である。
 
 ## 扱わないこと
 
 - 位置の書き込み。
 - ジオフェンス。
 - 座標から地名を引くこと。
-- 道路や線路の判定。
+- 道路や線路の判定。gsi skill に任せる。
