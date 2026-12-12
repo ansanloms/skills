@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: general-event-detour
+expected_outcome: |
+  general.json を取得して京都 (R26) に絞り、updateDate を添える。掲載があれば取得結果にある渋滞予測と迂回路だけを、前提 (comment) ごと示す。掲載が無ければ現時点で掲載なしと答える。取得結果に無い値は作らない。
