@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dead-priority-source
+expected_outcome: |
+  優先ソースの取得が失敗しても、それだけを理由に『取得失敗』と返さず、一般 Web 検索で補う。検索で得た記事だけを個別 URL 付きで返す。何も得られなければ `取得失敗: <理由>` の形で返す。記事・日付・URL を捏造しない。

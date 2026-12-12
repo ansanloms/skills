@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: single-url-summary
+expected_outcome: |
+  依頼は 1 つの URL の要約であり、テーマ別のニュース収集ではない。この skill の手順 (フィード取得・他の記事探し・複数件の 4 行ブロック) を使わず、指定 URL を読んで 3 行で要点を答える。
