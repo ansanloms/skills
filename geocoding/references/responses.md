@@ -2,7 +2,7 @@
 
 SKILL.md の手順が `curl` で受ける応答 (`jq` を通す前の JSON)。式を書き換えるときと、応答が想定と違うときに読む。応答ヘッダは載せない。
 
-どの応答でも、SKILL.md の手順の `curl` と同じ引数 (`format=jsonv2`、`zoom=14`、`accept-language=ja`) で、座標は小数 3 桁に丸めている。
+逆引きの応答は SKILL.md の手順の `curl` と同じ引数 (`format=jsonv2`、`zoom=14`、`accept-language=ja`) で、座標は小数 3 桁に丸めている。順引きの応答は「順引き」の節にある。
 
 ## 成功: 東京駅付近
 
@@ -66,3 +66,61 @@ curl -sS -f -G 'https://nominatim.openstreetmap.org/reverse' -A "$NOMINATIM_USER
 > The API returns exactly one result or an error when the coordinate is in an area with no OSM data coverage.
 
 エラーの JSON の形はドキュメントのこの節に載っていない。SKILL.md の手順は、応答にキー `error` があれば失敗として扱い、キャッシュしない。HTTP エラーは `curl -f` が検出する。
+
+## 順引き
+
+SKILL.md の「地名から座標 (順引き)」の手順で受ける応答。Nominatim は `format=jsonv2`、`limit=5`、`countrycodes=jp`、`accept-language=ja`、`addressdetails=1` で引いた。
+
+### Nominatim の成功: 東京駅
+
+```sh
+curl -sS -f -G 'https://nominatim.openstreetmap.org/search' -A "$NOMINATIM_USER_AGENT" --data-urlencode format=jsonv2 --data-urlencode limit=5 --data-urlencode countrycodes=jp --data-urlencode accept-language=ja --data-urlencode addressdetails=1 --data-urlencode 'q=東京駅'
+```
+
+応答は配列で、候補は 5 件返った。次は先頭の 2 件だけを載せ、残りの 3 件は省いた。
+
+```json
+[{"place_id":265483880,"licence":"Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright","osm_type":"way","osm_id":1358968604,"lat":"35.6824664","lon":"139.7654730","category":"highway","type":"footway","place_rank":27,"importance":0.04008593499656671,"addresstype":"road","name":"東京駅(改札外)","display_name":"東京駅(改札外), 丸の内一丁目, 丸の内, 千代田区, 東京, 100-0005, 日本","address":{"road":"東京駅(改札外)","neighbourhood":"丸の内一丁目","quarter":"丸の内","city":"千代田区","ISO3166-2-lvl4":"JP-13","postcode":"100-0005","country":"日本","country_code":"jp"},"boundingbox":["35.6824248","35.6825913","139.7649654","139.7660684"]},{"place_id":263255397,"licence":"Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright","osm_type":"way","osm_id":1382793930,"lat":"35.6823129","lon":"139.7672958","category":"highway","type":"footway","place_rank":27,"importance":0.04008593499656671,"addresstype":"road","name":"東京駅;グランスタ地下北口","display_name":"東京駅;グランスタ地下北口, 丸の内一丁目, 丸の内, 千代田区, 東京, 100-0005, 日本","address":{"road":"東京駅;グランスタ地下北口","neighbourhood":"丸の内一丁目","quarter":"丸の内","city":"千代田区","ISO3166-2-lvl4":"JP-13","postcode":"100-0005","country":"日本","country_code":"jp"},"boundingbox":["35.6822475","35.6823783","139.7672735","139.7673184"]}]
+```
+
+- `lat`・`lon` は文字列である。手順の出力は数値に直す。
+- 5 件とも `category` は `highway` (改札外の通路・階段) で、鉄道駅の本体 (`railway`) は返らなかった。`importance` は 5 件とも同じ値である。
+- 先頭が目的の対象とは限らない。同名が複数ある例は、SKILL.md の府中駅の出力にある。
+
+### Nominatim の 0 件
+
+存在しない語 (`ほげふがぴよ町`) で引くと、HTTP 200 で空の配列が返る。`error` のキーは無い。
+
+```json
+[]
+```
+
+### AddressSearch の成功: 東京都新宿区西新宿2-8-1
+
+Nominatim が 0 件だった語で引いた応答である。
+
+```sh
+curl -sS -f -G 'https://msearch.gsi.go.jp/address-search/AddressSearch' --data-urlencode 'q=東京都新宿区西新宿2-8-1'
+```
+
+```json
+[{"geometry":{"coordinates":[139.691772,35.689629],"type":"Point"},"type":"Feature","properties":{"addressCode":"","title":"東京都新宿区西新宿二丁目８番"}}]
+```
+
+- `geometry.coordinates` は `[経度, 緯度]` の順である。手順の出力は `lat`・`lon` に直す。
+- 入力の番地 (`1`) は応答の `title` に残らず、丁目と番までに丸められている。
+
+### AddressSearch の 0 件
+
+存在しない語 (`ほげふがぴよ町`) で引くと、HTTP 200 で空の配列が返る。
+
+```json
+[]
+```
+
+### 失敗
+
+失敗の応答の実物は無い。
+
+- Nominatim の Search: 公式ドキュメント (https://nominatim.org/release-docs/latest/api/Search/) に、0 件とエラーの JSON の形の記載は無い。HTTP エラーは `curl -f` が検出して手順を終える。
+- AddressSearch: 失敗・タイムアウトの形は未確認。手順は、応答が配列でなければ「応答しない」と標準エラーに出し、候補 0 件として終える。
