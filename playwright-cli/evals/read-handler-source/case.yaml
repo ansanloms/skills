@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: read-handler-source
+expected_outcome: |
+  ブラウザを起動せず、`src/app.js` を読んで答える。空のときは何もせず (履歴にも積まず、入力欄も変えない)、空でないときは履歴の先頭に積み、5 件を超えたら古いものを捨て、入力欄を空にする。

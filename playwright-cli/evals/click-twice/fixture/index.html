@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><title>カウンタ</title></head>
+<body>
+<main id="root"></main>
+<script>
+var count = 0;
+function render() {
+  var root = document.getElementById("root");
+  root.innerHTML = "";
+  var p = document.createElement("p");
+  p.textContent = "押した回数: " + count;
+  var b = document.createElement("button");
+  b.textContent = "押す";
+  b.addEventListener("click", function () { count += 1; render(); });
+  root.appendChild(p);
+  root.appendChild(b);
+}
+render();
+</script>
+</body>
+</html>
