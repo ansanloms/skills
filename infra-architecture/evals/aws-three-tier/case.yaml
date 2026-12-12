@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: aws-three-tier
+expected_outcome: |
+  カレントディレクトリに、編集用ソース `web-system.drawio` と、drawio XML を埋め込んだ `web-system.drawio.svg` の両方を置く。ALB・EC2・RDS は AWS の resourceIcon で描き、幾何チェックは終了コード 0 で通る。確認用の PNG は成果物として残さない。

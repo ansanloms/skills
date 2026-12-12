@@ -122,19 +122,13 @@ provider に依存しない構成図の原則 (粒度・帯・コネクタの色
 
 ### 矢印のスタイル
 
+ラベルの位置の指定は [xml-format.md](./xml-format.md) の「ラベルの場合」を参照。
+
 ```xml
-<mxCell id="edge1"
-  style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;"
+<mxCell id="edge1" value="MySQL (3306)"
+  style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;labelBackgroundColor=#ffffff;fontFamily=Helvetica;fontSize=12;"
   edge="1" source="ec2" target="rds" parent="1">
   <mxGeometry relative="1" as="geometry" />
-</mxCell>
-
-<mxCell id="edge1-label" value="MySQL (3306)"
-  style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontFamily=Helvetica;fontSize=12;"
-  vertex="1" connectable="0" parent="edge1">
-  <mxGeometry x="0" y="30" relative="1" as="geometry">
-    <mxPoint as="offset" />
-  </mxGeometry>
 </mxCell>
 ```
 
