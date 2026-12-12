@@ -8,9 +8,9 @@ OAuth2 の認可コードフローで Google Health API と連携する。`auth`
 
 アクセストークンの期限切れを自動検出し、リフレッシュトークンで更新してからデータ取得・登録・更新・削除する。OAuth 同意画面の user type が Personal (Personal mode) のプロジェクトを前提にする。認可できるのは作成者の Google アカウント 1 つだけで、審査は要らない。リフレッシュトークンでの更新に失敗したら再認可する。
 
-読み取りでは、歩数・Active Minutes・Active Zone Minutes・距離・運動セッション・心拍・睡眠・体重・体脂肪率の記録を `datapoints` で取得する。総消費カロリーなど 14 日上限のある集計データは `daily-rollup` で取得する。表に無いデータ型も含めて任意の型を読める汎用コマンドとして `get` ・ `rollup` がある。食品マスタ (`food`、読み取り専用) も参照できる。
+読み取りでは、歩数・Active Minutes・Active Zone Minutes・距離・運動セッション・心拍・睡眠・体重・体脂肪率の記録を `datapoints` で取得する。総消費カロリーなど 14 日上限のある集計データは `daily-rollup` で取得する。表に無いデータ型も含めて任意の型を読める汎用コマンドとして `get` ・ `rollup` がある。食品マスタ (`food`、読み取り専用) は表に載せているが、取得の手順と実サンプルは無い。
 
-書き込みでは、汎用コマンド `create` ・ `update` ・ `batch-delete` で、食事の記録 (`nutrition-log`) など書き込み系のデータ型を登録・更新・削除する。
+書き込みでは、汎用コマンド `create` ・ `update` ・ `batch-delete` で、食事の記録 (`nutrition-log`) など書き込み系のデータ型を登録・削除する。`update` も用意しているが現状は使えない (下の「限界」)。
 
 ## 限界
 

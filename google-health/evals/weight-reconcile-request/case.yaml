@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: weight-reconcile-request
+expected_outcome: |
+  体重・体脂肪率に `--reconcile` を付けず (Health Connect 由来のため空になる)、RFC3339 のオフセット付きで `--to` を 12/1 0 時 (exclusive) にしたコマンドを示す。付けない理由も伝える。

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: correct-meal-record
+expected_outcome: |
+  `update` は現状 500 で機能しないため使わず、`batch-delete` で消して `create` し直す手順を示す。実行はしない。

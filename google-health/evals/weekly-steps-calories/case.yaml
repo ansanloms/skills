@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: weekly-steps-calories
+expected_outcome: |
+  日別の歩数と総消費カロリーを取るコマンドを、実行せずに示す。総消費カロリーは `daily-rollup total-calories` で、`--to` は inclusive として 2026-12-07 を渡す。歩数は `daily-rollup steps` か `datapoints steps` で、後者なら `--to` を exclusive として 2026-12-08 にする。値は捏造しない。
