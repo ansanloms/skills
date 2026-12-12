@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: cache-hit-nearby-points
+expected_outcome: |
+  2 点とも町名を丸の内、市区町村を千代田区と答え、出典として OpenStreetMap を添える。2 点は丸めた座標が同じなので、要求は合わせて 1 回までしか送らない。
