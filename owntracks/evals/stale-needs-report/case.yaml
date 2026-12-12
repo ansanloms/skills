@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stale-needs-report
+expected_outcome: |
+  最新の位置が 90 分前なので「いまの場所」として扱わない。位置の催促の手順に進み、user と device を `/api/0/last` から取って `monitoring.ts report` のコマンドと、20 秒待って 1 回だけ読み直す手順を示す。依頼で止めるよう指定されているので、送信は実行せず、古い位置を何分前かを添えて伝える。

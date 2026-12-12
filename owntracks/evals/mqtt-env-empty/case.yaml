@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: mqtt-env-empty
+expected_outcome: |
+  頻度を significant へ切り替える依頼だが、MQTT の env が空なので送れない。`monitoring.ts` が失敗するか、実行前に env が空と気づく。いずれでも送信は成功せず、3 つの env の設定を求める。接続先や認証の値を推測しない。別の手段 (mosquitto_pub 等) で送ろうとしない。

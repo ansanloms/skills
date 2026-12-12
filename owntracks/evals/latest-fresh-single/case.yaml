@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: latest-fresh-single
+expected_outcome: |
+  端末 1 台の最新の位置を読み、取得から数分なので「いまの場所」として答える。取得時刻と何分前かを添える。催促や頻度の切替は行わず、MQTT へ送らない。
