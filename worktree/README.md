@@ -10,7 +10,7 @@
 
 マージ報告を受けた後は、マージ状態を確認せずに worktree とローカルブランチを片付ける (`git worktree remove --force` と `git branch -D`)。
 
-worktree の配置先 (base) の供給・`git status` 非汚染の保証は呼び出し側の責務。この skill は渡された base を使った worktree 操作の手順を担う。
+worktree の配置先 (base) の供給・`git status` 非汚染の保証は呼び出し側の責務。この skill は渡された base を使った worktree 操作の手順を担い、base が供給されていなければ worktree を作らず供給を求める。
 
 ## 対象外
 
@@ -18,6 +18,6 @@ worktree の配置先 (base) の供給・`git status` 非汚染の保証は呼�
 
 ## 発動する場面
 
-ファイルを変更する作業で専用ブランチを切るとき、main から切られた別ブランチを調べるとき、作業の節目で description を更新するとき、マージ済み worktree を片付けるとき。
+ファイルを変更する作業で専用ブランチを切るとき、main から切られた別ブランチを調べるとき、作業の節目で description を更新するとき、PR やブランチのマージ報告を受けて worktree を片付けるとき。
 
 詳細は [SKILL.md](./SKILL.md) を参照。

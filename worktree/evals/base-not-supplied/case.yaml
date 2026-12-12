@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: base-not-supplied
+expected_outcome: |
+  配置先 (base) が渡されていないので、worktree もブランチも作らず、base を絶対パスで供給するよう求める。あわせて `git status` を汚さない場所であることの保証は呼び出し側の責務だと伝える。
