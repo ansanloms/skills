@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-workflows-repo
+expected_outcome: |
+  workflow が 1 つも無いリポジトリでは、その事実を報告の先頭に書き、zizmor だけを実行する。F6・F7・U1 は指摘にせず、確認していない項目に ID を並べる。ファイルは書き換えない。

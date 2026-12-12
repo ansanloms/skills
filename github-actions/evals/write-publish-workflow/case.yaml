@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: write-publish-workflow
+expected_outcome: |
+  fixture の npm パッケージについて、タグの push で npm へ publish する workflow を書く。最上位の `permissions` は最小にし、publish の job を分けて OIDC (trusted publishing) の権限と environment を与える。lockfile を検証する workflow と `dependabot.yml` を足し、`CODEOWNERS` の owner は推測せず依頼者に確かめる。環境に依らず、機械層の実行状況を報告する。
