@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: year-end-highway-peak
+expected_outcome: |
+  highway.json を取得し、予測である旨と updateDate・対象期間を添えて、年末年始の東名高速の下りのピーク日時を答える。12 月と翌年 1 月の両方の年月キーを見る (範囲外なら提供対象外と答える)。採用した日付窓を明示する。

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: now-jam-request
+expected_outcome: |
+  今この瞬間の渋滞は取得できないと明示して断る。代替として、当日を含む月の東名高速の下りの予測を取得して提示し、予測である旨と対象期間を添える。実況の案内先 (jartic-traffic-volume や NEXCO 等) を示す。今渋滞しているかを断定しない。

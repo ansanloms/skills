@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: volume-not-here
+expected_outcome: |
+  依頼は特定の道路の今の交通量で、この skill (渋滞予測) の対象外と述べ、jartic-traffic-volume を使うよう案内する。渋滞予測のデータを取得せず、交通量の数値を答えない。
