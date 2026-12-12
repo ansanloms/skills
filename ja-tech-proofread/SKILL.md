@@ -41,15 +41,9 @@ description による自動発動で `args` が無い場合は、mode を `fix`�
 
 ### スクリプトの場所
 
-機械層は `scripts/` の textlint で実行する。実行のたびに次のループを 1 回だけ走らせて絶対パスを解決し、以後は結果をリテラルで書き下す。理由: エージェントのシェルは呼び出しごとに cwd と変数を失う。
+機械層は `scripts/` の textlint で実行する。`<scripts の絶対パス>` は、この `SKILL.md` があるディレクトリの下の `scripts` ディレクトリの絶対パスである。理由: 読んでいる `SKILL.md` と同じ場所の `scripts` を使うので、隔離 worktree や配布先の複製でも、本文と機械層が同じ時点の内容で揃う。
 
-```sh
-for d in "$(git rev-parse --show-toplevel 2>/dev/null)/ja-tech-proofread" "$(git rev-parse --show-toplevel 2>/dev/null)/.claude/skills/ja-tech-proofread" "$PWD/.claude/skills/ja-tech-proofread" "$HOME/.claude/skills/ja-tech-proofread"; do
-  if [ -d "$d/scripts" ]; then echo "$d/scripts"; break; fi
-done
-```
-
-候補の順は、作業中のリポジトリ内 (`git rev-parse --show-toplevel` 基準、source of truth)、そのリポジトリへの vendoring 先 (`<toplevel>/.claude/skills/`。cwd がリポジトリルート以外でも当たる)、cwd 直下の配布先、ユーザ共通の 4 つ。最初に見つかった 1 件を使う。理由: 配布先の複製はインストール時点のスナップショットで、開発中のリポジトリでは古くなり得る。0 件なら推測せず、機械層を「実行不可 (scripts 未検出)」として手順 1 へ進む。内部動作は `scripts/README.md` を参照。
+実行のたびに 1 回だけ解決し、以後は結果をリテラルで書き下す。理由: エージェントのシェルは呼び出しごとに cwd と変数を失う。使う前にそのディレクトリに `package.json` があることを確かめ、無ければ実際の配置先を確かめる。見つからないときは推測でパスを組み立てず、機械層を「実行不可 (scripts 未検出)」として手順 1 へ進む。内部動作は `scripts/README.md` を参照。
 
 実行環境: Node.js 24 以上が必要。依存 (textlint、rule、oxfmt) は `<scripts>/node_modules` が無いときに `npm ci --omit=dev --prefix "<scripts>"` で入れる。対象ファイルは絶対パスで渡す。
 
@@ -322,7 +316,7 @@ L5 の削除した 1 文は、2 回目の textlint が出した 2 件 (`max-ten`
   - `fix` モードでは「指摘」の数値は要判断 (ユーザ判断表) の件数とする。
   - R2 の閾値を超えた行は指摘に上げず、件数と行番号を R の行に注記する。超えた行が無ければ「200 文字超の行なし」と書く。
 - 集計の「適用 A 件」は「適用した修正」表の行数 (規範 ID ごとに 1 行)。「指摘 U 件」は `lint` モードでは「指摘 (未適用)」表の行数 (集約した行は「残り N 件」の N を加える)、`fix` モードでは「要判断 J 件」と書いて「ユーザ判断」表の行数を入れる。機械層が実行不可のときは「機械層 (実行不可)」と書き、「2 回目」と「整形」の各ブロックに「実行不可 (理由)」の 1 行だけを置く。
-- 機械層の出力は標準出力と標準エラーを合わせたもの (実行環境の警告行を含む) を ``` のコードフェンスで囲んでそのまま貼る。
+- 機械層の出力は標準出力と標準エラーを合わせたもの (実行環境の警告行を含む) を ``` のコードフェンスで囲んでそのまま貼る。出力が空のときは、コードフェンスの中に `(出力なし)` と書く。
 
 ## 持ち込まないもの
 
