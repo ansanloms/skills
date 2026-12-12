@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: supersede-accepted
+expected_outcome: |
+  `docs/adr/0002-<要約>.md` を status `proposed` で起票し、ADR-0001 と相互に参照させる。移行が終わっておらず後続も未合意なので、ADR-0001 は `deprecated` にし、本文は書き換えない。

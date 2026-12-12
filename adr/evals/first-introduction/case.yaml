@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: first-introduction
+expected_outcome: |
+  `docs/adr/` を作り、`0000-record-architecture-decisions.md` と、依頼の決定を記録した `0001-<要約>.md` をどちらも status `proposed` で置く。一覧 (README) は作らない。
