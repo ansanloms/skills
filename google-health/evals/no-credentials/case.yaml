@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-credentials
+expected_outcome: |
+  認証が無い環境で歩数を取ろうとして、OAuth client が未設定である旨のエラーを得る。値を捏造せず、`auth-setup` での取り込みと、人手のブラウザ操作を含む認可が要ると利用者に伝える。

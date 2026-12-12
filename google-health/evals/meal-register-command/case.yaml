@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: meal-register-command
+expected_outcome: |
+  `create nutrition-log` の body を示す。`interval` は start が end より厳密に前 (20 分程度の幅) で、`+09:00` 付きの RFC3339 と `startUtcOffset`/`endUtcOffset` に `"32400s"` を付ける。`energy` は `{"kcal": 600}`、`nutrients` の PROTEIN は `{"grams": 25}`、`mealType` は `LUNCH`。実行はしない。

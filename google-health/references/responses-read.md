@@ -752,7 +752,7 @@ node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-
     "totalCarbohydrate": { "grams": 50 },
     "totalFat": { "grams": 10 },
     "mealType": "LUNCH",
-    "foodDisplayName": "テスト記録 (skill 検証、削除予定)"
+    "foodDisplayName": "サンプル食事"
   }
 }
 ```
@@ -801,7 +801,7 @@ node "<scripts の絶対パス>/cli/datapoints.ts" nutrition-log --from 2026-10-
         "totalCarbohydrate": { "grams": 50 },
         "totalFat": { "grams": 10 },
         "mealType": "LUNCH",
-        "foodDisplayName": "テスト記録 (skill 検証、削除予定)"
+        "foodDisplayName": "サンプル食事"
       }
     }
   ]

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sleep-heart-rate-command
+expected_outcome: |
+  睡眠は `datapoints sleep` に日付を渡し (起床基準の filter)、`mainSleep` が `true` の記録の `summary.minutesAsleep` で答える。心拍は `datapoints heart-rate` に +09:00 付きの RFC3339 を渡す。日付と RFC3339 を取り違えない。実行はしない。

@@ -1,7 +1,7 @@
 ---
 name: google-health
 description: >-
-  Google Health API (REST v4) から Fitbit・Pixel Watch の歩数・運動・消費カロリー・心拍・睡眠・体重・体脂肪率を取得し、食事の記録など書き込み系のデータ型を登録・削除する手順。
+  Google Health API (REST v4) から Fitbit・Pixel Watch の歩数・運動・消費カロリー・心拍・睡眠・体重・体脂肪率を取得し、食事の記録など書き込み系のデータ型を登録・削除する手順 (`update` は現状サーバ側の 500 で使えず、訂正は削除して再登録する)。
   表に無いデータ型も `--filter` 生指定・`get`・`rollup` で読める。
   「歩数」「今日の運動」「消費カロリー」「心拍」「睡眠時間」「体重」「体脂肪率」「Fitbit」「Pixel Watch」「Google Health」「食事の記録」「食事を登録」「食事を削除」「記録を消して」「摂取カロリー」などを聞かれた際に使う。
   初回は OAuth client の取り込み (`auth-setup`) と認可が必要。
@@ -22,19 +22,20 @@ Google Health API (REST v4) から、Fitbit・Pixel Watch が記録した歩数�
 node "<scripts の絶対パス>/cli/<コマンド>.ts" [引数]
 ```
 
-パスは変数に代入せず、最初に 1 度だけ次のコマンドで絶対パスを確定し、以降はその結果をそのままリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。
+呼び出し側が scripts の絶対パスを既に渡しているときは、探索を省いてそのパスを使う。使う前に、そのディレクトリに `package.json` があることだけ確かめる。
+
+渡されていないときは、最初に 1 度だけ次のコマンドで絶対パスを確定し、以降はその結果をそのままリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。`<SKILL.md のディレクトリ>` は読んだ `SKILL.md` があるディレクトリの絶対パスに置き換える。
 
 ```sh
-for d in "$PWD/.claude/skills/google-health" "$HOME/.claude/skills/google-health" "$PWD/google-health"; do
-  if [ -d "$d/scripts" ]; then
+for d in "<SKILL.md のディレクトリ>" "$PWD/.claude/skills/google-health" "$HOME/.claude/skills/google-health" "$PWD/google-health"; do
+  if [ -f "$d/scripts/package.json" ]; then
     echo "$d/scripts"
   fi
 done
 ```
 
-- この skill のリポジトリ本体 (`ansanloms/skills`) 内で作業している場合は `$PWD/google-health/scripts` がヒットする。
-- 複数ヒットしたら先に見つかったものを使う。
-- 0 件のときは実際のインストール先を確認してから進める (推測でパスを組み立てない)。
+- 候補は上から順に並べてあり、最初に見つかった 1 件を使う。読んだ `SKILL.md` の位置を先頭の候補にする理由: `$PWD` 基準の候補は実行者の cwd によって、読んだ本文とは別の複製 (同じリポジトリの本体の checkout 等) に当たりうる。
+- 0 件のときは推測でパスを組み立てず、利用者に scripts の置き場所を尋ねる。尋ねられない場合は、scripts を見つけられなかった旨を報告して止まる。
 
 Node.js 24.2 以上が要る。
 
@@ -52,7 +53,7 @@ OAuth client (client_id・client_secret) は環境変数では渡さない。Goo
 
 `redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。
 
-`GOOGLE_HEALTH_TOKEN_PATH` で既定と別の場所を指すときは、cwd に依存しないよう絶対パスで設定する。スクリプトは値をそのままパスとして使い、`~` を展開しない。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。`auth-setup --oauth-client-file` だけがファイルのパスを引数に取る (`--body` は JSON 文字列か `-` で標準入力)。
+`GOOGLE_HEALTH_TOKEN_PATH` で既定と別の場所を指すときは、cwd に依存しないよう絶対パスで設定する。スクリプトは値をそのままパスとして使い、`~` を展開しない。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。
 
 既存のトークンファイルを使い続けられるのは、そのトークンを取得したときの OAuth client の JSON を `auth-setup` で取り込んだ場合に限る。その場合は、各コマンドの前に `GOOGLE_HEALTH_TOKEN_PATH` を次の形で前置する。認可し直すときの `auth` ・ `token` にも同じ前置きを付ける。理由: 前置きが無いと、新しいトークンは既定の `token.json` に保存される。
 
@@ -207,7 +208,13 @@ node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body='<JSON>'
 
 ### update
 
-登録済みの dataPoint を更新する。現状はサーバ側の 500 で機能しない。訂正は `batch-delete` で消して再 `create` する。
+登録済みの dataPoint を更新する。現状はサーバ側の 500 で機能しない。訂正は次の手順で、消して再 `create` する。
+
+1. `get` で元の記録を取得し、`--body` に使う値を控える。理由: 削除後は元の値を取り直せず、(2) と (3) の間で失敗すると記録が消えたままになる。
+2. `batch-delete` で元の記録を消す。
+3. 控えた値を写し、直す値だけ変えて `create` する。
+
+再登録した記録の `name` は元の記録のものから変わる。以後の `get` ・ `batch-delete` には `create` の応答の `name` を使う。
 
 ```sh
 node "<scripts の絶対パス>/cli/update.ts" users/me/dataTypes/nutrition-log/dataPoints/<id> --body='<JSON>'
@@ -264,7 +271,7 @@ node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/me/data
 
 `pageSize` の既定は 1440・最大 10000。`exercise` と `sleep` は既定・最大とも 25。スクリプトはデータ型ごとに上限値を `pageSize` として付ける (interval・sample 型は 10000、`exercise`・`sleep` は 25)。ただし `heart-rate` は `pageSize` 未指定だと 50 件/ページになる。既定値は型によって公式リファレンスの記載と異なりうるため、スクリプトでは常に上限値を明示指定している。`nutrition-log` も Session 型だが `exercise`・`sleep` と異なり `pageSize=10000` が通る (`pageSize=25` は未確認)。
 
-上表に無いデータ型も `datapoints --filter` (生指定) や `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete` で扱える可能性がある。出典 (データ型一覧): <https://developers.google.com/health/data-types>
+上表に無いデータ型の読み取りは `datapoints --filter` (生指定) ・ `get` ・ `rollup` で試せる。書き込み (`create` ・ `batch-delete`) が通ると確認しているのは `nutrition-log` だけで、他の型は未確認。出典 (データ型一覧): <https://developers.google.com/health/data-types>
 
 `--filter` に表に無い dataType・filter member を渡して 400 が返ったときは、`references/errors.md` の「filter のエラー理由の対応」でエラー理由を引く。
 
@@ -276,6 +283,5 @@ node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/me/data
 
 ## 対象外
 
-- loms-claw 側の組み込み (compose の環境変数、トークンファイルの置き場、system-prompt)。
-- Health Planet (別 skill `healthplanet`)、筋トレメニュー管理、PFC やカロリーの推定 (bot 側)。
+- Health Planet 本体の API、筋トレメニュー管理、PFC やカロリーの推定。
 - プロフィール・ペアリング済みデバイス情報の取得・変更。

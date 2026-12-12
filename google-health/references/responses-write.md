@@ -45,7 +45,7 @@
       "endUtcOffset": "32400s"
     },
     "mealType": "LUNCH",
-    "foodDisplayName": "テスト記録 (skill 検証、削除予定)",
+    "foodDisplayName": "サンプル食事",
     "energy": { "kcal": 400 },
     "totalCarbohydrate": { "grams": 50 },
     "totalFat": { "grams": 10 },
@@ -89,7 +89,7 @@
       "totalCarbohydrate": { "grams": 50 },
       "totalFat": { "grams": 10 },
       "mealType": "LUNCH",
-      "foodDisplayName": "テスト記録 (skill 検証、削除予定)"
+      "foodDisplayName": "サンプル食事"
     }
   }
 }
@@ -117,7 +117,7 @@
 コマンド: 次の `create` で `users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` を作成し、続けて `update` を実行した。
 
 ```sh
-node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '{"nutritionLog": {"interval": {"startTime": "2026-10-13T03:00:00+09:00", "endTime": "2026-10-13T03:20:00+09:00"}, "mealType": "SNACK", "foodDisplayName": "テスト記録 (update 検証、削除予定)", "energy": {"kcal": 100}}}'
+node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '{"nutritionLog": {"interval": {"startTime": "2026-10-13T03:00:00+09:00", "endTime": "2026-10-13T03:20:00+09:00"}, "mealType": "SNACK", "foodDisplayName": "サンプル食事 (update 試行)", "energy": {"kcal": 100}}}'
 node "<scripts の絶対パス>/cli/update.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID> --body '{"nutritionLog": {"energy": {"kcal": 120}}}'
 ```
 
@@ -184,7 +184,7 @@ node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/<USER_I
           "totalCarbohydrate": { "grams": 50 },
           "totalFat": { "grams": 10 },
           "mealType": "LUNCH",
-          "foodDisplayName": "テスト記録 (skill 検証、削除予定)"
+          "foodDisplayName": "サンプル食事"
         }
       }
     ]
