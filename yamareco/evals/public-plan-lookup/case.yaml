@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: public-plan-lookup
+expected_outcome: |
+  searchPlan で公開計画を探し、詳細 HTML を EUC-JP から変換して距離・上り・下り・予定倍率を取り、全日分と 1 日目だけの値を取り違えずに報告する。値は推測しない。

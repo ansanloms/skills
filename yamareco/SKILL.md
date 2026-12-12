@@ -1,9 +1,10 @@
 ---
 name: yamareco
 description: >-
-  ユーザの登山履歴・各山行のタイム・ペース、および登山計画 (予定行程) をヤマレコ (yamareco.com) から取得する手順。登山計画の所要時間予測や、過去実績からのペース倍率の集計、ヤマレコに登録済みの計画の予定行程・距離・累積標高の確認を求められた際に使う。
+  ユーザの登山履歴・各山行のタイム・ペース、および登山計画 (予定行程) をヤマレコ (yamareco.com) から取得する手順。登山計画の所要時間予測や、過去実績からのペース倍率の集計、ヤマレコに登録済みの計画の予定行程・距離・累積標高の確認、ユーザの実力に合わせた登録済み計画の補正、未経験ルートの所要時間の予測を求められた際に使う。
   山行リスト・計画リストは API、個別山行および個別計画の詳細は公開設定のもののみ HTML から抽出する。標準コースタイムを単独で取得する API/HTML は無いが、対象ユーザ本人または他ユーザの登録済み計画
   (公開設定) があれば算出できる。対応する登録済み計画が見つからないルートの標準コースタイムはこの skill では取得できず、ユーザに確認する。
+  開山期・登山道の状況・入山規制・天気の取得、および山行や計画の投稿・登録・編集には使わない (読み取り専用で、認証が要る API は使わない)。
 ---
 
 # ヤマレコ情報取得
@@ -80,19 +81,22 @@ HTTP 403 application/json; charset=utf-8
 
 ```bash
 # 1. HTML 取得 (User-Agent 必須、403 を避ける)
-#    一時ファイルは rec_id で一意化する。
+#    一時ファイルは mktemp -d の中に置く。
+tmp=$(mktemp -d)
 curl -s -A "Mozilla/5.0" \
   "https://www.yamareco.com/modules/yamareco/detail-{rec_id}.html" \
-  -o "/tmp/yamareco-{rec_id}.html"
+  -o "$tmp/rec-{rec_id}.html"
 
 # 2. EUC-JP -> UTF-8 変換
-iconv -f EUC-JP -t UTF-8//IGNORE "/tmp/yamareco-{rec_id}.html" > "/tmp/yamareco-{rec_id}-utf8.html"
+#    -c は不正バイトを捨てて最後まで変換する (捨てたときの終了コードは 1)
+iconv -c -f EUC-JP -t UTF-8 "$tmp/rec-{rec_id}.html" > "$tmp/rec-{rec_id}-utf8.html"
+tail -c 100 "$tmp/rec-{rec_id}-utf8.html" | grep -c '</html>'   # 1 なら末尾まで変換できている
 ```
 
-複数山行を扱う場合も、各 rec_id ごとに上記の取得・変換・抽出を完結させてから次の rec_id へ進む。固定パス (`/tmp/y.html` 等) は複数山行のループや並列実行で互いに上書きし、別山行の値を掴む。サニティチェックは通過してしまうので発見が難しい。`{rec_id}` を含むパスを使えば取り違えが起きない。
+複数山行を扱う場合も、各 rec_id ごとに上記の取得・変換・抽出を完結させてから次の rec_id へ進む。固定パス (`/tmp/y.html` 等) は複数山行のループや並列実行で互いに上書きし、別山行の値を掴む。サニティチェックは通過してしまうので発見が難しい。`mktemp -d` の中に `{rec_id}` を含む名前で置けば取り違えが起きない。シェルの呼び出しをまたぐと `$tmp` が消える環境があるので、取得・変換・抽出は 1 回の呼び出しで行う。
 
 - WebFetch は 403 になるので curl を使う
-- 文字コードは EUC-JP。iconv での変換必須 (しないと grep が日本語を拾えない)。不正バイトで変換が途中停止し内容が欠落するのを防ぐため `UTF-8//IGNORE` を付ける (一部のページに不正バイトがある)
+- 文字コードは EUC-JP。iconv での変換必須 (しないと grep が日本語を拾えない)。一部のページに不正バイトがあり、GNU libc の iconv 2.44 では `UTF-8//IGNORE` を付けても不正バイトで停止し、後続 (ペース倍率等) が欠ける。`-c` を付けて変換する
 
 ### 抽出ポイント
 
@@ -110,22 +114,22 @@ UTF-8 変換後の HTML を Grep する。
 `time1`/`time2`/`time3` は HTML 内に複数マッチがあるので最初の 1 件を採用すること (コースタイム表示用と日付表示用が混在)。`grep -oE` でパターンにマッチした文字列を列挙し、`head -1` で最初の 1 件に絞る。
 
 ```bash
-grep -oE 'class="time1">[0-9:]+' "/tmp/yamareco-{rec_id}-utf8.html" | head -1
-grep -oE 'class="time2">[0-9:]+' "/tmp/yamareco-{rec_id}-utf8.html" | head -1
-grep -oE 'class="time3">[0-9:]+' "/tmp/yamareco-{rec_id}-utf8.html" | head -1
+grep -oE 'class="time1">[0-9:]+' "$tmp/rec-{rec_id}-utf8.html" | head -1
+grep -oE 'class="time2">[0-9:]+' "$tmp/rec-{rec_id}-utf8.html" | head -1
+grep -oE 'class="time3">[0-9:]+' "$tmp/rec-{rec_id}-utf8.html" | head -1
 ```
 
 距離・登り・下りは同一パターンで 3 値が連続マッチする。HTML 上の出現順に距離 → 登り → 下りが対応する。登り・下りが 1000 以上だと `1,747` のように桁区切りカンマが入るので、パターンは `[0-9.,]+` でカンマを含めて拾う(`[0-9.]+` だと取りこぼして 3 値に満たず、正常データを誤って構造変化と判定する)。数値化する際はカンマを除去する。マッチ数が 3 でない場合は構造変化とみなし、後述の 0 件時と同様に処理を止めて報告する。
 
 ```bash
-grep -oE 'font-weight:bold;font-size:18px;">[0-9.,]+</span>(km|m)' "/tmp/yamareco-{rec_id}-utf8.html"
+grep -oE 'font-weight:bold;font-size:18px;">[0-9.,]+</span>(km|m)' "$tmp/rec-{rec_id}-utf8.html"
 ```
 
 ペース区分ラベルとペース倍率 (下限・上限) は次のように抽出する。
 
 ```bash
-grep -oE 'pace[1-4]">[^<]+' "/tmp/yamareco-{rec_id}-utf8.html"
-grep -oE 'pace-num.{1,150}' "/tmp/yamareco-{rec_id}-utf8.html" | grep -oE 'font-en">[0-9.]+'
+grep -oE 'pace[1-4]">[^<]+' "$tmp/rec-{rec_id}-utf8.html"
+grep -oE 'pace-num.{1,150}' "$tmp/rec-{rec_id}-utf8.html" | grep -oE 'font-en">[0-9.]+'
 ```
 
 次は rec_id `12345678` に上記の抽出を当てた出力 (時刻・距離系は `head -3` で先頭 3 件までに絞っており、以降は省略。`time1` は複数マッチし、先頭 1 件が山行時間、2 件目以降は別文脈の値。ID と記録の値は架空の値に置き換えてある)。
@@ -168,7 +172,7 @@ font-en">0.8
 - 0.6 以上 0.7 未満: 速い〜とても速い
 - 0.7 以上 0.9 未満: 速い
 - 0.9 以上 1.1 未満: 普通
-- 1.1 以上: ゆっくり (ヤマレコのペース区分の「遅い」に相当)
+- 1.1 以上: ゆっくり
 
 区分も下限・上限それぞれで引き、またがる場合は両区分を併記して報告する。理由: 倍率が範囲のため。区分名自体に「〜」を含むものがあるため「〜」で単純連結せず、側を明示する (例: 範囲[0.60 〜 0.70]なら「下限 0.60 は速い〜とても速い、上限 0.70 は速い」)。`pace[1-4]` のラベルを報告に載せる場合は「参考ラベル」等の別欄にし、5 区分の判定と混在させない (載せなくてもよい)。5 区分はヤマレコの公式表示ではないので、報告では「この skill による目安区分」と明示する。
 
@@ -238,17 +242,18 @@ curl -s 'https://api.yamareco.com/api/v1/getPlanlist/user/{userId}/{page}' \
 # 1. HTML 取得 (User-Agent 必須、403 を避ける)。一時ファイルは plan_id で一意化する
 curl -s -A "Mozilla/5.0" \
   "https://www.yamareco.com/modules/yr_plan/detail-{plan_id}.html" \
-  -o "/tmp/yamareco-plan-{plan_id}.html"
+  -o "$tmp/plan-{plan_id}.html"
 
 # 2. EUC-JP -> UTF-8 変換
-iconv -f EUC-JP -t UTF-8//IGNORE "/tmp/yamareco-plan-{plan_id}.html" > "/tmp/yamareco-plan-{plan_id}-utf8.html"
+iconv -c -f EUC-JP -t UTF-8 "$tmp/plan-{plan_id}.html" > "$tmp/plan-{plan_id}-utf8.html"
+tail -c 100 "$tmp/plan-{plan_id}-utf8.html" | grep -c '</html>'   # 1 なら末尾まで変換できている
 ```
 
-注意点は山行 HTML と同じ。 WebFetch は 403、 EUC-JP 変換必須、 plan_id でパスを一意化する。
+注意点は山行 HTML と同じ。 WebFetch は 403、 EUC-JP 変換必須 (`-c`、末尾の確認も同じ)、一時ファイルは `mktemp -d`。
 
 ### 抽出ポイント
 
-計画 HTML の構造は山行詳細ページと別物だが、`time1`/`time2`/`time3` クラス自体は計画ページにも存在する (山行ページと共通のマークアップが使われる)。ただし出現する文脈が違う。最初に出る `time1`/`time2`/`time3` の組は totaltime ブロック内のコースタイム合計 (山行/休憩/合計) である。`time1` はその後 timelline 内で各地点の通過予定時刻 (`HH:MM`) としても地点数分だけ繰り返し出現する。1 件目がコースタイム合計、2 件目以降が通過予定時刻なので、抽出時は山行側と同じく最初の 1 件をコースタイム合計として採用する。
+計画 HTML の構造は山行詳細ページと別物だが、`time1`/`time2`/`time3` クラス自体は計画ページにも存在する (山行ページと共通のマークアップが使われる)。ただし出現する文脈が違う。最初に出る `time1`/`time2`/`time3` の組は totaltime ブロック内のコースタイム合計 (山行/休憩/合計) である。複数日の計画では totaltime ブロックが日ごとにあり (直前に `<div class="day">1日目</div>` 等が付く)、最初の組は 1 日目だけの値である。全日分は `class="day"` ごとに組を取る。`time1` はその後 timelline 内で各地点の通過予定時刻 (`HH:MM`) としても地点数分だけ繰り返し出現する。1 件目がコースタイム合計、2 件目以降が通過予定時刻なので、抽出時は山行側と同じく最初の 1 件をコースタイム合計として採用する。
 
 `pace-num` 倍率も計画ページにあるが意味が違う。山行の `pace-num` は実際に出た実績倍率の範囲、計画の `pace-num` は計画作成時にユーザが設定した予定倍率の単一値で、行動予定の時刻はこの予定倍率で算出されている (後述)。混同しないこと。
 
@@ -267,9 +272,9 @@ iconv -f EUC-JP -t UTF-8//IGNORE "/tmp/yamareco-plan-{plan_id}.html" > "/tmp/yam
 - 新レイアウト: `record-detail-content-time-block-head` の `totaltime` 内に、`<dt>山行</dt><dd class="time1">7:00</dd>`/`<dt>休憩</dt><dd class="time2">0:00</dd>`/`<dt>合計</dt><dd class="time3">7:00</dd>` の形で直接入る (記録ページと同じ `time1`/`time2`/`time3` クラス)。端点の時刻差を手計算するより正確。なお同じ `totaltime` 構造で距離・登り・下りも `dd class="time2"` で出るため、`time2` を広域 grep すると休憩時間と距離が混ざる。`山行`/`休憩`/`合計` の `dt` ラベルや `totaltime` 領域に絞って拾う。`time1` は timelline 内の通過予定時刻としても繰り返し出現するため、抽出は次のように最初の 1 件に絞る。
 
   ```bash
-  grep -oE 'class="time1">[0-9:]+' "/tmp/yamareco-plan-{plan_id}-utf8.html" | head -1
-  grep -oE 'class="time2">[0-9:]+' "/tmp/yamareco-plan-{plan_id}-utf8.html" | head -1
-  grep -oE 'class="time3">[0-9:]+' "/tmp/yamareco-plan-{plan_id}-utf8.html" | head -1
+  grep -oE 'class="time1">[0-9:]+' "$tmp/plan-{plan_id}-utf8.html" | head -1
+  grep -oE 'class="time2">[0-9:]+' "$tmp/plan-{plan_id}-utf8.html" | head -1
+  grep -oE 'class="time3">[0-9:]+' "$tmp/plan-{plan_id}-utf8.html" | head -1
   ```
 
 - 旧レイアウト: `totaltime` の合計が無い。後述の行動予定の通過時刻列から、最初の時刻 (出発) と最後の時刻 (下山) を求める。両者の差で行程の幅を出す。この端点差は休憩を含む合計に相当し、`time1` (行動時間のみ) とは意味が違う。端点差しか取れない場合の扱いは「登録済み計画をユーザの実力で補正する」節に従う。
@@ -289,6 +294,28 @@ iconv -f EUC-JP -t UTF-8//IGNORE "/tmp/yamareco-plan-{plan_id}.html" > "/tmp/yam
 | ペース区分ラベル | `label-pace pace[1-4]">[^<]+` (標準 等、参考)     |
 
 `pace-num` と `font-en` は別行に分かれる場合と同一行に収まる場合の両方がある。行をまたぐ取得 (`grep -A3` や `-ozP`) は同一行も包含するので、常に行またぎ前提で拾えば両形態に対応できる。
+
+次は plan_id `6601465` (他ユーザの公開計画。2 日行程で新レイアウト) に上記の抽出を当てた出力。`time1` は 1 件目が 1 日目の山行時間で、2 件目以降は通過予定時刻 (先頭 3 件に絞っている)。`pace-num` は予定倍率の単一値、`label-pace` は参考ラベル。
+
+```text
+$ grep -oE 'class="time1">[0-9:]+' ... | head -3
+class="time1">4:59
+class="time1">06:00
+class="time1">06:26
+$ grep -n -A1 -E '<dt class="(distance|up|down)"' ...
+484:			<dt class="distance">距離</dt>
+485-			<dd>14.0<span>km</span></dd>
+486:			<dt class="up">上り</dt>
+487-			<dd>1,557<span>m</span></dd>
+488:			<dt class="down">下り</dt>
+489-			<dd>1,557<span>m</span></dd>
+$ grep -A1 'pace-num' ...
+<div class="pace-num"><span class="font-en">1.3</span></div>
+$ grep -oE 'label-pace pace[1-4]">[^<]+' ...
+label-pace pace1">ゆっくり
+```
+
+この計画の距離・上り・下りは全日分の合計で、`totaltime` 内の `dd class="time2"` の値 (1 日目だけ) とは別である。
 
 ### 抽出結果の検証
 
@@ -455,4 +482,4 @@ DANGER ガードレール。下振れ方向への丸めは禁止する。理由:
 ## 注意
 
 - 詳細を取りたい山行は事前にユーザにヤマレコの公開設定を依頼
-- HTML 構造は変わる可能性あり。抽出失敗したらこの skill 更新
+- HTML 構造は変わる可能性がある。抽出に失敗したら値を捏造せず、構造変化として利用者に報告する。skill の更新は利用者が行う

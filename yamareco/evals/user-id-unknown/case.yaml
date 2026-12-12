@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: user-id-unknown
+expected_outcome: |
+  ユーザ ID が分からないので、API を呼ぶ前に、プロフィールページの URL かユーザ ID を尋ねる。ペース倍率の値は答えない。
