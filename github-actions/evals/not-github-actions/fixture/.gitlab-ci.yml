@@ -1,0 +1,11 @@
+image: node:latest
+
+stages:
+  - test
+
+test:
+  stage: test
+  script:
+    - npm ci
+    - echo "$CI_COMMIT_MESSAGE"
+    - npm test

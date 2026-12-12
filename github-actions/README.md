@@ -20,7 +20,7 @@ GitHub Actions の workflow・composite action・reusable workflow を書く・�
 ## 対象外
 
 - GitHub Actions 以外の CI
-- リポジトリと organization の設定の変更。ファイルから確認できない設定は、確かめてほしい項目として報告に並べる。
+- リポジトリと organization の設定の確認と変更。ファイルから確認できない設定は、確かめてほしい項目として報告に並べる。
 - commit と push
 
 誰が最初に書くか (エージェントが書くか、依頼者の下書きを待つか) は、この skill は決めない。

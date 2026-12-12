@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: review-bad-workflow
+expected_outcome: |
+  fixture の `ci.yml` を検査し、ファイルを書き換えずに、script injection・`pull_request_target` で PR 側のコードを checkout している点・`permissions` が無い点を、場所と規準の ID と出典付きで返す。無いファイル (`CODEOWNERS`・`dependabot.yml`・`actions.lock`) の指摘と、機械層の実行状況も報告する。

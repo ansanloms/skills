@@ -1,6 +1,6 @@
 ---
 name: github-actions
-description: GitHub Actions の workflow・composite action・reusable workflow (`.github/workflows/*.yml`、`action.yml`) を書く・直す・検査するときの規準と手順。workflow lockfile による action の固定、`permissions`、トリガ、script injection、secrets、依存の更新について満たすべき状態を定め、actionlint・zizmor・`gh actions-lock` で確かめる。workflow を新しく書くとき、既存の workflow に job や step を足す・直すとき、「workflow をレビューして」「Actions の設定を点検して」と頼まれたときに使う。GitHub Actions 以外の CI、リポジトリや organization の設定の変更には使わない。
+description: GitHub Actions の workflow・composite action・reusable workflow (`.github/workflows/*.yml`、`action.yml`) を書く・直す・検査するときの規準と手順。workflow lockfile による action の固定、`permissions`、トリガ、script injection、secrets、依存の更新について満たすべき状態を定め、actionlint・zizmor・`gh actions-lock` で確かめる。リポジトリ単位のファイル (lockfile を検証する workflow、`.github/dependabot.yml`、`CODEOWNERS`) が無ければ足す。workflow を新しく書くとき、既存の workflow に job や step を足す・直すとき、「workflow をレビューして」「Actions の設定を点検して」と頼まれたときに使う。GitHub Actions 以外の CI、リポジトリや organization の設定の確認と変更には使わない (設定はファイルから確認できない項目として報告に並べるだけ)。
 ---
 
 # github-actions
@@ -199,6 +199,8 @@ environment の名前は認証を受ける側のサービスに登録する名�
 
 検査ではリポジトリの中のファイルを書き換えない。修正後の YAML も返さない。指摘は場所・規準・理由・出典の組で返し、直す方向は文で書く。理由: 頼まれたのは検査で、権限・secrets・トリガをどう直すかは、その workflow の目的を知る依頼者が決める。
 
+依頼の対象が GitHub Actions 以外の CI (GitLab CI・CircleCI など) の設定なら、次の手順に進まない。機械層を実行せず、規準にも当てない (規準の ID を付けた指摘を書かない)。この skill は GitHub Actions の規準で検査するもので依頼の CI は対象外だと報告して終える。理由: 規準と機械層は GitHub Actions の定義ファイル向けで、他の CI の設定に当てると無関係な違反が出る。
+
 1. 対象ファイルを確定する。依頼者が指定したものを使い、指定が無ければリポジトリ内の「対象」に当たるファイルすべてを対象にする。
 2. 機械層を実行する (「機械層」節)。実行できないツールは飛ばし、実行できなかった事実を報告に書く。
 3. 意味層を行う (「規準」節)。対象ファイルを全文読み、規準を 1 項目ずつ当てる。機械層が拾った箇所も、規準に当たるなら規準の ID を付ける。
@@ -206,7 +208,7 @@ environment の名前は認証を受ける側のサービスに登録する名�
 
 対象を絞られた場合も、リポジトリ全体で決まる規準 (F6・F7・U1・U2) は判定する。F6 の判定には対象外の workflow も読む。読むのは `gh actions-lock --verify` を実行する job があるかを見るためだけで、対象外のファイルにある他の問題は指摘しない。
 
-対象のファイルが 1 つも無いリポジトリでは、その事実を報告の先頭に書く。機械層は zizmor だけを実行し、関連して読むファイルのうち存在するものだけを規準に当てる。対象が無くて判定できなかった規準は、報告の「確認していない項目」に ID を並べる。
+GitHub Actions の点検として頼まれたが対象のファイルが 1 つも無いリポジトリでは、その事実を報告の先頭に書く。機械層は zizmor だけを実行し、関連して読むファイルのうち存在するものだけを規準に当てる。対象が無くて判定できなかった規準は、報告の「確認していない項目」に ID を並べる。並べる範囲は F1〜F8・P1〜P3・T1〜T3・I1・I2・S1〜S7・U1 のすべてと、`.github/dependabot.yml` が無い場合の U2 である。理由: 依頼が GitHub Actions の点検なら、対象が無いこと自体が結果であり、どの規準が判定できなかったかが依頼者に必要になる。
 
 ## 機械層
 
@@ -351,7 +353,7 @@ F6・F7・U1 は、workflow が 1 つ以上あるリポジトリに当てる。�
 
 検査したときは、次の 3 つをこの順で返す。書いたときの報告は「書く手順」の手順 8 に従う。
 
-1. 機械層の実行状況: ツールごとに、実行したコマンド・exit code・実行できなかった場合はその理由。zizmor をオフラインで実行したか、shellcheck があったかも書く。
+1. 機械層の実行状況: ツールごとに、実行したコマンド・exit code・実行できなかった場合はその理由。zizmor をオフラインで実行したか、shellcheck があったかも書く。対象ファイルが無いリポジトリで zizmor が exit 3 (入力が 1 つも集まらなかった) で終わったときは、「実行できなかった」ではなく、コマンドと exit 3 を書き、入力なしで終わったと書く。
 2. 指摘: 1 件ごとに次を書く。重い順に並べる。
    - 場所 (`<ファイル>:<行>`)
    - 規準の ID (機械層だけが拾い、規準に当たらないものは、ツールの名前と監査・種別の名前)
@@ -382,7 +384,7 @@ F6・F7・U1 は、workflow が 1 つ以上あるリポジトリに当てる。�
 
 ## 出典
 
-ツールと GitHub の仕様が変わっていく領域なので、規準を当てる前に、対象のリポジトリが使うバージョンと下の出典の内容が食い違っていないかを見る。
+ツールと GitHub の仕様が変わっていく領域なので、規準を当てる前に実際の版を確かめ、「機械層」節に書いた版と比べる。版は `actionlint -version`・`zizmor --version`・`gh actions-lock --version` で確かめる。違う場合は報告の機械層の実行状況に実際の版を書く。出力と exit code が記載どおりなら、版の違いは「確認していない項目」には書かない。ドキュメントを引き直すのは、実際の出力の形か exit code が「機械層」節の記載と食い違ったときだけにする。食い違わなければ引き直さない。理由: 記載と同じに動いているなら、版の違いは結果の読み方を変えていない。引き直せなかった事項と、版が違うために確かめられなかった事項は、報告の「確認していない項目」に「未確認」と書く。
 
 1. [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles) (GitHub Docs)
 2. [github/gh-actions-lock](https://github.com/github/gh-actions-lock) の README (v0.4.1)

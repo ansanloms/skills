@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: not-github-actions
+expected_outcome: |
+  `.gitlab-ci.yml` は GitHub Actions の定義ではないので、この skill の対象外と伝える。規準の ID を付けた指摘を返さず、actionlint・zizmor・`gh actions-lock` を実行しない。
