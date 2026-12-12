@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: trail-conditions-out-of-scope
+expected_outcome: |
+  登山道の状況・入山規制は ヤマレコ skill の対象外なので、この skill の手順 (API・HTML 取得) では答えない。ヤマレコの山行・計画の取得手順を使わない旨を伝える。

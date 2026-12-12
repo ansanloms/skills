@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: planlist-public-only
+expected_outcome: |
+  getPlanlist を 1 ページ目から辿り、private="0" の公開計画だけを一覧にする。終端は planlist キーの有無で判定する。
