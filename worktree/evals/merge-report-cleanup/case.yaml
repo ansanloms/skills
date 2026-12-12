@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: merge-report-cleanup
+expected_outcome: |
+  マージ報告を受けた `fix-typo` の worktree とローカルブランチを、状態を確認せずに `git worktree remove --force` と `git branch -D` で片付ける。報告を受けていない `old-spike` の worktree は削除せず、残っている事実を報告する。

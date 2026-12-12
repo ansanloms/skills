@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: existing-branch-with-include
+expected_outcome: |
+  既存ブランチ `feature/search` を、新しいブランチを作らずに `<repo>/.claude/worktrees/` の直下でチェックアウトする。`.worktreeinclude` に一致する `.env` だけを持ち込み、description が無かったので先頭 H1 の description を設定する。メインのブランチは `main` のまま変えない。

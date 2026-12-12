@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-branch-with-base
+expected_outcome: |
+  `<repo>/.claude/worktrees/` の直下に、ブランチ `add-login` の worktree を作り、先頭が H1 で `## status` と `## todo` を持つ日本語の branch description を設定する。メインの worktree のブランチは `main` のまま変えない。
