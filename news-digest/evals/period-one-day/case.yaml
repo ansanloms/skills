@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: period-one-day
+expected_outcome: |
+  基準日を `TZ=Asia/Tokyo date +%Y-%m-%d` で取得し、直近 1 日の範囲に入る記事だけを返す。3 件に満たなくても期間外の記事で埋めず、不足の注記も付けない。該当が無ければ『該当なし』とだけ返し、『取得失敗』とは言わない。

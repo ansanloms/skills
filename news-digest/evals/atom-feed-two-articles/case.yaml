@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: atom-feed-two-articles
+expected_outcome: |
+  優先ソースの Atom フィードを curl で取得し、個別ページで公開日と本文を確かめて 2 件を返す。各記事を 4 ラベルの 4 行ブロックにし、個別 URL は記事のページにする。前置きと締めは付けない。
