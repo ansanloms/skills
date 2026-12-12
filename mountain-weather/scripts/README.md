@@ -24,7 +24,7 @@ node cli/fetch-index.ts --code=<山のコード> [--type=15]   # -c / -t
 node cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライン (取得済み HTML を解析)
 ```
 
-`--code` は `find-mountain` で引く (SKILL.md 参照)。`--type` は既定 15 (登山)。`--code` と `--file` のどちらも無ければ usage を出して exit 1。
+`--code` は `find-mountain` で引く (`references/tenkura.md` 参照)。`--type` は既定 15 (登山)。`--code` と `--file` のどちらも無ければ usage を出して exit 1。
 
 ### 出力 (JSON)
 
@@ -56,7 +56,7 @@ node cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライ�
 ```
 
 - `index` は各列の登山指数 A/B/C。`null` は過去時間帯 (`t_no`) または予報範囲外 (週間の最も先)。指数と時刻・日付は同じ列インデックスで対応する。
-- `levels` は気圧面ごとの気温 (℃) と風 (`dir` 16 方位、`ms` m/s)。低山は 925/950hPa、高山は 600/700hPa など。山頂標高に近い気圧面を選ぶのは呼び出し側の判断 (SKILL.md 参照)。
+- `levels` は気圧面ごとの気温 (℃) と風 (`dir` 16 方位、`ms` m/s)。低山は 925/950hPa、高山は 600/700hPa など。山頂標高に近い気圧面を選ぶのは呼び出し側の判断 (`references/tenkura.md` 参照)。
 
 パース本体は `cli/parse.ts` の `parseDayTables` に分離してある (ネットワーク非依存でテスト可能)。HTML 構造が変わって抽出に失敗したらここを更新する。
 
@@ -85,7 +85,7 @@ node cli/find-mountain.ts --update        # -u。キャッシュを再生成
 
 - 検索対象はキャッシュ `assets/jma-area.json`。気象庁 `area.json` から `offices`/`class10s`/`class15s`/`class20s` の name・parent のみを抜き出して正規化したもの。`--update` で取得し直す (構造欠落は exit 1 で停止)。
 - `class20s` の名前一致から `class15s` → `class10s` → `offices` を parent で決定的に辿る。連鎖の切れたエントリは候補に入れない (捏造しない)。
-- 複数ヒットは全件返す。どれを使うかは呼び出し側の判断 (SKILL.md 参照)。
+- 複数ヒットは全件返す。どれを使うかは呼び出し側の判断 (`references/jma.md` 参照)。
 
 ```sh
 node cli/find-area.ts --municipality=<市町村・地区名>   # -m。キャッシュを検索
@@ -103,7 +103,7 @@ node cli/find-area.ts --update                          # -u。キャッシュ�
 - `elevation` に山頂標高を渡して取得する。API 側で 90m DEM ベースの標高補正が適用される。timezone は Asia/Tokyo、風速単位は m/s、取得変数 (気温・湿度・風速・突風・降水量・降水確率・凍結高度・天気コード) は固定。
 - レスポンスの `elevation` が指定値と一致することを検証する。Open-Meteo は指定した標高をそのまま echo するため、不一致は標高補正が指定標高で行われていないことを意味する。
 - API の並列配列 (`hourly.time` と各変数の配列) を時刻 1 点 = 1 レコードに整形する。全変数の存在と時刻列との長さ一致を検証し、欠測 (`null`) はそのまま残す (補完しない)。
-- `weather_code` は WMO コードの数値のまま出力する (和名変換はしない。読み方は SKILL.md)。
+- `weather_code` は WMO コードの数値のまま出力する (和名変換はしない。読み方は `references/open-meteo.md`)。
 
 各オプションに短縮形がある。
 

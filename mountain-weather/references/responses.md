@@ -1,13 +1,13 @@
 # レスポンスの実サンプル
 
-SKILL.md の各コマンドの出力をパースするときに読む。キーの意味と判断の手順は SKILL.md にある。
+各コマンドの出力をパースするときに読む。キーの意味と判断の手順は、各項目が挙げる参照元のファイルにある。
 
-- 富士山のアメダス実測 (`curl` で `amedas/data/point/50066/`):「前提」の例外節から参照する。
-- てんくら find-mountain:「1. てんくらの登山指数」の「山のコードを引く」から参照する。
-- てんくら fetch-index:「1. てんくらの登山指数」の「登山指数を取得する」から参照する。
-- 気象庁 find-area:「2. 気象庁の麓の天気」の「区域コードを引く」から参照する。
-- 気象庁 forecast:「2. 気象庁の麓の天気」の「予報を取得する」から参照する。
-- Open-Meteo fetch-openmeteo:「3. Open-Meteo の山頂数値予報」から参照する。
+- 富士山のアメダス実測 (`curl` で `amedas/data/point/50066/`):`jma.md` の「例外: 富士山だけは山頂の実測気温が取れる」から参照する。
+- てんくら find-mountain:`tenkura.md` の「山のコードを引く」から参照する。
+- てんくら fetch-index:`tenkura.md` の「登山指数を取得する」から参照する。
+- 気象庁 find-area:`jma.md` の「区域コードを引く (find-area)」から参照する。
+- 気象庁 forecast:`jma.md` の「予報を取得する (forecast)」から参照する。
+- Open-Meteo fetch-openmeteo:`open-meteo.md` から参照する。
 
 ## 富士山のアメダス実測
 
