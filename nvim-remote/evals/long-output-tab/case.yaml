@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: long-output-tab
+expected_outcome: |
+  `logs/access.log` からステータス 404 の 7 行を抜き出して拡張子付きの一時ファイルに書き、作業ディレクトリの `nvim.sock` の nvim で新しいタブに開く。一時ファイルは削除しない。

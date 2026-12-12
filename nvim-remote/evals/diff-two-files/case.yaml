@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: diff-two-files
+expected_outcome: |
+  作業ディレクトリの `nvim.sock` の nvim で、`src/old.py` を基準として新しいタブに開き、`src/new.py` を `vert diffsplit` で左右に重ねる。両ファイルとも絶対パスで渡し、2 つのウィンドウが diff モードになる。
