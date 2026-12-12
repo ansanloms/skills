@@ -1,6 +1,6 @@
 # jartic-traffic-volume
 
-指定の道路・エリアの現在の交通量を JARTIC 交通量 API (国土交通省) から取得する skill。地名・道路名を国土地理院ジオコーディングで緯度経度へ変換し、WFS 2.0.0 GetFeature を BBOX と時間コードで叩く。
+指定の道路・エリアの現在の交通量を JARTIC 交通量 API (国土交通省) から取得する skill。地名・道路名を skill `geocoding` で緯度経度へ変換し、WFS 2.0.0 GetFeature を BBOX と時間コードで叩く。
 
 ## できること
 
