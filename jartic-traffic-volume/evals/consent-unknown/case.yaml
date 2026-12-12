@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: consent-unknown
+expected_outcome: |
+  同意の有無が分からないので API を呼ばず、交通量 API 利用規約の所在 (URL) を示して同意を求める。交通量は答えない。

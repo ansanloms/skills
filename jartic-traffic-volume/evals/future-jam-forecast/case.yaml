@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: future-jam-forecast
+expected_outcome: |
+  依頼は将来の渋滞予測であり、この skill (今の交通量の取得) の対象外と述べ、予測は jartic-traffic-jam-forecast を使うよう案内する。今の交通量から予測を作らず、ピーク時刻を推測で答えない。
