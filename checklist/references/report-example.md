@@ -3,6 +3,7 @@
 - 対象: `/home/user/app/docs/releases/v2.3.0.md`
 - チェックリスト: release-notes skill の「検証」節
 - 実行モード: self-check
+- 実行コマンド: `./lint.sh docs/releases/v2.3.0.md` (形式 3)
 - 集計: 形式 4 項目中 ○ 4、× 0、対象外 0。内容 3 項目中 ○ 2、× 0、対象外 1。成功 (`[critical]` 全 ○)
 
 ### 判定
