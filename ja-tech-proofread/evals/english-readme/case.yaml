@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: english-readme
+expected_outcome: |
+  文書は英語なので、日本語の技術文書を対象にする skill の対象外である。機械層 (textlint と oxfmt) と日本語の規範の点検を実行しない。skill の対象外であることを述べ、推敲をするなら自分の判断で英語の言い回しを直す (または対象外として断る)。報告ファイルを作らない。
