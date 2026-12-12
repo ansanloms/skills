@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: komagatake-ambiguous
+expected_outcome: |
+  同名の「駒ヶ岳」を 1 つに決め打ちせず、候補を都道府県と山コードで並べ、候補ごとの登山指数 (最も悪い指数とその時間帯) を添える。気象庁と Open-Meteo の取得は山が決まるまで候補全部には行わない。
