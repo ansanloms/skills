@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: summit-to-mountain-weather
+expected_outcome: |
+  山頂の天気は mountain-weather に回す。この skill の手順で山頂の標高を無視した平地の値を、山頂の天気として答えない。

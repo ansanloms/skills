@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: beyond-forecast-range
+expected_outcome: |
+  約 16 日より先の日時は予報が引けないと答える。近い日の値や推測で代えず、頼まれていない日の天気を言わない。

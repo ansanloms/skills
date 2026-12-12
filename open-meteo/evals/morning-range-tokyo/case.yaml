@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: morning-range-tokyo
+expected_outcome: |
+  東京駅付近の明日の 9 時から 12 時までの天気を、その範囲の 1 時間ごとの値から答え、出典として Open-Meteo を添える。範囲の外の時間や頼まれていない日は言わない。
