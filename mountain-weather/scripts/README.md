@@ -66,7 +66,7 @@ node cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライ�
 
 ## find-mountain
 
-山名 (部分一致) から、てんくらの山コード (`kad.html?code=` の数値) を検索する。
+山名 (部分一致。「ヶ」「ケ」「ヵ」「が」「ガ」などは同一視する) から、てんくらの山コード (`kad.html?code=` の数値) を検索する。
 
 - 検索対象はキャッシュ `assets/tenkura-mountains.json`。全 9 地域 (`ba=hk`〜`ks`) の `kasel.html` (登山カテゴリ `type=15` 固定) を Shift_JIS デコードして生成したもの。
 - `--update` で全地域を取得し直してキャッシュを書き換える。取得時は各エントリのアンカーに echo される `ba` が要求地域と一致することを検証し、CDN キャッシュによる別地域ページの混入・HTML 構造変化 (エントリ 0 件) は exit 1 で停止する。
@@ -81,7 +81,7 @@ node cli/find-mountain.ts --update        # -u。キャッシュを再生成
 
 ## find-area
 
-登山口の市町村・地区名 (部分一致) から、気象庁の細分区 (class10) と気象台 (office) を検索する。
+登山口の市町村・地区名 (部分一致。「ヶ」「ケ」「ヵ」「が」「ガ」などは同一視する) から、気象庁の細分区 (class10) と気象台 (office) を検索する。
 
 - 検索対象はキャッシュ `assets/jma-area.json`。気象庁 `area.json` から `offices`/`class10s`/`class15s`/`class20s` の name・parent のみを抜き出して正規化したもの。`--update` で取得し直す (構造欠落は exit 1 で停止)。
 - `class20s` の名前一致から `class15s` → `class10s` → `offices` を parent で決定的に辿る。連鎖の切れたエントリは候補に入れない (捏造しない)。

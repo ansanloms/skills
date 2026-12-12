@@ -44,3 +44,41 @@ test("prefectureOf: code 先頭 2 桁から都道府県名を引く", () => {
   assert.deepEqual(prefectureOf("19150004"), "山梨県");
   assert.deepEqual(prefectureOf("99150000"), "");
 });
+
+test("searchMountains: ヶ・ケ・が等の表記ゆれで一致し、name は元の表記のまま返す", () => {
+  const entries = [
+    { code: "20150001", name: "木曽駒ヶ岳", ba: "kk" },
+    { code: "19150001", name: "甲斐駒ケ岳", ba: "kk" },
+    { code: "19150002", name: "赤岳", ba: "kk" },
+  ];
+  const hits = searchMountains(entries, "駒ケ岳");
+  assert.deepEqual(
+    hits.map((h) => h.name),
+    ["木曽駒ヶ岳", "甲斐駒ケ岳"],
+  );
+  assert.deepEqual(
+    searchMountains(entries, "駒ヶ岳").map((h) => h.code),
+    ["20150001", "19150001"],
+  );
+  assert.deepEqual(
+    searchMountains(entries, "駒ガ岳").map((h) => h.code),
+    ["20150001", "19150001"],
+  );
+});
+
+test("searchMountains: 正規化は 5 字に限り、ケを含まない語の結果は変わらない", () => {
+  const entries = [
+    { code: "20150001", name: "木曽駒ヶ岳", ba: "kk" },
+    { code: "19150002", name: "赤岳", ba: "kk" },
+    { code: "19150003", name: "駒岳", ba: "kk" },
+  ];
+  assert.deepEqual(
+    searchMountains(entries, "赤岳").map((h) => h.code),
+    ["19150002"],
+  );
+  assert.deepEqual(
+    searchMountains(entries, "駒岳").map((h) => h.code),
+    ["19150003"],
+  );
+  assert.deepEqual(searchMountains(entries, "駒コ岳"), []);
+});
