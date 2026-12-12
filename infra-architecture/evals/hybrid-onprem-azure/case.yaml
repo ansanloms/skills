@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hybrid-onprem-azure
+expected_outcome: |
+  カレントディレクトリに `hybrid.drawio` と `hybrid.drawio.svg` の両方を置く。オンプレ側は `mxgraph.networks.*`、Azure 側は `img/lib/azure2/` の画像で描き、2 つの環境を別の枠に分ける。幾何チェックは終了コード 0 で通る。

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: edit-existing-drawio
+expected_outcome: |
+  既存の `app.drawio` に S3 (ラベル「ログ保存」) を足し、EC2 から S3 への矢印を引く。既存の `ec2`・`rds`・`e1` は変えない。`app.drawio.svg` は `.drawio` から再エクスポートして S3 を含み、SVG は直接編集しない。

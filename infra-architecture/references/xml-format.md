@@ -108,18 +108,21 @@ draw.io は `.drawio` を base64 + deflate の圧縮形式で保存すること�
 
 #### ラベルの場合
 
-エッジに付属するラベルは特殊な geometry を持つ。
+エッジのラベルはエッジ自身の `value` に書く。位置はそのエッジの `mxGeometry` の `x` と、中に置く `<mxPoint as="offset">` で決める (draw.io 32.6.10 の挙動)。
 
 ```xml
-<mxGeometry x="0" y="30" relative="1" as="geometry">
-  <mxPoint as="offset" />
-</mxGeometry>
+<mxCell id="e1" value="MySQL (3306)" style="edgeStyle=orthogonalEdgeStyle;html=1;labelBackgroundColor=#ffffff;" edge="1" source="ec2" target="rds" parent="1">
+  <mxGeometry x="-0.8" relative="1" as="geometry">
+    <mxPoint as="offset" y="-20" />
+  </mxGeometry>
+</mxCell>
 ```
 
-- `relative="1"`: エッジに対する相対位置
-- `x`: エッジの長さに対する割合（`-1` から `1`）
-- `y`: エッジからの距離（ピクセル）
-- `<mxPoint as="offset" />`: オフセット
+- `x`: エッジに沿った位置。`0` が中央、負がソース側、正がターゲット側。`-0.8` はソース端の近く、`0.8` はターゲット端の近くに出る。
+- `<mxPoint as="offset" x="..." y="..." />`: `x` で決めた位置からの画面上のずれ (px)。`y` は負が上、正が下、`x` は正が右。
+- `mxGeometry` の `y` は使わない。理由: 符号が `offset` の `y` と逆になり、同じ図の中で向きを取り違えやすい。
+- ラベルを子の `mxCell` (`style="edgeLabel;..." vertex="1" connectable="0" parent="<エッジの id>"`) にする書式でも、`x` と `offset` で同じように位置が決まる。子にするのは、ラベルだけ別の style にしたいときに限る。描画順は [layout-best-practices.md](./layout-best-practices.md) の「図形の配置順序」に従う。
+- 複数エッジが 1 ノードに収束する場合のラベルの置き方は [layout-best-practices.md](./layout-best-practices.md) のエッジのスタイルの節を参照。
 
 ## style 属性
 

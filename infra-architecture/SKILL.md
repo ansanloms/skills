@@ -99,6 +99,8 @@ PNG/SVG の出力コマンドと出力ファイルの規則の詳細は [export.
 
 判定・報告は checklist skill に従う。checklist skill が導入されていない環境では、本節の項目を ○/×/対象外で自己点検し、× の該当箇所と根拠、対象外の理由とともに報告へ含める。
 
+`[critical]` は × のとき成果物として成立しない項目を指す。error は、成立はするが成果物とする前に修正が要る欠陥を指す (定義の正本は checklist skill の「重要度」)。
+
 ### 形式
 
 1. `[critical]` 配布用の `diagram.drawio.svg` が、最終版の `.drawio` から `-e` (`--embed-diagram`) 付きでエクスポートされている。埋め込みの有無は `.drawio.svg` の `content` 属性に mxfile が含まれるかを grep で確認する (Read で全文を読まない)。
