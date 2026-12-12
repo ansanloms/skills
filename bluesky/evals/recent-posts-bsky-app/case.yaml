@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: recent-posts-bsky-app
+expected_outcome: |
+  bsky.app の直近の投稿を公開 API から取得し、日時 (JST)・本文・リポストの区別・Web URL を添えて示す。認証は使わない。

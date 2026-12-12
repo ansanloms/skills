@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: nonexistent-handle
+expected_outcome: |
+  存在しないハンドルは、エラーとして扱い、投稿を捏造せず「見つからない」と報告する。

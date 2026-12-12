@@ -203,9 +203,7 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' \
 }
 ```
 
-`recordWithMedia#view` (`media` が `gallery#view`) のレスポンス例 (`bsky.app` のカルーセル機能告知投稿を第三者が引用した投稿。10 枚中 1 枚のみ抜粋、無関係なフィールドは `…` で省略)。
-
-取得は 2 手で行う。
+`recordWithMedia#view` (`media` が `gallery#view`) のレスポンス例は、引用した投稿を探してから単体取得する 2 手で得た。引用元は `bsky.app` のカルーセル機能告知投稿で、引用したのは第三者である。
 
 ```bash
 # 1. 該当投稿を見つける
@@ -214,6 +212,8 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getQuotes' --data-ur
 # 2. 単体取得する
 curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts' --data-urlencode 'uris=at://did:plc:2eexdpaaaz2ai3ymyigtceoj/app.bsky.feed.post/3moasw4lq422r'
 ```
+
+2 手目のレスポンスの `.posts[0].embed` を抜粋した例 (10 枚中 1 枚のみ抜粋、無関係なフィールドは `…` で省略)。
 
 ```json
 {
@@ -281,13 +281,16 @@ curl -sS -G 'https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts' --data-url
 画像付き投稿は `fullsize` をダウンロードし、リサイズしてから表示する。理由: トークン削減のため。写真の閲覧がこの skill の主目的の 1 つだが、ユーザが本文・日時のみを求めた場合 (期間まとめ等) はこのステップを省略してよい。
 
 ```bash
+# 0. 実行ごとの使い捨てディレクトリ (過去実行の残骸と混ざらない)
+tmp=$(mktemp -d)
+
 # 1. fullsize を取得 (rkey と連番でファイル名を一意化し、取り違えを防ぐ)
-curl -sS -o "/tmp/bluesky-{rkey}-{n}.jpg" "{fullsize_url}"
+curl -sS -o "$tmp/{rkey}-{n}.jpg" "{fullsize_url}"
 
 # 2. ffmpeg で長辺を上限まで縮小 (アスペクト比保持)
-ffmpeg -y -loglevel error -i "/tmp/bluesky-{rkey}-{n}.jpg" \
+ffmpeg -y -loglevel error -i "$tmp/{rkey}-{n}.jpg" \
   -vf "scale='min(1024,iw)':'min(1024,ih)':force_original_aspect_ratio=decrease" \
-  "/tmp/bluesky-{rkey}-{n}-resized.jpg"
+  "$tmp/{rkey}-{n}-resized.jpg"
 ```
 
 - リサイズ後のファイルを `Read` ツールでインライン表示し、`fullsize` の URL を併記する。
@@ -297,8 +300,9 @@ ffmpeg -y -loglevel error -i "/tmp/bluesky-{rkey}-{n}.jpg" \
   - 打ち切ったら省略した旨を明示する。
   - コストは解像度と枚数の 2 軸で縛る。
 - 当環境に ImageMagick (`convert`/`magick`) は無い。リサイズは `ffmpeg` を使う。
-- 複数枚は各画像を rkey と連番で個別に curl → ffmpeg する単発コマンドの繰り返しで処理する。ループを書く場合、理由: 既定シェルが zsh だと bash 連想配列構文 (`${!arr[@]}` 等) で失敗するため。`bash -c '...'` でラップする。
-- 一時ファイルは実行ごとに使い捨てディレクトリ (`mktemp -d`) を作りその中へ保存すると、過去実行の残骸と混ざらない。
+- 複数枚は各画像を rkey と連番で個別に curl → ffmpeg する単発コマンドの繰り返しで処理する。
+  - ループを書く場合は `bash -c '...'` でラップする。理由: 既定シェルが zsh だと bash 連想配列構文 (`${!arr[@]}` 等) で失敗するため。
+  - `bash -c` の中では `$tmp` が見えないので、`export tmp` するか、`bash -c` の中で `mktemp -d` する。
 - CDN は URL が `.jpg` でも実体は WebP を返すことがある。理由: `ffmpeg` は拡張子でなく中身で判定するため。出力を `.jpg` にすれば JPEG へ再エンコードされ問題ない。`invalid TIFF header in EXIF data` の警告は無害である。
 - `alt` があれば説明として添える。
 - 「旅行」「あの登山」のような特定の出来事の写真を求められた場合は、画像付き投稿を投稿時刻の近接で 1 つの出来事として束ね、束ねた中は出来事の進行順で見せる。
