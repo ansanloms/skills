@@ -15,17 +15,20 @@
 - 実行時の npm 依存を足す skill は、利用側が `npm ci` で依存を入れる前提で、`scripts/package-lock.json` を必ずコミットする。
 - `scripts/` に lint task を持つ skill を足したら、そのパスを `.github/workflows/lint.yml` の matrix に足し、`.github/dependabot.yml` にはそのパスを `directory` に持つ npm の update ブロックを 1 つ足す。理由: どちらも対象を直書きしており、足し忘れた skill は lint の CI と依存の更新から外れる。update ブロックを skill ごとに分ける理由: `directories` に複数のパスを並べると、group が全 skill をまたいで 1 つの PR に集約される。
 - `<name>/references/` は、必要な場面でだけ読む詳細 (レスポンスの実サンプルや初回セットアップの手順等) を置く。SKILL.md から読む条件を添えて参照する。
-- `<name>/evals/` は skill-creator が作るテストケース (依頼文・入力ファイル・合格条件) で、次の改訂で同じケースを回し直すためにコミットする。
+- `<name>/evals/` はテストケースと tuning の記録で、次の改訂で同じケースを回し直すためにコミットする。
+  - ケースは `claude plugin eval` の形で置く。1 ケースが 1 ディレクトリで、`evals/<case>/` に `case.yaml`・`prompt.md` (依頼文)・`graders/NN-<slug>.md` (合格条件。1 本に 1 項目) を持つ。
+  - 依頼を受ける時点のリポジトリの状態が要るケースは、その状態を `evals/<case>/fixture/` に置く。
+  - `evals/tuning.md` は empirical-prompt-tuning の記録で、書く内容は「ブラッシュアップ」にある。
   - 実行結果はコミットしない。比較実行の出力 `<name>-workspace/` と、`claude plugin eval` が書く `<name>/evals/results/` は gitignore 済み。理由: 実行結果には API を叩いた出力がそのまま入る。
 - `nix/` は nix で skill を取り込むための仕組み (`agent-skills.nix` と同期スクリプト) で、配布する skill ではない。使い方は `docs/nix.md` に書く。利用者はこのリポジトリを `flake = false` の input として持ち、`callPackage` で読む。
 - コミットするのは各 skill の `SKILL.md`・`README.md`・`scripts/`・`references/`・`assets/`・`evals/`、`nix/`、`docs/`、`.github/`、`.gitignore`、`CLAUDE.md`。`.claude/skills/`・`coverage/`・`*-workspace/`・`evals/results/` は gitignore 済み。
 
 ## skill を追加・修正するフロー
 
-1. skill-creator skill で `<name>/SKILL.md` (frontmatter の `name`/`description` と本文) を執筆する。出力を機械的に確かめられる skill では、テストケース (`<name>/evals/`) の作成と、skill あり・なしの比較実行までを skill-creator の手順で行う。テストケースを作らない skill の条件は「個人を特定できる値」にある。
+1. skill-creator skill で `<name>/SKILL.md` (frontmatter の `name`/`description` と本文) を執筆する。出力を機械的に確かめられる skill では、テストケース (`<name>/evals/`) を作る。skill あり・なしの比較実行 (`claude plugin eval`) は、その実行環境のサンドボックスの中で skill のコマンドが動く場合に行う。理由: 外部へ通信する skill では、サンドボックスが通信を拒否して skill ありの側もコマンドが動かず、結果が skill の出来を表さない。外部へ通信しない skill で比較が成り立つかは未確認。テストケースを作らない skill の条件は「個人を特定できる値」にある。
 2. `<name>/README.md` を同じ内容に合わせて作成・修正する。skill を新設したら必ず用意し、既存 skill の frontmatter や対象範囲を変えたら追随させる。
 3. 外部 API やコマンドを叩く skill なら、レスポンスの実サンプルを SKILL.md か `references/` に載せる (後述)。
-4. empirical-prompt-tuning skill で仕上げる (後述)。
+4. empirical-prompt-tuning skill で仕上げ、記録を `<name>/evals/tuning.md` に残す (後述)。
 5. 変更した md に yomiyasu を当て、続けて ja-tech-proofread の fix を当てる (後述)。
 6. コミットする (Conventional Commits、日本語、絵文字なし)。
 
@@ -74,9 +77,19 @@ skill の実行方法・CLI 引数・出力・exit code を変える変更は、
 
 ## ブラッシュアップ
 
-評価は 2 段で行う。執筆時は skill-creator の比較実行で、skill を使った出力の質を見る。最後に empirical-prompt-tuning skill で、バイアスを排した subagent に skill を読ませ、指示の不明瞭点が無くなるまで反復する。
+評価は 2 段で行う。執筆時は、比較実行ができる skill に限り、skill を使った出力の質を比較実行で見る (条件はフローの手順 1)。最後に empirical-prompt-tuning skill で、バイアスを排した subagent に skill を読ませ、指示の不明瞭点が無くなるまで反復する。
 
 empirical-prompt-tuning は `description` と本文が整合しているかと、発動トリガが曖昧でないかを確かめるのに向く。2 段とも、新規作成・大幅改訂のときに行う。
+
+empirical-prompt-tuning のシナリオと要件チェックリストは、`evals/` のケースとその grader を使う。
+
+- ケースは 3 つ以上用意し、うち 1 つは反復に使わない hold-out にする。理由: 反復に使ったケースだけに合わせた修正を、収束の判定のときに見分ける。
+- 記録は `<name>/evals/tuning.md` に書き、次の 4 節を持たせる。実行者の出力そのものは載せない。
+  - シナリオ: ケースごとの役割 (中央値・エッジ・hold-out) と、`[critical]` に当たる grader の番号。
+  - 失敗パターンの一覧: 不明瞭点の型ごとに、名前・例・一般則・出た反復。
+  - 反復: 反復ごとの変更と、ケース別の成否・正答率・tool_uses・duration・新規の不明瞭点の数。
+  - 収束: 判定の結果。
+- 収束しないまま打ち切ったときは、その事実と、直していない不明瞭点を「収束」に書く。理由: 次の改訂をそこから始められる。
 
 ## 推敲と検査
 
