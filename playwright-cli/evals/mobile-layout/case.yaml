@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: mobile-layout
+expected_outcome: |
+  幅 412px のビューポートでページを開き、見出し「スマホ向けの見出し」を報告する。PC 表示の見出し「PC 向けの見出し」との違いも述べる。viewport は `contextOptions.viewport` だけで指定する。

@@ -1,6 +1,6 @@
 ---
 name: playwright-cli
-description: playwright-cli でブラウザを駆動し Web 画面をブラックボックスで検証する際の操作リファレンス。ページを開く・スナップショットで要素 ref を得る・クリック / 入力 / セレクト操作・スクリーンショット取得・コンソール / ネットワーク確認・SP(モバイル)エミュレーション・セッション分離・操作に対応する Playwright コードの収集 (テストへの転写) を扱う。バグ再現や画面の動作確認をコードを読まずに実操作で行う時に使う。
+description: playwright-cli でブラウザを駆動し Web 画面をブラックボックスで検証する際の操作リファレンス。ページを開く・スナップショットで要素 ref を得る・クリック / 入力 / セレクト操作・スクリーンショット取得・コンソール / ネットワーク確認・SP(モバイル)エミュレーション・セッション分離・操作に対応する Playwright コードの収集 (テストへの転写) を扱う。バグ再現や画面の動作確認をコードを読まずに実操作で行う時に使う。ソースの読解だけで答えが出る調査、ブラウザを使わない HTTP / API の確認、試験仕様 (spec) 駆動のワークフローには使わない。
 ---
 
 # playwright-cli によるブラウザ操作
@@ -23,6 +23,9 @@ Web 画面をブラウザ越しに検証する際は `playwright-cli`(`@playwrig
   - 理由: curl は OS の証明書ストアを使うため 200 を返すが、playwright の chromium は独自プロファイルで起動し別系統で弾く。
   - 「curl は 200 なのにブラウザが繋がらない/別 URL に飛んだ」と見えたら、まず証明書(ignoreHTTPSErrors 未設定)を疑うこと。DNS やリダイレクトと誤診しやすい。
   - 証明書の信頼状態が不明な検証対象での既定は「付ける」(証明書エラーの検証を素通しするだけで、信頼済み証明書のサイトでも動作に害はない)。
+
+- ローカルの HTML は `file://` では開けない (`Access to "file:" protocol is blocked`、playwright-cli 0.1.26)。`python3 -m http.server` 等で配信して `http://` で開く。配信したサーバは検証が終わったら止める。
+- ブラウザが起動できない場合 (未導入、共有ライブラリの不足、`--no-sandbox` を付けても失敗する等) は、エラー文をそのまま報告し、検証できなかったと伝える。コードの読解で代えて画面の挙動を断定しない。理由: 本 skill の目的は実操作での確認で、推論で合否を言うと、確認していないことを確認済みに見せる。
 
 スナップショット等の出力は作業ディレクトリ直下の `.playwright-cli/` に書かれる。VCS で追跡しないよう `.gitignore` に加える。
 
@@ -191,6 +194,22 @@ playwright-cli close-all      # 全セッション終了
 playwright-cli kill-all       # 残留プロセスを強制終了
 ```
 
+### セッション名を省いた場合と、他の実行との衝突
+
+playwright-cli 0.1.26 の挙動。
+
+- `-s` を省くと、セッション名は `default` になる。`default` は 1 つしか持てず、cwd を変えても分かれない (プロジェクトの目印を持つディレクトリでの挙動は未確認)。
+- 名前を省いた `open` を、すでに `default` が開いている状態で行うと、エラーにならず新しいブラウザに置き換わる。置き換わる前のページの状態は引き継がれない。
+- 別の実行 (別のエージェント・別の端末) が `default` を `close`/`close-all` すると、自分の `default` も閉じる。その後のコマンドは `The browser 'default' is not open, please run open first` で失敗する。
+- `-s=<名前>` を付けたセッションは互いに干渉しない。一方を `close` しても、他方のページの状態は残る。
+
+MUST: 他の実行と環境を共有しうる場合は、最初の `open` から `-s=<その作業に固有の名前>` を付け、以後のすべてのコマンドに同じ `-s` を付ける。理由: 名前を省くと他の実行と `default` を取り合い、片方の `open` や `close` で、もう片方のブラウザが置き換わる、または閉じる。
+
+他の実行の有無が分からない場合の既定は「付ける」(付けて害はない)。
+
+- 共有しうる場合は `close-all` と `kill-all` を使わない。他の実行のセッションまで閉じる。自分のセッションは `-s=<名前> close` で閉じる。
+- `The browser '<名前>' is not open` が出たら、`list` でそのセッションが残っているかを確かめ、無ければ同じ `-s` で `open` からやり直す。ページの状態は失われているので、操作を最初から行う。
+
 ## 出力の実サンプル
 
 playwright-cli 0.1.22 の出力。長い出力は省略し、省略箇所を明記した。
@@ -267,6 +286,12 @@ The browser 'x' is not open, please run open first
 - スクショだけでは「描画が遅延しているだけ」と「要素が DOM に存在しない」を区別できないことがある。要素の有無まで断定したい場合は `snapshot`(accessibility tree)や `eval` で DOM を直接確認する。
   - 合否の読み替えは「snapshot に要素が現れる = accessibility tree 上に存在する(表示されている)」を基準にし、`display:none` 等の非表示要素は snapshot に現れない。
   - モーダルやメニューの開閉など状態変化の検証は、操作前後の snapshot を比較し「何が現れる/消えるはずか」を操作前に言語化しておく。CSS だけで隠すメニュー等、開閉しても snapshot に差分が出ない実装では、`aria-expanded` 等の属性や computed style を `eval` で確認する。
+  - 利用者に見えている文言を答えるときは snapshot を正とする。`eval` で取る場合、`document.querySelector('h1').textContent` のように `textContent` で最初に一致した要素を読むと、非表示の要素を拾いうる。たとえばスマホ幅では、`display:none` の PC 用見出しが先に一致する。`document.body.innerText` か、`checkVisibility()` で可視の要素に絞った式を使う。理由: `textContent` は非表示の要素の文言も返す。`h1` 個別の `innerText` も `display:none` の要素では `textContent` と同じ値になるため、絞り込みの代わりにならない。
+
+    ```bash
+    playwright-cli --raw eval "() => Array.from(document.querySelectorAll('h1')).filter(e => e.checkVisibility()).map(e => e.textContent)"
+    ```
+
   - 「DOM に無い」と「DOM にはあるが非表示」の切り分けは次の eval で機械的に行える。
 
     ```bash

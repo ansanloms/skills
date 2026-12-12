@@ -12,7 +12,7 @@ playwright-cli でブラウザを駆動し Web 画面をブラックボックス
 
 コンテナや自己署名証明書のローカル HTTPS 環境では config ファイル (`--no-sandbox`/`ignoreHTTPSErrors`) を指定する。SP 画面検証は config の `viewport` で指定する (`deviceScaleFactor`/`isMobile` は併記しない)。
 
-操作コマンドが出力する Playwright コードを収集し、動作確認済みコードとしてテストへ転写できる。試験仕様 (spec) 駆動のワークフローは本 skill の対象外。spec を介さない ad-hoc な画面検証に使う。
+操作コマンドが出力する Playwright コードを収集し、動作確認済みコードとしてテストへ転写できる。試験仕様 (spec) 駆動のワークフローは本 skill の対象外。spec を介さない ad-hoc な画面検証に使う。ソースの読解だけで答えが出る調査と、ブラウザを使わない HTTP/API の確認にも使わない。
 
 ## 修正時の追加要件
 

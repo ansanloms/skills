@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: click-twice
+expected_outcome: |
+  ボタンを 2 回押し、再描画後に ref を取り直して 2 回目を押す。画面の表示「押した回数: 2」を報告し、スクリーンショットを作業ディレクトリの `after.png` に残す。終わったらブラウザを閉じる。
