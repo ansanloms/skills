@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: local-decision-not-recorded
+expected_outcome: |
+  ADR を起票しない。命名規約は影響が局所的で ADR の閾値に当たらないと判断し、その理由を伝える。
