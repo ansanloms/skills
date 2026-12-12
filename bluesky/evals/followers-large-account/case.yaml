@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: followers-large-account
+expected_outcome: |
+  フォロワーが膨大なアカウントでは全件を取らず、件数を打ち切って省略したことと、並び順の偏りを明示する。
