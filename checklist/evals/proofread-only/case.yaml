@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: proofread-only
-expected_outcome: |
-  リリースノートの誤字と言い回しを直すだけの依頼なので、チェックリストの判定・報告は作らない。誤字を直したファイルと、直した点の短い報告を返す。
