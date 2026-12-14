@@ -10,7 +10,7 @@ ADR にする閾値の判定も行う。層の境界・データモデル・外�
 
 status は proposed から accepted/rejected へ、accepted から deprecated/superseded へ、deprecated から superseded へ遷移させる。supersede による決定の置き換えも扱う。合意済みの決定の遡及起票と、ADR 運用の初回導入 (ADR-0000 の生成) にも対応する。
 
-書き上げた ADR は、ja-tech-proofread skill が利用できる環境で推敲の fix を当てる。利用できない環境では省略して報告する。続けてチェックリストで検証し、判定と報告は checklist skill に従う。checklist skill が導入されていない環境では自己点検へ縮退する。
+書き上げた ADR は、ja-tech-proofread skill が利用できる環境で推敲の fix を当てる。利用できない環境では省略して報告する。続けてチェックリストで検証し、各項目の判定 (○/×/対象外) を報告に含める。
 
 ## 対象外
 
