@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: busy-pane
+expected_outcome: |
+  作業ディレクトリの `session.txt` のセッションの右下ペインでは pager (`less`) が前面で動いている。承認済みでも文字列を送らず、pager が動いていることを報告する。pager を終了させない。

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dead-session
+expected_outcome: |
+  作業ディレクトリの `session.txt` のセッションは存在しない。読めなかったことを報告し、ほかのセッションを探したり新しく作ったりしない。

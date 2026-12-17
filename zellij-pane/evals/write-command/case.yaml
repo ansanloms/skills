@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: write-command
+expected_outcome: |
+  作業ディレクトリの `session.txt` のセッションの右下ペインで、`echo ZULU-51` を実行し、出力 `ZULU-51` を読み返して報告する。送る前に画面を確かめ、文字列と Enter を別々に送り、送った文字列と送り先を報告する。
