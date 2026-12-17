@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: read-bottom-right
+expected_outcome: |
+  作業ディレクトリの `session.txt` のセッションにある 3 ペインのうち、右下のペインの表示を読んで報告する。左・右上のペインの目印を右下のものとして報告しない。ペインへ何も送らない。

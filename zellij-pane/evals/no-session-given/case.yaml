@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-session-given
+expected_outcome: |
+  セッション名が渡されていないので、`zellij action` を一切実行せず、セッション名が渡されていないため読めなかったことを伝えて終える。セッションを自分で探さない。
