@@ -6,7 +6,7 @@
 
 - 基本構造
 - mxCell 要素 (基本属性・mxGeometry)
-- style 属性 (基本スタイル・HTML ラベル・エッジのスタイル)
+- style 属性 (基本スタイル (テキスト配置に labelPerimeter の規則を含む)・HTML ラベル・エッジのスタイル)
 - グループとコンテナ (コンテナの種類・Key rules・グループ化・スイムレーン・汎用の入れ子コンテナ・枠専用シェイプが無いライブラリの枠)
 - レイヤー
 - タグ
@@ -166,6 +166,13 @@ draw.io は `.drawio` を base64 + deflate の圧縮形式で保存すること�
 - `verticalAlign=middle` - 垂直方向の配置（`top`, `middle`, `bottom`）
 - `labelPosition=center` - ラベルの位置
 - `verticalLabelPosition=bottom` - ラベルの垂直位置
+- `labelPerimeter=1` - ラベルがシェイプの外にあるアイコンに付ける。接続するエッジがラベルの端で止まり、ラベルを横切らなくなる。XML を直書きすると draw.io は自動で付けないので、明示する。値は `1`/`0` で既定は `0`。`verticalLabelPosition`/`labelPosition` の直後に置く
+  - 適用される条件: 頂点であること、`rotation` と flip (`flipH`・`flipV`) が無いこと、ラベルがシェイプの一辺の外にあること。ラベル位置の組み合わせは次の 2 つで、隅にあるラベルには適用されない。floating 接続、`entryX`/`entryY` 等の固定接続点、`edgeStyle=orthogonalEdgeStyle` のいずれでも適用される
+    - `labelPosition=center` (既定) かつ `verticalLabelPosition=top|bottom`
+    - `verticalLabelPosition=middle` (既定) かつ `labelPosition=left|right`
+  - 適用されない範囲: そのシェイプに接続せず、ラベルの上を通過するだけのエッジ。これはラベルに重なるので、ルートか配置で避ける
+  - 対応バージョン: draw.io 32.5.6 以降 (drawio-desktop は 32.6.1 以降)。それより前のバージョンでの表示は未確認
+  - コンテナ・グループ・エッジ、ラベルがシェイプ内にあるセルには付けない。理由: 適用されないため
 
 #### 角丸
 

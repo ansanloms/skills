@@ -13,7 +13,7 @@ Azure アイコンは `image` スタイル + `image=img/lib/azure2/<category>/<N
 #### 基本 style
 
 ```
-image;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/<category>/<Name>.svg;
+image;labelPerimeter=1;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/<category>/<Name>.svg;
 ```
 
 `image` は draw.io の定義済みスタイル名で、ラベルはアイコンの下に出る。サイズは 64x64 を既定にする (索引上は 64x64/68x68 が多く、`aspect=fixed` で縦横比は保たれる)。
@@ -115,16 +115,16 @@ VNet 枠の中に Subnet 枠を置き、その中に Virtual Machine を配置�
         <mxCell id="subnet" value="Subnet" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=#F3F9FD;strokeColor=#7FBCE9;dashed=1;fontColor=#7FBCE9;" vertex="1" parent="vnet">
           <mxGeometry x="40" y="40" width="240" height="120" as="geometry"/>
         </mxCell>
-        <mxCell id="vm" value="Virtual Machine" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/compute/Virtual_Machine.svg;" vertex="1" parent="subnet">
+        <mxCell id="vm" value="Virtual Machine" style="image;labelPerimeter=1;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/compute/Virtual_Machine.svg;" vertex="1" parent="subnet">
           <mxGeometry x="88" y="30" width="64" height="64" as="geometry"/>
         </mxCell>
-        <mxCell id="frontdoor" value="Front Door" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/networking/Front_Doors.svg;" vertex="1" parent="1">
+        <mxCell id="frontdoor" value="Front Door" style="image;labelPerimeter=1;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/networking/Front_Doors.svg;" vertex="1" parent="1">
           <mxGeometry x="80" y="190" width="64" height="64" as="geometry"/>
         </mxCell>
-        <mxCell id="sqldb" value="SQL Database" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/databases/SQL_Database.svg;" vertex="1" parent="1">
+        <mxCell id="sqldb" value="SQL Database" style="image;labelPerimeter=1;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/databases/SQL_Database.svg;" vertex="1" parent="1">
           <mxGeometry x="680" y="190" width="64" height="64" as="geometry"/>
         </mxCell>
-        <mxCell id="browser" value="Browser" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/general/Browser.svg;" vertex="1" parent="1">
+        <mxCell id="browser" value="Browser" style="image;labelPerimeter=1;aspect=fixed;html=1;points=[];align=center;fontSize=12;fontFamily=Helvetica;image=img/lib/azure2/general/Browser.svg;" vertex="1" parent="1">
           <mxGeometry x="80" y="20" width="64" height="64" as="geometry"/>
         </mxCell>
         <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;" edge="1" source="browser" target="frontdoor" parent="1">

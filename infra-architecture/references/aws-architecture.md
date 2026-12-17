@@ -12,6 +12,8 @@ draw.io には AWS 2025 ライブラリが組み込まれている。これが�
 
 #### 主要な AWS サービスの resIcon 値
 
+次の style はアイコンごとに変わる `resIcon` と `fillColor` を示すための抜粋である。セルの style には [SKILL.md](../SKILL.md) の最小構成の例の style を使い、`resIcon` と `fillColor` をこの一覧の値に差し替える。理由: ラベル位置・`labelPerimeter=1`・フォントの指定は一覧の style に含まれない。
+
 ##### コンピューティング
 
 - EC2: `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fillColor=#ED7100;strokeColor=#ffffff;`
@@ -92,7 +94,7 @@ VPC、サブネット、セキュリティグループなどの境界を視覚�
 </mxCell>
 
 <mxCell id="ec2" value="Web Server"
-  style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fontFamily=Helvetica;"
+  style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fontFamily=Helvetica;"
   vertex="1" parent="subnet">
   <mxGeometry x="100" y="60" width="78" height="78" as="geometry" />
 </mxCell>
