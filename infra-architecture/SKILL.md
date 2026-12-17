@@ -43,10 +43,10 @@ EC2 と RDS を矢印で繋ぐ最小構成の例。
     <mxGraphModel>
       <root>
         <mxCell id="0"/><mxCell id="1" parent="0"/>
-        <mxCell id="ec2" value="EC2" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fillColor=#ED7100;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="ec2" value="EC2" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fillColor=#ED7100;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="100" y="100" width="78" height="78" as="geometry"/>
         </mxCell>
-        <mxCell id="rds" value="RDS" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;fillColor=#2E73B8;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="rds" value="RDS" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;fillColor=#2E73B8;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="300" y="100" width="78" height="78" as="geometry"/>
         </mxCell>
         <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;" edge="1" source="ec2" target="rds" parent="1">
@@ -117,7 +117,7 @@ PNG を一時ディレクトリへ出力して確認する。draw.io CLI が使�
 1. `[critical]` アイコンが空表示になっていない (resIcon 名の誤り等)。
 2. `[critical]` 日本語が豆腐になっていない (fontFamily 未指定)。
 3. テキストが途切れていない。× のとき error。
-4. エッジがノードラベル・エッジラベルの文字を横切っていない。× のとき error。
+4. エッジがノードラベル・エッジラベルの文字を横切っていない。× のとき error。直し方は [troubleshooting.md](./references/troubleshooting.md) の「エッジがノードのラベルを横切る」にある。
 
 ## トラブルシューティング
 

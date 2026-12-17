@@ -23,7 +23,7 @@
 #### 基本 style
 
 ```
-fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.<name>;fontSize=12;fontFamily=Helvetica;
+fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;labelPerimeter=1;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.<name>;fontSize=12;fontFamily=Helvetica;
 ```
 
 注意: `mxgraph.networks.cloud` の sidebar 定義は `fontColor=#ffffff` でラベルを雲の中に白で描くため、白背景の図ではラベルが沈む。雲を使うときは上の基本 style (ラベルを下に、`fontColor=#0066CC`) に揃える。
@@ -52,7 +52,7 @@ biometric_reader bus business_center cloud comm_link comm_link_edge community co
 #### 基本 style
 
 ```
-sketch=0;verticalLabelPosition=bottom;html=1;verticalAlign=top;aspect=fixed;align=center;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=<name>;fillColor=#FAFAFA;strokeColor=#005073;fontSize=12;fontFamily=Helvetica;
+sketch=0;verticalLabelPosition=bottom;labelPerimeter=1;html=1;verticalAlign=top;aspect=fixed;align=center;pointerEvents=1;shape=mxgraph.cisco19.rect;prIcon=<name>;fillColor=#FAFAFA;strokeColor=#005073;fontSize=12;fontFamily=Helvetica;
 ```
 
 サイズは 50x50 (`router` 等)/64x50 (`firewall`/`load_balancer`/`storage` 等の横長) を既定にする。
@@ -79,7 +79,7 @@ l2_switch l3_switch l2_modular l3_modular 6500_vss l2_switch_with_dual_superviso
 #### 機器 style
 
 ```
-strokeColor=#666666;html=1;labelPosition=right;align=left;spacingLeft=15;shadow=0;dashed=0;outlineConnect=0;shape=mxgraph.rack.general.<name>;fontSize=12;fontFamily=Helvetica;
+strokeColor=#666666;html=1;labelPosition=right;labelPerimeter=1;align=left;spacingLeft=15;shadow=0;dashed=0;outlineConnect=0;shape=mxgraph.rack.general.<name>;fontSize=12;fontFamily=Helvetica;
 ```
 
 ラベルは右横に出る。サイズは 1U = 160x15 (`cat5e_enhanced_patch_panel_48_ports` のみ 160x30)。
@@ -106,7 +106,7 @@ grep -aoE 'mxgraph\.rack\.general\.[a-z0-9_]+' "$ASAR" | sort -u | sed 's/mxgrap
 #### 基本 style
 
 ```
-aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=<abbr>;fontSize=12;fontFamily=Helvetica;
+aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=<abbr>;fontSize=12;fontFamily=Helvetica;
 ```
 
 サイズは 50x48。`prIcon` は Kubernetes 公式アイコンセットの略称 (38 種)。略称と意味の対応は本 skill で付けたもの。
@@ -196,16 +196,16 @@ Kubernetes の 3 段の入れ子の例 (色の使い方の表を適用したセ�
         <mxCell id="dc" value="データセンター" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=#FAFAFA;strokeColor=#616161;fontColor=#616161;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="480" height="160" as="geometry"/>
         </mxCell>
-        <mxCell id="users" value="users" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.users;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
+        <mxCell id="users" value="users" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;labelPerimeter=1;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.users;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
           <mxGeometry x="30" y="60" width="60" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="firewall" value="firewall" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.firewall;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
+        <mxCell id="firewall" value="firewall" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;labelPerimeter=1;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.firewall;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
           <mxGeometry x="160" y="60" width="60" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="server" value="server" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.server;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
+        <mxCell id="server" value="server" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;labelPerimeter=1;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.server;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
           <mxGeometry x="290" y="60" width="60" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="storage" value="storage" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.storage;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
+        <mxCell id="storage" value="storage" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;labelPerimeter=1;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.storage;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="dc">
           <mxGeometry x="390" y="60" width="60" height="60" as="geometry"/>
         </mxCell>
         <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;" edge="1" source="users" target="firewall" parent="dc">
@@ -240,16 +240,16 @@ Cluster 枠 → Namespace 枠の中に ing → svc → deploy → pod を並べ�
         <mxCell id="ns" value="Namespace" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=#EEF3FC;strokeColor=#326CE5;dashed=1;fontColor=#326CE5;" vertex="1" parent="cluster">
           <mxGeometry x="40" y="40" width="480" height="140" as="geometry"/>
         </mxCell>
-        <mxCell id="ing" value="Ingress" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=ing;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
+        <mxCell id="ing" value="Ingress" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=ing;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
           <mxGeometry x="30" y="60" width="50" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="svc" value="Service" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=svc;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
+        <mxCell id="svc" value="Service" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=svc;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
           <mxGeometry x="150" y="60" width="50" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="deploy" value="Deployment" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=deploy;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
+        <mxCell id="deploy" value="Deployment" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=deploy;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
           <mxGeometry x="270" y="60" width="50" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="pod" value="Pod" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=pod;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
+        <mxCell id="pod" value="Pod" style="aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fillColor=#2875E2;strokeColor=#ffffff;shape=mxgraph.kubernetes.icon2;prIcon=pod;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="ns">
           <mxGeometry x="390" y="60" width="50" height="48" as="geometry"/>
         </mxCell>
         <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;" edge="1" source="ing" target="svc" parent="ns">
@@ -281,13 +281,13 @@ Cluster 枠 → Namespace 枠の中に ing → svc → deploy → pod を並べ�
         <mxCell id="onprem" value="オンプレミス" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=#FAFAFA;strokeColor=#616161;fontColor=#616161;" vertex="1" parent="1">
           <mxGeometry x="40" y="40" width="200" height="140" as="geometry"/>
         </mxCell>
-        <mxCell id="router" value="router" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.router;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="onprem">
+        <mxCell id="router" value="router" style="fontColor=#0066CC;verticalAlign=top;verticalLabelPosition=bottom;labelPosition=center;labelPerimeter=1;align=center;html=1;outlineConnect=0;fillColor=#CCCCCC;strokeColor=#6881B3;gradientColor=none;gradientDirection=north;strokeWidth=2;shape=mxgraph.networks.router;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="onprem">
           <mxGeometry x="50" y="55" width="100" height="30" as="geometry"/>
         </mxCell>
         <mxCell id="gcp" value="Google Cloud" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=#E8F0FE;strokeColor=#4285F4;fontColor=#4285F4;" vertex="1" parent="1">
           <mxGeometry x="360" y="40" width="200" height="140" as="geometry"/>
         </mxCell>
-        <mxCell id="vpn" value="Cloud VPN" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;shape=mxgraph.gcp2.cloud_vpn;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="gcp">
+        <mxCell id="vpn" value="Cloud VPN" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;labelPerimeter=1;shape=mxgraph.gcp2.cloud_vpn;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="gcp">
           <mxGeometry x="70" y="50" width="60" height="60" as="geometry"/>
         </mxCell>
         <mxCell id="e1" value="VPN" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;dashed=1;" edge="1" source="router" target="vpn" parent="1">

@@ -13,7 +13,7 @@ GCP アイコンは `shape=mxgraph.gcp2.<name>` を直接指定する。AWS の 
 #### 基本 style
 
 ```
-sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;shape=mxgraph.gcp2.<name>;fontSize=12;fontFamily=Helvetica;
+sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;labelPerimeter=1;shape=mxgraph.gcp2.<name>;fontSize=12;fontFamily=Helvetica;
 ```
 
 `fillColor=#3B8DF1` は draw.io の GCP sidebar が使っている値で、六角形アイコンの地色になる。サイズは 60x60 を既定にする (`aspect=fixed` なので縦横比は保たれる)。
@@ -91,16 +91,16 @@ VPC 枠の中に Cloud Load Balancing → Cloud Run → Cloud SQL を並べ、�
         <mxCell id="vpc" value="VPC" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontSize=12;fontStyle=1;fontFamily=Helvetica;fillColor=#E8F0FE;strokeColor=#4285F4;fontColor=#4285F4;" vertex="1" parent="1">
           <mxGeometry x="240" y="40" width="440" height="160" as="geometry"/>
         </mxCell>
-        <mxCell id="lb" value="Cloud Load Balancing" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;shape=mxgraph.gcp2.cloud_load_balancing;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="vpc">
+        <mxCell id="lb" value="Cloud Load Balancing" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;labelPerimeter=1;shape=mxgraph.gcp2.cloud_load_balancing;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="vpc">
           <mxGeometry x="40" y="60" width="60" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="run" value="Cloud Run" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;shape=mxgraph.gcp2.cloud_run;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="vpc">
+        <mxCell id="run" value="Cloud Run" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;labelPerimeter=1;shape=mxgraph.gcp2.cloud_run;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="vpc">
           <mxGeometry x="200" y="60" width="60" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="sql" value="Cloud SQL" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;shape=mxgraph.gcp2.cloud_sql;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="vpc">
+        <mxCell id="sql" value="Cloud SQL" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;labelPerimeter=1;shape=mxgraph.gcp2.cloud_sql;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="vpc">
           <mxGeometry x="360" y="60" width="60" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="users" value="users" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;shape=mxgraph.gcp2.users;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="users" value="users" style="sketch=0;html=1;aspect=fixed;strokeColor=none;shadow=0;fillColor=#3B8DF1;verticalAlign=top;labelPosition=center;verticalLabelPosition=bottom;labelPerimeter=1;shape=mxgraph.gcp2.users;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="40" y="100" width="60" height="60" as="geometry"/>
         </mxCell>
         <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontFamily=Helvetica;fontSize=12;" edge="1" source="users" target="lb" parent="1">
