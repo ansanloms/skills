@@ -58,6 +58,8 @@ EC2 と RDS を矢印で繋ぐ最小構成の例。
 </mxfile>
 ```
 
+アイコンの style の `labelPerimeter=1` は、ラベルがシェイプの外にあるアイコンに付ける。既存の図に足すアイコンにも付ける。ラベル側から入るエッジはアイコンではなくラベルの端で止まり、ラベルの文字を横切らない。適用される条件は [xml-format.md](./references/xml-format.md) の「テキスト配置」にある。
+
 他 provider の最小構成例は各 provider リファレンスにある。
 
 ## provider 別リファレンス

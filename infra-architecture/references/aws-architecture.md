@@ -12,6 +12,8 @@ draw.io には AWS 2025 ライブラリが組み込まれている。これが�
 
 #### 主要な AWS サービスの resIcon 値
 
+次の style はアイコンごとに変わる `resIcon` と `fillColor` を示すための抜粋である。セルの style には [SKILL.md](../SKILL.md) の最小構成の例の style を使い、`resIcon` と `fillColor` をこの一覧の値に差し替える。理由: ラベル位置・`labelPerimeter=1`・フォントの指定は一覧の style に含まれない。
+
 ##### コンピューティング
 
 - EC2: `shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fillColor=#ED7100;strokeColor=#ffffff;`
