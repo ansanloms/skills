@@ -8,9 +8,9 @@
     "fix": "oxlint --fix && oxfmt"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "@types/node": "26.6.12",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "typescript": "7.0.2"
   },
   "engines": {
