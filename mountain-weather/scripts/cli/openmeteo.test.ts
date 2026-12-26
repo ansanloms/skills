@@ -1,5 +1,4 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import {
   buildForecastUrl,
   HOURLY_VARS,
@@ -35,46 +34,46 @@ function validBody(): OpenMeteoResponse {
 test("buildForecastUrl: 固定パラメータと指定値が全て入る", () => {
   const url = new URL(buildForecastUrl(PARAMS));
   const q = url.searchParams;
-  assert.deepEqual(q.get("latitude"), "35.3606");
-  assert.deepEqual(q.get("longitude"), "138.7274");
-  assert.deepEqual(q.get("elevation"), "3776");
-  assert.deepEqual(q.get("hourly"), HOURLY_VARS.join(","));
-  assert.deepEqual(q.get("timezone"), "Asia/Tokyo");
-  assert.deepEqual(q.get("wind_speed_unit"), "ms");
-  assert.deepEqual(q.get("forecast_days"), "3");
+  expect(q.get("latitude")).toStrictEqual("35.3606");
+  expect(q.get("longitude")).toStrictEqual("138.7274");
+  expect(q.get("elevation")).toStrictEqual("3776");
+  expect(q.get("hourly")).toStrictEqual(HOURLY_VARS.join(","));
+  expect(q.get("timezone")).toStrictEqual("Asia/Tokyo");
+  expect(q.get("wind_speed_unit")).toStrictEqual("ms");
+  expect(q.get("forecast_days")).toStrictEqual("3");
 });
 
 test("toResult: 時刻ごとのレコードに整形し、単位と null を保持する", () => {
   const r = toResult(validBody(), PARAMS);
-  assert.deepEqual(r.elevation, 3776);
-  assert.deepEqual(r.hourly.length, 2);
-  assert.deepEqual(r.hourly[0].time, "2026-07-06T00:00");
-  assert.deepEqual(r.hourly[0].temperature_2m, 1);
-  assert.deepEqual(r.hourly[0].precipitation_probability, null);
-  assert.deepEqual(r.hourly[1].precipitation_probability, 40);
-  assert.deepEqual(r.units.temperature_2m, "unit");
-  assert.deepEqual(r.license, "CC BY 4.0");
+  expect(r.elevation).toStrictEqual(3776);
+  expect(r.hourly.length).toStrictEqual(2);
+  expect(r.hourly[0].time).toStrictEqual("2026-07-06T00:00");
+  expect(r.hourly[0].temperature_2m).toStrictEqual(1);
+  expect(r.hourly[0].precipitation_probability).toStrictEqual(null);
+  expect(r.hourly[1].precipitation_probability).toStrictEqual(40);
+  expect(r.units.temperature_2m).toStrictEqual("unit");
+  expect(r.license).toStrictEqual("CC BY 4.0");
 });
 
 test("toResult: elevation 不一致は例外 (標高補正の検証)", () => {
   const body = validBody();
   body.elevation = 3720; // API が DEM 標高等に置き換えた想定
-  assert.throws(() => toResult(body, PARAMS), /elevation/);
+  expect(() => toResult(body, PARAMS)).toThrow(/elevation/);
 });
 
 test("toResult: error レスポンスは reason 付きで例外", () => {
   const body: OpenMeteoResponse = { error: true, reason: "Invalid latitude" };
-  assert.throws(() => toResult(body, PARAMS), /Invalid latitude/);
+  expect(() => toResult(body, PARAMS)).toThrow(/Invalid latitude/);
 });
 
 test("toResult: 変数の欠落は例外 (API 構造変化)", () => {
   const body = validBody();
   delete (body.hourly as Record<string, unknown>).freezing_level_height;
-  assert.throws(() => toResult(body, PARAMS), /freezing_level_height/);
+  expect(() => toResult(body, PARAMS)).toThrow(/freezing_level_height/);
 });
 
 test("toResult: 時刻列と長さ不一致は例外", () => {
   const body = validBody();
   (body.hourly as Record<string, unknown>).temperature_2m = [1];
-  assert.throws(() => toResult(body, PARAMS), /temperature_2m/);
+  expect(() => toResult(body, PARAMS)).toThrow(/temperature_2m/);
 });

@@ -1,6 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import { fingerprint, parseDayTables, scoreIndexes } from "./parse.ts";
 
 const MNT = (n: number | null) =>
@@ -64,14 +62,14 @@ ${TEMP(null)}${TEMP(null)}${TEMP(null)}${TEMP(null)}${TEMP(
 
 test("時間帯別: 過去列は null、末尾 3 列に指数が入る", () => {
   const t = parseDayTables(todayTable).find((x) => x.heading === "今日7/3(金)");
-  assert.deepEqual(t?.kind, "timeband");
-  assert.deepEqual(t?.index, [null, null, null, null, null, "A", "A", "B"]);
+  expect(t?.kind).toStrictEqual("timeband");
+  expect(t?.index).toStrictEqual([null, null, null, null, null, "A", "A", "B"]);
 });
 
 test("時間帯別: 気圧面 2 面の気温・風を列位置で対応づける", () => {
   const t = parseDayTables(todayTable).find((x) => x.heading === "今日7/3(金)");
-  assert.deepEqual(t?.levels.length, 2);
-  assert.deepEqual(t?.levels[0], {
+  expect(t?.levels.length).toStrictEqual(2);
+  expect(t?.levels[0]).toStrictEqual({
     alt: "高度760m付近",
     hPa: 925,
     temp: [null, null, null, null, null, 16, 15, 14],
@@ -86,8 +84,8 @@ test("時間帯別: 気圧面 2 面の気温・風を列位置で対応づける
       { dir: "SSW", ms: 2 },
     ],
   });
-  assert.deepEqual(t?.levels[1].hPa, 950);
-  assert.deepEqual(t?.levels[1].temp, [
+  expect(t?.levels[1].hPa).toStrictEqual(950);
+  expect(t?.levels[1].temp).toStrictEqual([
     null,
     null,
     null,
@@ -103,8 +101,8 @@ test("麓の天気テーブル (mnt_td/hPa なし) は同見出しでも正本�
   // 天気テーブルを先に置いても、気圧面ありの登山指数テーブルが正本になる。
   const tables = parseDayTables(todayTenkiTable + todayTable);
   const t = tables.find((x) => x.heading === "今日7/3(金)");
-  assert.deepEqual(t?.index, [null, null, null, null, null, "A", "A", "B"]);
-  assert.deepEqual(t?.levels.length, 2);
+  expect(t?.index).toStrictEqual([null, null, null, null, null, "A", "A", "B"]);
+  expect(t?.levels.length).toStrictEqual(2);
 });
 
 // 週間 only-pc (6 日) と only-sm 分割版 (3 日)。列数最大の only-pc を正本にする。
@@ -139,10 +137,10 @@ test("週間: only-sm 分割版ではなく列数最大の only-pc 6 日を正�
   const t = parseDayTables(weekSm + weekPc).find(
     (x) => x.heading === "週間予報",
   );
-  assert.deepEqual(t?.kind, "weekly");
-  assert.deepEqual(t?.columns.length, 6);
-  assert.deepEqual(t?.index, ["A", "B", "B", "A", "C", "C"]);
-  assert.deepEqual(t?.levels[0].temp, [15, 15, 16, 17, 15, 15]);
+  expect(t?.kind).toStrictEqual("weekly");
+  expect(t?.columns.length).toStrictEqual(6);
+  expect(t?.index).toStrictEqual(["A", "B", "B", "A", "C", "C"]);
+  expect(t?.levels[0].temp).toStrictEqual([15, 15, 16, 17, 15, 15]);
 });
 
 test("週間: 指数 gif が日付列より少なければ左詰めし末尾を null にする", () => {
@@ -156,39 +154,44 @@ test("週間: 指数 gif が日付列より少なければ左詰めし末尾を 
 <td colspan="2">登山指数</td>${MNT(1)}${MNT(2)}${MNT(3)}
 </tr>`;
   const t = parseDayTables(shortWeek).find((x) => x.heading === "週間予報");
-  assert.deepEqual(t?.index, ["A", "B", "C", null]);
+  expect(t?.index).toStrictEqual(["A", "B", "C", null]);
 });
 
 test("見出しが無ければ空配列", () => {
-  assert.deepEqual(parseDayTables("<html>no tables</html>"), []);
+  expect(parseDayTables("<html>no tables</html>")).toStrictEqual([]);
 });
 
 test("fingerprint は日付・指数 gif・気圧面を出現順に連結する", () => {
   const fp = fingerprint(todayTable);
-  assert.deepEqual(fp, "7/3(金)|mnt1.gif|mnt1.gif|mnt2.gif|925hPa|950hPa");
+  expect(fp).toStrictEqual("7/3(金)|mnt1.gif|mnt1.gif|mnt2.gif|925hPa|950hPa");
 });
 
 test("scoreIndexes は C を重く合算する (慎重側の比較用)", () => {
   const tables = parseDayTables(weekPc);
   // A,B,B,A,C,C = 0+1+1+0+2+2 = 6
-  assert.deepEqual(scoreIndexes(tables), 6);
+  expect(scoreIndexes(tables)).toStrictEqual(6);
 });
 
 test("実データ (青山) スナップショット: 指数と気圧面が崩れない", async () => {
-  const html = await readFile(
+  const html = await Bun.file(
     new URL("../testdata/aoyama-kad.utf8.html", import.meta.url),
-    "utf-8",
-  );
+  ).text();
   const tables = parseDayTables(html);
   const today = tables.find((t) => t.heading === "今日7/3(金)");
   const week = tables.find((t) => t.heading === "週間予報");
 
-  assert.deepEqual(today?.index, [null, null, null, null, null, "A", "A", "A"]);
-  assert.deepEqual(
-    today?.levels.map((l) => l.hPa),
-    [925, 950],
-  );
-  assert.deepEqual(today?.levels[0].temp, [
+  expect(today?.index).toStrictEqual([
+    null,
+    null,
+    null,
+    null,
+    null,
+    "A",
+    "A",
+    "A",
+  ]);
+  expect(today?.levels.map((l) => l.hPa)).toStrictEqual([925, 950]);
+  expect(today?.levels[0].temp).toStrictEqual([
     null,
     null,
     null,
@@ -199,7 +202,7 @@ test("実データ (青山) スナップショット: 指数と気圧面が崩�
     14,
   ]);
 
-  assert.deepEqual(week?.columns.length, 6);
-  assert.deepEqual(week?.index, ["A", "B", "B", "A", "C", "C"]);
-  assert.deepEqual(week?.levels[0].temp, [15, 15, 16, 17, 15, 15]);
+  expect(week?.columns.length).toStrictEqual(6);
+  expect(week?.index).toStrictEqual(["A", "B", "B", "A", "C", "C"]);
+  expect(week?.levels[0].temp).toStrictEqual([15, 15, 16, 17, 15, 15]);
 });
