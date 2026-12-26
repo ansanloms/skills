@@ -15,7 +15,7 @@ description: >-
 
 ## scripts ディレクトリの絶対パスを確定する
 
-この skill の主軸は `find-mountain` ・ `fetch-index` ・ `find-area` ・ `fetch-openmeteo` の 4 コマンドで、使い方は「ソースごとの取得手順と読み方」が挙げるファイルにある。実体は `mountain-weather/scripts/cli/` の TypeScript である。`bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" "${CLAUDE_SKILL_DIR}/scripts/cli/<name>.ts" <args>` の形で実行する。`--config` で skill の `bunfig.toml` を指定する。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml` と `.env` を読むので、指定しないと利用者のプロジェクトの設定が CLI に適用される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd ・変数を失う (詳細は `references/jma.md` 冒頭の DANGER 参照)。
+この skill の主軸は `find-mountain` ・ `fetch-index` ・ `find-area` ・ `fetch-openmeteo` の 4 コマンドで、使い方は「ソースごとの取得手順と読み方」が挙げるファイルにある。実体は `mountain-weather/scripts/cli/` の TypeScript である。`bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/<name>.ts" <args>` の形で実行する。`--config` で skill の `bunfig.toml` を、`--tsconfig-override` で skill の `tsconfig.json` を指定する。どちらも省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。指定しないと、利用者のプロジェクトの設定が CLI に適用される。`tsconfig.json` の `paths` によっては、CLI の代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd ・変数を失う (詳細は `references/jma.md` 冒頭の DANGER 参照)。
 
 `references/` のコマンド例の `<scripts の絶対パス>` は `${CLAUDE_SKILL_DIR}/scripts` を指す。パスの先頭が `${` で始まる変数の形のまま見えている場合は、skill として読み込まれていない。その場合はこの `SKILL.md` があるディレクトリの絶対パスに読み替える。理由: その変数はシェルでは空になる。
 

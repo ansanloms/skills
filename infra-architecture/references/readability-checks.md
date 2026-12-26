@@ -34,16 +34,16 @@ PNG 目視は描画の破綻 (アイコンの空表示・豆腐・テキスト�
 drawio -x -f svg -e -o diagram.drawio.svg diagram.drawio --disable-gpu --no-sandbox
 
 # 幾何チェック
-bun --config=scripts/bunfig.toml scripts/check-readability.ts \
+bun --config=scripts/bunfig.toml --tsconfig-override=scripts/tsconfig.json scripts/check-readability.ts \
   --drawio diagram.drawio --svg diagram.drawio.svg
 ```
 
-`--config` で skill の `bunfig.toml` を指定する。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml` と `.env` を読むので、指定しないと利用者のプロジェクトの設定がチェッカに適用される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。
+`--config` で skill の `bunfig.toml` を、`--tsconfig-override` で skill の `tsconfig.json` を指定する。どちらも省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。指定しないと、利用者のプロジェクトの設定がチェッカに適用される。`tsconfig.json` の `paths` によっては、チェッカの代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。
 
 スクリプトは skill 配下の絶対パス、対象ファイルは任意の絶対パスで渡せる。図が skill 外のディレクトリにある場合は両方とも絶対パスで指定する。cwd は呼び出し元のまま変わらず、`--drawio`/`--svg` の相対パスは呼び出し元基準で解決される。
 
 ```bash
-bun --config="<skill の絶対パス>/scripts/bunfig.toml" "<skill の絶対パス>/scripts/check-readability.ts" \
+bun --config="<skill の絶対パス>/scripts/bunfig.toml" --tsconfig-override="<skill の絶対パス>/scripts/tsconfig.json" "<skill の絶対パス>/scripts/check-readability.ts" \
   --drawio /path/to/diagram.drawio --svg /path/to/diagram.drawio.svg
 ```
 
@@ -61,7 +61,7 @@ bun --config="<skill の絶対パス>/scripts/bunfig.toml" "<skill の絶対パ�
 ### 指摘なし (終了コード 0)
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" "<skill>/scripts/check-readability.ts" \
+bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
   --drawio <skill>/scripts/testdata/clean.drawio --svg <skill>/scripts/testdata/clean.svg
 ```
 
@@ -74,7 +74,7 @@ OK: 見やすさの幾何チェックで指摘なし
 `bad.drawio` は 4 観点すべてに違反する fixture。
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" "<skill>/scripts/check-readability.ts" \
+bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
   --drawio <skill>/scripts/testdata/bad.drawio --svg <skill>/scripts/testdata/bad.svg
 ```
 
@@ -93,7 +93,7 @@ bun --config="<skill>/scripts/bunfig.toml" "<skill>/scripts/check-readability.ts
 上の `bad` に `--json` を付けた。`findings` は 5 件中 2 件だけを載せ、残りは省略した。
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" "<skill>/scripts/check-readability.ts" \
+bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
   --drawio <skill>/scripts/testdata/bad.drawio --svg <skill>/scripts/testdata/bad.svg --json
 ```
 
@@ -124,7 +124,7 @@ bun --config="<skill>/scripts/bunfig.toml" "<skill>/scripts/check-readability.ts
 存在しないファイルを渡した場合と、引数が無い場合。error・warn の指摘による終了コード 1 とは区別される。
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" "<skill>/scripts/check-readability.ts" \
+bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
   --drawio /tmp/none.drawio --svg /tmp/none.svg
 ```
 
@@ -133,7 +133,7 @@ error: cannot read drawio file: /tmp/none.drawio
 ```
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" "<skill>/scripts/check-readability.ts"
+bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts"
 ```
 
 ```text
