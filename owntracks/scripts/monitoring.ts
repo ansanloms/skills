@@ -1,7 +1,5 @@
+#!/usr/bin/env bun
 // 端末の OwnTracks へ、送信頻度の切替 (setConfiguration) と位置の催促 (reportLocation) の cmd を MQTT で送る。
-import { randomUUID } from "node:crypto";
-import { realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import * as v from "valibot";
 
@@ -159,7 +157,7 @@ async function publish(cfg: Config, topic: string, payload: string) {
   const client = mqtt.connect(cfg.mqttUrl, {
     username: cfg.username,
     password: cfg.password,
-    clientId: `owntracks-monitoring-${randomUUID()}`,
+    clientId: `owntracks-monitoring-${crypto.randomUUID()}`,
     clean: true,
     protocolVersion: 5,
     connectTimeout: 10000,
@@ -225,10 +223,7 @@ async function main(argv: string[]) {
   console.log(`sent ${action} to ${topic}`);
 }
 
-if (
-  process.argv[1] &&
-  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (import.meta.main) {
   main(process.argv.slice(2)).catch((e: Error) => {
     console.error(`monitoring: ${e.message}`);
     process.exit(1);

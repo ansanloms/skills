@@ -30,14 +30,14 @@ updates:
       bun-dependencies:
         patterns:
           - "*"
-  - package-ecosystem: "npm"
+  - package-ecosystem: "bun"
     directory: "/owntracks/scripts"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 7
     groups:
-      npm-dependencies:
+      bun-dependencies:
         patterns:
           - "*"
   - package-ecosystem: "npm"
