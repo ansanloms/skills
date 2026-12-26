@@ -64,7 +64,7 @@ sketch=0;verticalLabelPosition=bottom;labelPerimeter=1;html=1;verticalAlign=top;
 #### 全 `prIcon` 名の取得元 (索引から。`search-index.json` の取得方法は [icon-lookup.md](./icon-lookup.md))
 
 ```
-node -e '
+bun --config="<skill の絶対パス>/scripts/bunfig.toml" -e '
 const idx=JSON.parse(require("fs").readFileSync("search-index.json","utf8"));
 const pr=[...new Set(idx.filter(s=>(s.style||"").includes("mxgraph.cisco19.rect")).map(s=>/prIcon=([a-z0-9_]+)/.exec(s.style)[1]))];
 console.log(pr.length); console.log(pr.join(" "));'
@@ -137,7 +137,7 @@ aspect=fixed;sketch=0;html=1;dashed=0;whitespace=wrap;verticalLabelPosition=bott
 #### 取得元 (索引から。title=prIcon の形)
 
 ```
-node -e '
+bun --config="<skill の絶対パス>/scripts/bunfig.toml" -e '
 const idx=JSON.parse(require("fs").readFileSync("search-index.json","utf8"));
 const k=idx.filter(s=>(s.style||"").includes("mxgraph.kubernetes.icon2"));
 console.log([...new Set(k.map(s=>{const m=/prIcon=([a-z_0-9]+)/.exec(s.style);return s.title+"="+m[1]}))].join(" "));'

@@ -23,7 +23,6 @@ jobs:
         # bun へ移した skill は、lint-bun の matrix と bun の update ブロックに足す。
         dir:
           - google-health/scripts
-          - infra-architecture/scripts
           - owntracks/scripts
           - ja-tech-proofread/scripts
     steps:
@@ -52,6 +51,7 @@ jobs:
       matrix:
         dir:
           - mountain-weather/scripts
+          - infra-architecture/scripts
     steps:
       - uses: actions/checkout@v7.0.1
         with:
