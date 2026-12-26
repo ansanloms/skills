@@ -114,23 +114,12 @@ curl -sS -G "${OWNTRACKS_RECORDER_URL:?}/api/0/locations" --data-urlencode 'user
 端末の OwnTracks に `setConfiguration` を MQTT で 1 回送り、位置を送る頻度を切り替える。送る設定は mode ごとに固定で、任意のキーは渡せない。
 
 ```sh
-node <scripts の絶対パス>/monitoring.ts <move|significant> --user <user> --device <device>
+bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/monitoring.ts" <move|significant> --user <user> --device <device>
 ```
 
-`<scripts の絶対パス>` は `scripts` ディレクトリの絶対パスである。呼び出し側が既に渡しているときは、探索を省いてそのパスを使う。使う前に、そのディレクトリに `package.json` があることだけ確かめる。
+`--config` で skill の `bunfig.toml` を、`--tsconfig-override` で skill の `tsconfig.json` を指定する。どちらも省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。指定しないと利用者のプロジェクトの設定が CLI に適用され、`tsconfig.json` の `paths` によっては CLI の代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みと依存の自動インストールは、skill の `bunfig.toml` の `env = false` と `auto = "disable"` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。
 
-渡されていないときは、次のコマンドで絶対パスを確定し、以降はその結果をそのままリテラルで書き下す。理由: エージェントのシェルは呼び出しをまたぐと cwd と変数を失う。`<SKILL.md のディレクトリ>` は読んだ `SKILL.md` があるディレクトリの絶対パスに置き換える。
-
-```sh
-for d in "<SKILL.md のディレクトリ>" "$PWD/.claude/skills/owntracks" "$HOME/.claude/skills/owntracks" "$PWD/owntracks"; do
-  if [ -f "$d/scripts/package.json" ]; then
-    echo "$d/scripts"
-  fi
-done
-```
-
-- 候補は上から順に並べてあり、最初に見つかった 1 件を使う。読んだ `SKILL.md` の位置を先頭の候補にする理由: `$PWD` 基準の候補は実行者の cwd によって、読んだ本文とは別の複製に当たりうる。
-- 0 件のときは推測でパスを組み立てず、利用者に scripts の置き場所を尋ねる。尋ねられない場合は、scripts を見つけられなかった旨を報告して止まる。
+パスの先頭が `${` で始まる変数の形のまま見えている場合は、skill として読み込まれていない。その場合は `${CLAUDE_SKILL_DIR}` をこの `SKILL.md` があるディレクトリの絶対パスに読み替える。理由: その変数はシェルでは空になる。
 
 `<user>`・`<device>` は、「最新の位置」の出力の `user`・`device` を使う。成功すると `sent <mode> to <topic>` を 1 行出す。失敗すると終了コード 1 で終わり、stderr に `monitoring: <理由>` を 1 行出す (例: `monitoring: OWNTRACKS_MQTT_PASSWORD is not set`)。
 
@@ -139,10 +128,10 @@ done
 - `significant`: `monitoring` を 1 (Significant) にし、`pegLocatorFastestIntervalToInterval` を false にする。
 - Quiet と Manual には落とさない。位置が届かなくなる。
 
-`<scripts の絶対パス>` に `node_modules` が無ければ、先に依存を入れる。
+`${CLAUDE_SKILL_DIR}/scripts` に `node_modules` が無ければ、先に依存を入れる。
 
 ```sh
-npm ci --omit=dev --omit=optional --prefix "<scripts の絶対パス>"
+bun install --production --omit optional --cwd "${CLAUDE_SKILL_DIR}/scripts"
 ```
 
 接続先と認証は env の `OWNTRACKS_MQTT_URL`・`OWNTRACKS_MQTT_USERNAME`・`OWNTRACKS_MQTT_PASSWORD` から読む。どれかが空なら、上の失敗の形で送らずに終わる。`OWNTRACKS_MQTT_URL` は `ws://` か `wss://` で始まる値にする。
@@ -161,10 +150,10 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, 
 
 最新の位置が古いとき、端末の OwnTracks に `reportLocation` を MQTT で 1 回送り、位置を送らせる。
 
-1. 次を実行する。`<scripts の絶対パス>`・依存の導入・env は「送信頻度の切替」と同じである。
+1. 次を実行する。依存の導入・env は「送信頻度の切替」と同じである。
 
    ```sh
-   node <scripts の絶対パス>/monitoring.ts report --user <user> --device <device>
+   bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/monitoring.ts" report --user <user> --device <device>
    ```
 
 2. 次で 20 秒待ってから 1 回だけ読み直す。

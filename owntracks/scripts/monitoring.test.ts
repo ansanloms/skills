@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { expect, test } from "bun:test";
 import {
   buildPayload,
   buildTopic,
@@ -10,8 +9,18 @@ import {
 } from "./monitoring.ts";
 import type { Action } from "./monitoring.ts";
 
+// toThrow に文字列を渡すと部分一致になるので、message はエラーを捕まえて比べる。
+function thrownMessage(fn: () => unknown): string {
+  try {
+    fn();
+  } catch (e) {
+    return (e as Error).message;
+  }
+  throw new Error("expected to throw");
+}
+
 test("move の payload", () => {
-  assert.deepEqual(buildPayload("move"), {
+  expect(buildPayload("move")).toStrictEqual({
     _type: "cmd",
     action: "setConfiguration",
     configuration: {
@@ -24,7 +33,7 @@ test("move の payload", () => {
 });
 
 test("significant の payload", () => {
-  assert.deepEqual(buildPayload("significant"), {
+  expect(buildPayload("significant")).toStrictEqual({
     _type: "cmd",
     action: "setConfiguration",
     configuration: {
@@ -36,52 +45,57 @@ test("significant の payload", () => {
 });
 
 test("report の payload", () => {
-  assert.deepEqual(buildPayload("report"), {
+  expect(buildPayload("report")).toStrictEqual({
     _type: "cmd",
     action: "reportLocation",
   });
 });
 
 test("topic を組む", () => {
-  assert.equal(buildTopic("a", "b"), "owntracks/a/b/cmd");
+  expect(buildTopic("a", "b")).toBe("owntracks/a/b/cmd");
 });
 
 test("topic の部品に使えない値を拒否する", () => {
   for (const bad of ["", "a/b", "a+b", "#", "+"]) {
-    assert.throws(() => buildTopic(bad, "b"));
-    assert.throws(() => buildTopic("a", bad));
-    assert.throws(() => parseCliArgs(["move", "--user", bad, "--device", "b"]));
-    assert.throws(() => parseCliArgs(["move", "--user", "a", "--device", bad]));
+    expect(() => buildTopic(bad, "b")).toThrow();
+    expect(() => buildTopic("a", bad)).toThrow();
+    expect(() =>
+      parseCliArgs(["move", "--user", bad, "--device", "b"]),
+    ).toThrow();
+    expect(() =>
+      parseCliArgs(["move", "--user", "a", "--device", bad]),
+    ).toThrow();
   }
 });
 
 test("未知の action を拒否する", () => {
   for (const bad of ["quiet", "manual", "", "toString"]) {
-    assert.throws(
-      () => parseCliArgs([bad, "--user", "a", "--device", "b"]),
-      /^Error: usage: monitoring\.ts /,
-    );
+    expect(
+      thrownMessage(() => parseCliArgs([bad, "--user", "a", "--device", "b"])),
+    ).toMatch(/^usage: monitoring\.ts /);
   }
   for (const bad of ["toString", "", "quiet"]) {
-    assert.throws(() => buildPayload(bad as Action));
+    expect(() => buildPayload(bad as Action)).toThrow();
   }
 });
 
 test("引数を解釈する", () => {
-  assert.deepEqual(parseCliArgs(["move", "--user", "a", "--device", "b"]), {
+  expect(parseCliArgs(["move", "--user", "a", "--device", "b"])).toStrictEqual({
     action: "move",
     user: "a",
     device: "b",
   });
-  assert.deepEqual(parseCliArgs(["report", "--user", "a", "--device", "b"]), {
+  expect(
+    parseCliArgs(["report", "--user", "a", "--device", "b"]),
+  ).toStrictEqual({
     action: "report",
     user: "a",
     device: "b",
   });
-  assert.throws(() => parseCliArgs(["move", "--user", "a"]), {
-    message: "--device is required",
-  });
-  assert.throws(() => parseCliArgs(["--user", "a", "--device", "b"]));
+  expect(thrownMessage(() => parseCliArgs(["move", "--user", "a"]))).toBe(
+    "--device is required",
+  );
+  expect(() => parseCliArgs(["--user", "a", "--device", "b"])).toThrow();
 });
 
 test("env を解釈する", () => {
@@ -90,28 +104,27 @@ test("env を解釈する", () => {
     OWNTRACKS_MQTT_USERNAME: "u",
     OWNTRACKS_MQTT_PASSWORD: "secret-p",
   };
-  assert.deepEqual(parseEnv(ok), {
+  expect(parseEnv(ok)).toStrictEqual({
     mqttUrl: "wss://x",
     username: "u",
     password: "secret-p",
   });
-  assert.equal(
-    parseEnv({ ...ok, OWNTRACKS_MQTT_URL: "ws://x" }).mqttUrl,
+  expect(parseEnv({ ...ok, OWNTRACKS_MQTT_URL: "ws://x" }).mqttUrl).toBe(
     "ws://x",
   );
   for (const name of Object.keys(ok)) {
     const { [name]: _, ...missing } = ok;
-    assert.throws(() => parseEnv(missing), { message: `${name} is not set` });
-    assert.throws(() => parseEnv({ ...ok, [name]: undefined }), {
-      message: `${name} is not set`,
-    });
-    assert.throws(() => parseEnv({ ...ok, [name]: "" }), {
-      message: `${name} is not set`,
-    });
+    expect(thrownMessage(() => parseEnv(missing))).toBe(`${name} is not set`);
+    expect(thrownMessage(() => parseEnv({ ...ok, [name]: undefined }))).toBe(
+      `${name} is not set`,
+    );
+    expect(thrownMessage(() => parseEnv({ ...ok, [name]: "" }))).toBe(
+      `${name} is not set`,
+    );
   }
-  assert.throws(() => parseEnv({ ...ok, OWNTRACKS_MQTT_URL: "http://x" }), {
-    message: "OWNTRACKS_MQTT_URL must start with ws:// or wss://",
-  });
+  expect(
+    thrownMessage(() => parseEnv({ ...ok, OWNTRACKS_MQTT_URL: "http://x" })),
+  ).toBe("OWNTRACKS_MQTT_URL must start with ws:// or wss://");
 });
 
 test("env の検査の文言に password を出さない", () => {
@@ -120,20 +133,17 @@ test("env の検査の文言に password を出さない", () => {
     OWNTRACKS_MQTT_USERNAME: "u",
     OWNTRACKS_MQTT_PASSWORD: "secret-p",
   };
-  assert.throws(
-    () => parseEnv(env),
-    (e: Error) => !e.message.includes("secret-p"),
-  );
+  expect(thrownMessage(() => parseEnv(env))).not.toContain("secret-p");
 });
 
 test("接続前に閉じたら CONNACK、後なら PUBACK", () => {
-  assert.equal(closedMessage(false), "connection closed before CONNACK");
-  assert.equal(closedMessage(true), "connection closed before PUBACK");
+  expect(closedMessage(false)).toBe("connection closed before CONNACK");
+  expect(closedMessage(true)).toBe("connection closed before PUBACK");
 });
 
 test("購読者なしの PUBACK だけを検出する", () => {
-  assert.equal(isNoSubscribersPuback({ cmd: "puback", reasonCode: 16 }), true);
-  assert.equal(isNoSubscribersPuback({ cmd: "puback", reasonCode: 0 }), false);
-  assert.equal(isNoSubscribersPuback({ cmd: "puback" }), false);
-  assert.equal(isNoSubscribersPuback({ cmd: "pubrec", reasonCode: 16 }), false);
+  expect(isNoSubscribersPuback({ cmd: "puback", reasonCode: 16 })).toBe(true);
+  expect(isNoSubscribersPuback({ cmd: "puback", reasonCode: 0 })).toBe(false);
+  expect(isNoSubscribersPuback({ cmd: "puback" })).toBe(false);
+  expect(isNoSubscribersPuback({ cmd: "pubrec", reasonCode: 16 })).toBe(false);
 });
