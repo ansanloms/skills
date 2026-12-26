@@ -10,15 +10,15 @@
   "dependencies": {
     "@proofdict/textlint-rule-proofdict": "3.1.2",
     "@textlint-ja/textlint-rule-preset-ai-writing": "1.7.2",
-    "oxfmt": "0.82.0",
+    "oxfmt": "0.83.0",
     "textlint": "16.1.4",
     "textlint-rule-preset-ja-spacing": "3.1.0",
     "textlint-rule-preset-ja-technical-writing": "12.1.0",
     "textlint-rule-preset-jtf-style": "3.1.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.11",
-    "oxlint": "1.97.0",
+    "@types/node": "26.6.12",
+    "oxlint": "1.98.0",
     "typescript": "7.0.2"
   },
   "engines": {
