@@ -4,7 +4,7 @@
 
 ```sh
 # 例は富士山頂 (3776m。剣ヶ峰の公称標高)
-node "<scripts の絶対パス>/cli/fetch-openmeteo.ts" --lat=35.3606 --lon=138.7274 --elevation=3776
+bun --config=/dev/null --no-env-file "<scripts の絶対パス>/cli/fetch-openmeteo.ts" --lat=35.3606 --lon=138.7274 --elevation=3776
 ```
 
 出力 (JSON。`hourly[]` は `--days` × 24 レコード続く) の実例と、引数が不正なときのエラーの形は `references/responses.md` の「Open-Meteo fetch-openmeteo」。`elevation` は指定値がそのまま返る。

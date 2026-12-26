@@ -20,10 +20,10 @@ jobs:
       matrix:
         # scripts/ に lint task を持つ skill を足したら、ここと
         # .github/dependabot.yml の npm の update ブロック (skill ごとに 1 つ) の両方に足す。
+        # bun へ移した skill は、lint-bun の matrix と bun の update ブロックに足す。
         dir:
           - google-health/scripts
           - infra-architecture/scripts
-          - mountain-weather/scripts
           - owntracks/scripts
           - ja-tech-proofread/scripts
     steps:
@@ -39,4 +39,32 @@ jobs:
         working-directory: ${{ matrix.dir }}
       - name: Lint
         run: npm run lint
+        working-directory: ${{ matrix.dir }}
+
+  lint-bun:
+    name: lint (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - mountain-weather/scripts
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.5.x
+      - name: Install dependencies
+        run: bun ci
+        working-directory: ${{ matrix.dir }}
+      - name: Lint
+        run: bun run lint
+        working-directory: ${{ matrix.dir }}
+      - name: Test
+        run: bun test
         working-directory: ${{ matrix.dir }}

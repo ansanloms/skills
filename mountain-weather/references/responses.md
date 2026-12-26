@@ -55,7 +55,7 @@ content-length: 2203
 
 ## てんくら find-mountain
 
-`node "<scripts の絶対パス>/cli/find-mountain.ts" --name=旭岳` の出力。`fetchedAt` はキャッシュ生成時刻で、実行日ではない。
+`bun --config=/dev/null --no-env-file "<scripts の絶対パス>/cli/find-mountain.ts" --name=旭岳` の出力。`fetchedAt` はキャッシュ生成時刻で、実行日ではない。
 
 ```json
 {
@@ -79,7 +79,7 @@ content-length: 2203
 
 ### 出力
 
-`node "<scripts の絶対パス>/cli/fetch-index.ts" --code=01150271` の出力。`tables[]` は複数あるが、構造が読み取れる先頭 1 テーブル分に絞り、`fingerprint` は省略した。
+`bun --config=/dev/null --no-env-file "<scripts の絶対パス>/cli/fetch-index.ts" --code=01150271` の出力。`tables[]` は複数あるが、構造が読み取れる先頭 1 テーブル分に絞り、`fingerprint` は省略した。
 
 ```jsonc
 {
@@ -123,7 +123,7 @@ content-length: 2203
 
 ### 出力
 
-`node "<scripts の絶対パス>/cli/find-area.ts" --municipality=富士宮市` の出力。`fetchedAt` はキャッシュ生成時刻で、実行日ではない。
+`bun --config=/dev/null --no-env-file "<scripts の絶対パス>/cli/find-area.ts" --municipality=富士宮市` の出力。`fetchedAt` はキャッシュ生成時刻で、実行日ではない。
 
 ```json
 {
@@ -172,7 +172,7 @@ content-length: 2203
 
 ### 出力
 
-`node "<scripts の絶対パス>/cli/fetch-openmeteo.ts" --lat=35.3606 --lon=138.7274 --elevation=3776` の出力。`hourly[]` は `--days` × 24 レコード続くが、構造が読み取れる先頭 1 レコード分に絞った。
+`bun --config=/dev/null --no-env-file "<scripts の絶対パス>/cli/fetch-openmeteo.ts" --lat=35.3606 --lon=138.7274 --elevation=3776` の出力。`hourly[]` は `--days` × 24 レコード続くが、構造が読み取れる先頭 1 レコード分に絞った。
 
 ```jsonc
 {

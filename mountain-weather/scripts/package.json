@@ -3,17 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
-    "lint": "oxlint && oxfmt --check && tsc --noEmit",
-    "fix": "oxlint --fix && oxfmt"
+    "test": "bun test",
+    "lint": "bun lint --no-script && bun fmt --check && bun check",
+    "fix": "bun lint --no-script --fix && bun fmt"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
-    "typescript": "7.0.2"
+    "@types/node": "26.6.12"
   },
   "engines": {
-    "node": ">=24"
+    "bun": ">=1.5"
   }
 }
