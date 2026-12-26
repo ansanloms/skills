@@ -2,3 +2,10 @@
 exact = true
 ignoreScripts = true
 minimumReleaseAge = 604800
+
+[lint.rules]
+curly = "error"
+
+[fmt]
+printWidth = 80
+ignorePatterns = ["testdata/", "**/*.md"]
