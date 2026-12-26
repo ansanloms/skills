@@ -45,9 +45,11 @@ export type AuthUrlConfig = {
   redirectUri: string;
 };
 
-export function loadAuthUrlConfig(port: number = DEFAULT_PORT): AuthUrlConfig {
+export async function loadAuthUrlConfig(
+  port: number = DEFAULT_PORT,
+): Promise<AuthUrlConfig> {
   return {
-    clientId: readClientFile(clientPath()).clientId,
+    clientId: (await readClientFile(clientPath())).clientId,
     redirectUri: redirectUriForPort(port),
   };
 }
@@ -60,8 +62,10 @@ export type TokenConfig = {
   tokenPath: string;
 };
 
-export function loadTokenConfig(port: number = DEFAULT_PORT): TokenConfig {
-  const { clientId, clientSecret } = readClientFile(clientPath());
+export async function loadTokenConfig(
+  port: number = DEFAULT_PORT,
+): Promise<TokenConfig> {
+  const { clientId, clientSecret } = await readClientFile(clientPath());
   const envTokenPath = process.env["GOOGLE_HEALTH_TOKEN_PATH"];
   return {
     clientId,

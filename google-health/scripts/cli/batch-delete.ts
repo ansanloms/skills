@@ -19,7 +19,7 @@ if (dataType === undefined || names.length === 0) {
 }
 
 try {
-  const config = loadTokenConfig();
+  const config = await loadTokenConfig();
   const token = await getValidToken(config);
   const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints:batchDelete`;
   const text = await request(

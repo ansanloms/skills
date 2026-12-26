@@ -46,9 +46,12 @@ function write(dir: string, name: string, body: string): string {
 }
 
 /** fn が例外を投げ、そのメッセージに secret が含まれないことを確かめる。 */
-function assertThrowsWithoutSecret(fn: () => unknown, pattern: RegExp): void {
+async function assertThrowsWithoutSecret(
+  fn: () => unknown,
+  pattern: RegExp,
+): Promise<void> {
   try {
-    fn();
+    await fn();
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     expect(message).toMatch(pattern);
@@ -65,23 +68,29 @@ test("parseClientJson: installed の形が読める", () => {
   });
 });
 
-test("parseClientJson: 壊れた JSON は例外 (secret を含まない)", () => {
-  assertThrowsWithoutSecret(
+test("parseClientJson: 壊れた JSON は例外 (secret を含まない)", async () => {
+  await assertThrowsWithoutSecret(
     () => parseClientJson(`{"installed": {"client_secret": "${SECRET}"`, "/p"),
     /JSON として解釈できない/,
   );
 });
 
-test("parseClientJson: web の形は installed が無い例外", () => {
+test("parseClientJson: web の形は installed が無い例外", async () => {
   const body = JSON.stringify({
     web: { client_id: "cid", client_secret: SECRET },
   });
-  assertThrowsWithoutSecret(() => parseClientJson(body, "/p"), /installed/);
+  await assertThrowsWithoutSecret(
+    () => parseClientJson(body, "/p"),
+    /installed/,
+  );
 });
 
-test("parseClientJson: 平らな形は installed が無い例外", () => {
+test("parseClientJson: 平らな形は installed が無い例外", async () => {
   const body = JSON.stringify({ client_id: "cid", client_secret: SECRET });
-  assertThrowsWithoutSecret(() => parseClientJson(body, "/p"), /installed/);
+  await assertThrowsWithoutSecret(
+    () => parseClientJson(body, "/p"),
+    /installed/,
+  );
 });
 
 test("parseClientJson: JSON が配列・null でも installed が無い例外", () => {
@@ -95,15 +104,15 @@ test("parseClientJson: client_secret 欠落はキー名を挙げた例外", () =
   expect(() => parseClientJson(body, "/p")).toThrow(/installed\.client_secret/);
 });
 
-test("parseClientJson: client_id 欠落はキー名を挙げた例外 (secret を含まない)", () => {
+test("parseClientJson: client_id 欠落はキー名を挙げた例外 (secret を含まない)", async () => {
   const body = JSON.stringify({ installed: { client_secret: SECRET } });
-  assertThrowsWithoutSecret(
+  await assertThrowsWithoutSecret(
     () => parseClientJson(body, "/p"),
     /installed\.client_id/,
   );
 });
 
-test("parseClientJson: 空文字・文字列でない値は例外", () => {
+test("parseClientJson: 空文字・文字列でない値は例外", async () => {
   const empty = JSON.stringify({
     installed: { client_id: "cid", client_secret: "" },
   });
@@ -113,31 +122,31 @@ test("parseClientJson: 空文字・文字列でない値は例外", () => {
   const num = JSON.stringify({
     installed: { client_id: 1, client_secret: SECRET },
   });
-  assertThrowsWithoutSecret(
+  await assertThrowsWithoutSecret(
     () => parseClientJson(num, "/p"),
     /installed\.client_id/,
   );
 });
 
-test("readClientFile: 読める", () => {
+test("readClientFile: 読める", async () => {
   const p = write(tmp(), "c.json", VALID);
-  expect(readClientFile(p)).toStrictEqual({
+  expect(await readClientFile(p)).toStrictEqual({
     clientId: "cid",
     clientSecret: SECRET,
   });
 });
 
-test("readClientFile: 存在しないファイルは auth-setup を案内する例外", () => {
-  assertThrowsWithoutSecret(
+test("readClientFile: 存在しないファイルは auth-setup を案内する例外", async () => {
+  await assertThrowsWithoutSecret(
     () => readClientFile(join(tmp(), "none.json")),
     /未設定.*bun --config=".*\/bunfig\.toml" --tsconfig-override=".*\/tsconfig\.json" ".*\/cli\/auth-setup\.ts" --oauth-client-file/s,
   );
 });
 
-test("readClientFile: ENOENT 以外で読めない場合は auth-setup を案内せず path を含む例外", () => {
+test("readClientFile: ENOENT 以外で読めない場合は auth-setup を案内せず path を含む例外", async () => {
   const dir = tmp();
   try {
-    readClientFile(dir);
+    await readClientFile(dir);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     expect(message.includes(dir)).toBe(true);

@@ -3,8 +3,7 @@
  * 取り込んだ写しは configDir 配下に置き、以後のコマンドはそれを読む。
  * エラー文に client_secret の値を載せない (JSON.parse の例外メッセージも入力の断片を含み得るため載せない)。
  */
-import { readFileSync } from "node:fs";
-import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
+import { mkdir, open, rename, unlink } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
@@ -56,20 +55,22 @@ export function parseClientJson(text: string, path: string): ClientCredentials {
 }
 
 /** 取り込み済みの client ファイルを読む。ファイルが無ければ auth-setup を案内する例外、それ以外で読めなければ path とエラー内容を含む例外。 */
-export function readClientFile(path: string): ClientCredentials {
+export async function readClientFile(path: string): Promise<ClientCredentials> {
   let text: string;
   try {
-    text = readFileSync(path, "utf-8");
+    text = await Bun.file(path).text();
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
       throw new Error(
         `OAuth client が未設定 (${path} が読めない)。先に \`bun --config="${SCRIPTS_DIR}/bunfig.toml" --tsconfig-override="${SCRIPTS_DIR}/tsconfig.json" "${SCRIPTS_DIR}/cli/auth-setup.ts" --oauth-client-file <ダウンロードした JSON>\` を実行する`,
+        { cause: e },
       );
     }
     throw new Error(
       `OAuth client ファイル (${path}) が読めない: ${
         e instanceof Error ? e.message : String(e)
       }`,
+      { cause: e },
     );
   }
   return parseClientJson(text, path);
@@ -85,12 +86,13 @@ export async function importClientFile(
 ): Promise<void> {
   let text: string;
   try {
-    text = await readFile(srcPath, "utf-8");
+    text = await Bun.file(srcPath).text();
   } catch (e) {
     throw new Error(
       `OAuth client ファイル (${srcPath}) が読めない: ${
         e instanceof Error ? e.message : String(e)
       }`,
+      { cause: e },
     );
   }
   parseClientJson(text, srcPath);
@@ -105,6 +107,7 @@ export async function importClientFile(
       `OAuth client の写し (${destPath}) が書けない (${tmpPath} が残っている場合は削除して再実行する): ${
         e instanceof Error ? e.message : String(e)
       }`,
+      { cause: e },
     );
   }
   try {
@@ -118,6 +121,7 @@ export async function importClientFile(
       `OAuth client の写し (${destPath}) が書けない: ${
         e instanceof Error ? e.message : String(e)
       }`,
+      { cause: e },
     );
   }
 }

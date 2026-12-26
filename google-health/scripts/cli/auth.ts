@@ -35,7 +35,7 @@ if (port === undefined) {
 }
 
 try {
-  const config = loadTokenConfig(port);
+  const config = await loadTokenConfig(port);
   await assertTokenPathWritable(config.tokenPath);
   const state = generateState();
   const url = buildAuthUrl({

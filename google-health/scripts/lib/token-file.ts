@@ -1,7 +1,7 @@
 /**
  * トークンファイル (access_token・refresh_token・expires_in 等) の読み書きと期限判定・更新。
  */
-import { open, readFile, rename, unlink } from "node:fs/promises";
+import { open, rename, unlink } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { TokenConfig } from "./config.ts";
@@ -34,7 +34,7 @@ const REQUIRED_NUMBER_FIELDS = ["expires_in"] as const;
 export async function readTokenFile(path: string): Promise<StoredToken> {
   let text: string;
   try {
-    text = await readFile(path, "utf-8");
+    text = await Bun.file(path).text();
   } catch (e) {
     throw new Error(
       `トークンファイル (${path}) が読めない。先に token コマンドで取得する (親ディレクトリ ${dirname(
@@ -42,6 +42,7 @@ export async function readTokenFile(path: string): Promise<StoredToken> {
       )} が無い場合は事前に作成しておく): ${
         e instanceof Error ? e.message : String(e)
       }`,
+      { cause: e },
     );
   }
   if (text.length === 0) {
@@ -99,6 +100,7 @@ export async function assertTokenPathWritable(path: string): Promise<void> {
       `トークンファイル (${path}) の親ディレクトリ (${dir}) が無いか書き込めない。先に mkdir -p -m 700 ${dir} で作成しておく: ${
         e instanceof Error ? e.message : String(e)
       }`,
+      { cause: e },
     );
   }
   await file.close();
@@ -134,6 +136,7 @@ export async function writeTokenFile(
         if (attempt >= retries) {
           throw new Error(
             `${tmpPath} が残っている。他のプロセスが書き込み中でなければ削除して再実行する。`,
+            { cause: e },
           );
         }
         await new Promise((resolve) => setTimeout(resolve, intervalMs));
@@ -145,6 +148,7 @@ export async function writeTokenFile(
         )}) が無い場合は事前に作成しておく: ${
           e instanceof Error ? e.message : String(e)
         }`,
+        { cause: e },
       );
     }
   }
@@ -162,6 +166,7 @@ export async function writeTokenFile(
       )}) が無い場合は事前に作成しておく: ${
         e instanceof Error ? e.message : String(e)
       }`,
+      { cause: e },
     );
   }
 }
@@ -246,6 +251,7 @@ export async function getValidToken(
       `アクセストークンの更新に失敗した (${
         e instanceof Error ? e.message : String(e)
       })。refresh_token が失効している可能性がある。\`bun --config="${SCRIPTS_DIR}/bunfig.toml" --tsconfig-override="${SCRIPTS_DIR}/tsconfig.json" "${SCRIPTS_DIR}/cli/auth.ts"\` で再認可すること (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
+      { cause: e },
     );
   }
   const next = applyRefresh(token, resp, now);

@@ -33,7 +33,7 @@ if (code === undefined) {
 }
 
 try {
-  const config = loadTokenConfig(port);
+  const config = await loadTokenConfig(port);
   await assertTokenPathWritable(config.tokenPath);
   const resp = await exchangeCode({
     clientId: config.clientId,

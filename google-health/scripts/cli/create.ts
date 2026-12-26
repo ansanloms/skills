@@ -31,7 +31,7 @@ if (body === undefined) {
 try {
   const parsed = parseBodyArg(await readBodyArg(body));
 
-  const config = loadTokenConfig();
+  const config = await loadTokenConfig();
   const token = await getValidToken(config);
   const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints`;
   const text = await request(url, token.access_token, "POST", parsed);
