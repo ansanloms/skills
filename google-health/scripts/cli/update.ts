@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Google Health API の dataPoint 1 件を PATCH <name> で更新し、応答をそのまま標準出力へ出す
 import { parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";

@@ -1,5 +1,4 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import { mkdtemp, open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,7 +28,7 @@ test("writeTokenFile/readTokenFile: 往復で同じ内容が読める (親ディ
     const path = join(dir, "token.json");
     await writeTokenFile(path, SAMPLE);
     const read = await readTokenFile(path);
-    assert.deepEqual(read, SAMPLE);
+    expect(read).toStrictEqual(SAMPLE);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -41,7 +40,7 @@ test("writeTokenFile: パーミッションが 0o600", async () => {
     const path = join(dir, "token.json");
     await writeTokenFile(path, SAMPLE);
     const st = await stat(path);
-    assert.deepEqual((st.mode ?? 0) & 0o777, 0o600);
+    expect((st.mode ?? 0) & 0o777).toStrictEqual(0o600);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -54,7 +53,7 @@ test("writeTokenFile: 既存ファイル (0o644) を上書きすると 0o600 に
     await writeFile(path, "{}", { mode: 0o644 });
     await writeTokenFile(path, SAMPLE);
     const st = await stat(path);
-    assert.deepEqual((st.mode ?? 0) & 0o777, 0o600);
+    expect((st.mode ?? 0) & 0o777).toStrictEqual(0o600);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -69,7 +68,7 @@ test("writeTokenFile: 書き込み後に .tmp ファイルが残らない", asyn
       () => true,
       () => false,
     );
-    assert.deepEqual(tmpExists, false);
+    expect(tmpExists).toStrictEqual(false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -81,12 +80,11 @@ test("writeTokenFile: 既存の .tmp が残っていると待った後にエラ�
     const path = join(dir, "token.json");
     const tmpPath = `${path}.tmp`;
     await writeFile(tmpPath, "in-progress");
-    await assert.rejects(
-      () => writeTokenFile(path, SAMPLE, { retries: 2, intervalMs: 1 }),
-      /残っている/,
-    );
+    await expect(
+      writeTokenFile(path, SAMPLE, { retries: 2, intervalMs: 1 }),
+    ).rejects.toThrow(/残っている/);
     const tmpText = await readFile(tmpPath, "utf-8");
-    assert.deepEqual(tmpText, "in-progress");
+    expect(tmpText).toStrictEqual("in-progress");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -105,12 +103,12 @@ test("writeTokenFile: 2 つを並行実行しても最終ファイルはどち�
     const read = await readTokenFile(path);
     const matchesA = JSON.stringify(read) === JSON.stringify(tokenA);
     const matchesB = JSON.stringify(read) === JSON.stringify(tokenB);
-    assert.deepEqual(matchesA || matchesB, true);
+    expect(matchesA || matchesB).toStrictEqual(true);
     const tmpExists = await stat(`${path}.tmp`).then(
       () => true,
       () => false,
     );
-    assert.deepEqual(tmpExists, false);
+    expect(tmpExists).toStrictEqual(false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -120,15 +118,14 @@ test("writeTokenFile: 親ディレクトリが無ければ事前作成を促す�
   const dir = await mkdtemp(join(tmpdir(), "gh-"));
   try {
     const path = join(dir, "nested", "token.json");
-    await assert.rejects(
-      () => writeTokenFile(path, SAMPLE),
+    await expect(writeTokenFile(path, SAMPLE)).rejects.toThrow(
       /事前に作成しておく/,
     );
     const nestedExists = await stat(join(dir, "nested")).then(
       () => true,
       () => false,
     );
-    assert.deepEqual(nestedExists, false);
+    expect(nestedExists).toStrictEqual(false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -138,8 +135,7 @@ test("assertTokenPathWritable: 親ディレクトリが無ければ例外 (mkdir
   const dir = await mkdtemp(join(tmpdir(), "gh-"));
   try {
     const path = join(dir, "nested", "token.json");
-    await assert.rejects(
-      () => assertTokenPathWritable(path),
+    await expect(assertTokenPathWritable(path)).rejects.toThrow(
       /mkdir -p -m 700/,
     );
   } finally {
@@ -166,7 +162,7 @@ test("assertTokenPathWritable: ファイルが元々存在しなければ probe 
       () => true,
       () => false,
     );
-    assert.deepEqual(exists, false);
+    expect(exists).toStrictEqual(false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -180,7 +176,7 @@ test("assertTokenPathWritable: 新規作成時のファイルモードが 0o600 
     const file = await open(path, "wx", 0o600);
     await file.close();
     const st = await stat(path);
-    assert.deepEqual((st.mode ?? 0) & 0o777, 0o600);
+    expect((st.mode ?? 0) & 0o777).toStrictEqual(0o600);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -193,7 +189,7 @@ test("assertTokenPathWritable: 既存ファイルがあれば内容を変更せ�
     await writeFile(path, "existing-content");
     await assertTokenPathWritable(path);
     const text = await readFile(path, "utf-8");
-    assert.deepEqual(text, "existing-content");
+    expect(text).toStrictEqual("existing-content");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -202,7 +198,9 @@ test("assertTokenPathWritable: 既存ファイルがあれば内容を変更せ�
 test("readTokenFile: 存在しないファイルは例外", async () => {
   const dir = await mkdtemp(join(tmpdir(), "gh-"));
   try {
-    await assert.rejects(() => readTokenFile(join(dir, "missing.json")), Error);
+    await expect(
+      readTokenFile(join(dir, "missing.json")),
+    ).rejects.toBeInstanceOf(Error);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -213,7 +211,7 @@ test("readTokenFile: 必須フィールド欠落は例外", async () => {
   try {
     const path = join(dir, "token.json");
     await writeFile(path, JSON.stringify({ access_token: "at" }));
-    await assert.rejects(() => readTokenFile(path), /揃っていない/);
+    await expect(readTokenFile(path)).rejects.toThrow(/揃っていない/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -232,7 +230,7 @@ test("readTokenFile: 旧形式のファイル (失効関連フィールドあり
       }),
     );
     const token = await readTokenFile(path);
-    assert.deepEqual(token.access_token, SAMPLE.access_token);
+    expect(token.access_token).toStrictEqual(SAMPLE.access_token);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -243,7 +241,9 @@ test("readTokenFile: 空ファイル (0 バイト) は未認可の案内付き�
   try {
     const path = join(dir, "token.json");
     await writeFile(path, "");
-    await assert.rejects(() => readTokenFile(path), /node ".*\/cli\/auth\.ts"/);
+    await expect(readTokenFile(path)).rejects.toThrow(
+      /bun --config=".*\/bunfig\.toml" --tsconfig-override=".*\/tsconfig\.json" ".*\/cli\/auth\.ts"/,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -259,13 +259,13 @@ test("isExpired: margin 込みでちょうど期限切れの境界 (refresh 要 
   // 100 - 60 = 40 秒後がちょうど境界。
   const justBefore = new Date(obtainedAt.getTime() + 39_000);
   const atBoundary = new Date(obtainedAt.getTime() + 40_000);
-  assert.deepEqual(isExpired(token, justBefore, 60), false);
-  assert.deepEqual(isExpired(token, atBoundary, 60), true);
+  expect(isExpired(token, justBefore, 60)).toStrictEqual(false);
+  expect(isExpired(token, atBoundary, 60)).toStrictEqual(true);
 });
 
 test("isExpired: obtained_at が日時として解釈できなければ期限切れ扱い", () => {
   const token: StoredToken = { ...SAMPLE, obtained_at: "not-a-date" };
-  assert.deepEqual(isExpired(token), true);
+  expect(isExpired(token)).toStrictEqual(true);
 });
 
 test("isExpired: expires_in が有限数でなければ期限切れ扱い", () => {
@@ -274,7 +274,7 @@ test("isExpired: expires_in が有限数でなければ期限切れ扱い", () =
     obtained_at: new Date().toISOString(),
     expires_in: NaN,
   };
-  assert.deepEqual(isExpired(token), true);
+  expect(isExpired(token)).toStrictEqual(true);
 });
 
 test("toStoredToken: exchangeCode のレスポンスをそのまま写し、obtained_at を付ける", () => {
@@ -286,7 +286,7 @@ test("toStoredToken: exchangeCode のレスポンスをそのまま写し、obta
     token_type: "Bearer",
   };
   const now = new Date("2026-09-26T00:00:00.000Z");
-  assert.deepEqual(toStoredToken(resp, now), {
+  expect(toStoredToken(resp, now)).toStrictEqual({
     access_token: "at",
     expires_in: 3600,
     refresh_token: "rt",
@@ -299,7 +299,7 @@ test("toStoredToken: exchangeCode のレスポンスをそのまま写し、obta
 test("applyRefresh: refresh_token が応答に無ければ前回の値を維持する", () => {
   const resp: RefreshResponse = { access_token: "at2", expires_in: 3600 };
   const now = new Date("2026-09-26T00:00:00.000Z");
-  assert.deepEqual(applyRefresh(SAMPLE, resp, now), {
+  expect(applyRefresh(SAMPLE, resp, now)).toStrictEqual({
     ...SAMPLE,
     access_token: "at2",
     expires_in: 3600,
@@ -314,7 +314,7 @@ test("applyRefresh: refresh_token が応答にあれば差し替える", () => {
     refresh_token: "rt2",
   };
   const now = new Date("2026-09-26T00:00:00.000Z");
-  assert.deepEqual(applyRefresh(SAMPLE, resp, now).refresh_token, "rt2");
+  expect(applyRefresh(SAMPLE, resp, now).refresh_token).toStrictEqual("rt2");
 });
 
 test("applyRefresh: 旧形式の prev (失効関連フィールドあり) を渡しても結果に含めない", () => {
@@ -325,7 +325,7 @@ test("applyRefresh: 旧形式の prev (失効関連フィールドあり) を渡
   } as StoredToken;
   const resp: RefreshResponse = { access_token: "at2", expires_in: 3600 };
   const next = applyRefresh(legacy, resp, new Date("2026-09-26T00:00:00.000Z"));
-  assert.deepEqual(Object.keys(next).sort(), Object.keys(SAMPLE).sort());
-  assert.equal("refresh_token_expires_in" in next, false);
-  assert.equal("refresh_token_obtained_at" in next, false);
+  expect(Object.keys(next).sort()).toStrictEqual(Object.keys(SAMPLE).sort());
+  expect("refresh_token_expires_in" in next).toBe(false);
+  expect("refresh_token_obtained_at" in next).toBe(false);
 });

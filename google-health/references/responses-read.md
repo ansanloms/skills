@@ -14,7 +14,7 @@
 
 公開リポジトリのため、サンプル中の値・ID・日時はダミー値に置き換えている。構造と型は実物のまま。
 
-次のサンプルは、いずれも CLI の実出力。コマンドは `node "<scripts の絶対パス>/cli/<サブコマンド>.ts"` の形で示す。出力は `{"dataPoints": [...]}` (`daily-rollup` は `{"rollupDataPoints": [...]}`) の形で、`nextPageToken` は含まない。
+次のサンプルは、いずれも CLI の実出力。コマンドは `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/<サブコマンド>.ts"` の形で示す。出力は `{"dataPoints": [...]}` (`daily-rollup` は `{"rollupDataPoints": [...]}`) の形で、`nextPageToken` は含まない。
 
 ## datapoints sleep --reconcile (公式ドキュメント掲載の例)
 
@@ -52,7 +52,7 @@
 
 ## datapoints sleep --reconcile
 
-コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27 --reconcile` (Pixel Watch 4)。6 件中 1 件目。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。`summary.stagesSummary` に同じ内訳が重複することがあるので、件数に依存した処理を書かない。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27 --reconcile` (Pixel Watch 4)。6 件中 1 件目。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。`summary.stagesSummary` に同じ内訳が重複することがあるので、件数に依存した処理を書かない。
 
 ```jsonc
 {
@@ -127,7 +127,7 @@
 
 ## datapoints sleep (--reconcile 無し)
 
-コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27` (Pixel Watch 4)。6 件中 1 件目 (`--reconcile` 版と同じ睡眠記録)。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" sleep --from 2026-09-23 --to 2026-09-27` (Pixel Watch 4)。6 件中 1 件目 (`--reconcile` 版と同じ睡眠記録)。`stages` は全 13 件中先頭 2 件、`shortAwakenings` は全 11 件中先頭 1 件に絞った。
 
 ```jsonc
 {
@@ -210,9 +210,9 @@
 コマンドは次のとおり。
 
 ```sh
-node "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-09-25 --to 2026-09-26
-node "<scripts の絶対パス>/cli/datapoints.ts" active-minutes --from 2026-09-25 --to 2026-09-26
-node "<scripts の絶対パス>/cli/datapoints.ts" distance --from 2026-09-25 --to 2026-09-26
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-09-25 --to 2026-09-26
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" active-minutes --from 2026-09-25 --to 2026-09-26
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" distance --from 2026-09-25 --to 2026-09-26
 ```
 
 いずれも Pixel Watch 4。steps は 466 件中先頭 2 件、active-minutes は 216 件中先頭 1 件、distance は 466 件中先頭 1 件を掲載した。`civilStartTime`/`civilEndTime` は filter に `civil_start_time` (日付形式) を使ったときも常に付いてくる。
@@ -344,7 +344,7 @@ node "<scripts の絶対パス>/cli/datapoints.ts" distance --from 2026-09-25 --
 
 ## datapoints exercise
 
-コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" exercise --from 2026-09-19 --to 2026-09-26` (Pixel Watch 4)。全 26 件のうち `exerciseType` が異なる先頭 2 件 (`CARDIO_WORKOUT`・`WEIGHTLIFTING`) を掲載した。`metricsSummary` はそのまま残した。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" exercise --from 2026-09-19 --to 2026-09-26` (Pixel Watch 4)。全 26 件のうち `exerciseType` が異なる先頭 2 件 (`CARDIO_WORKOUT`・`WEIGHTLIFTING`) を掲載した。`metricsSummary` はそのまま残した。
 
 ```jsonc
 {
@@ -437,7 +437,7 @@ node "<scripts の絶対パス>/cli/datapoints.ts" distance --from 2026-09-25 --
 コマンドは次のとおり。
 
 ```sh
-node "<scripts の絶対パス>/cli/datapoints.ts" heart-rate --from 2026-09-25T10:00:00Z --to 2026-09-25T10:05:00Z
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" heart-rate --from 2026-09-25T10:00:00Z --to 2026-09-25T10:05:00Z
 ```
 
 Pixel Watch 4。全 138 件中先頭 2 件。
@@ -488,7 +488,7 @@ Pixel Watch 4。全 138 件中先頭 2 件。
 
 ## datapoints weight
 
-コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" weight --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は Health Planet アプリが Health Connect に書き込んだ体重で、`dataSource.platform` は `HEALTH_CONNECT`。同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" weight --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は Health Planet アプリが Health Connect に書き込んだ体重で、`dataSource.platform` は `HEALTH_CONNECT`。同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
 
 ```jsonc
 {
@@ -540,7 +540,7 @@ Pixel Watch 4。全 138 件中先頭 2 件。
 
 ## datapoints body-fat
 
-コマンド: `node "<scripts の絶対パス>/cli/datapoints.ts" body-fat --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は `weight` と同じく Health Planet アプリが Health Connect に書き込んだ体脂肪率で、こちらも同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" body-fat --from 2026-09-01T00:00:00Z --to 2026-09-28T00:00:00Z`。全 12 件中先頭 2 件。データ源は `weight` と同じく Health Planet アプリが Health Connect に書き込んだ体脂肪率で、こちらも同一の `physicalTime` と値で `name` だけが異なる記録が 2 件ずつ返った。
 
 ```jsonc
 {
@@ -592,7 +592,7 @@ Pixel Watch 4。全 138 件中先頭 2 件。
 
 ## daily-rollup total-calories
 
-コマンド: `node "<scripts の絶対パス>/cli/daily-rollup.ts" total-calories --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。全 7 件を掲載した (省略なし)。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/daily-rollup.ts" total-calories --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。全 7 件を掲載した (省略なし)。
 
 ```json
 {
@@ -680,7 +680,7 @@ Pixel Watch 4。全 138 件中先頭 2 件。
 
 ## daily-rollup steps
 
-コマンド: `node "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。全 7 件中先頭 2 件。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from 2026-09-19 --to 2026-09-25` (Pixel Watch 4)。全 7 件中先頭 2 件。
 
 ```jsonc
 {
@@ -717,7 +717,7 @@ Pixel Watch 4。全 138 件中先頭 2 件。
 コマンド (上記 create で登録した記録) は次のとおり。
 
 ```sh
-node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>
 ```
 
 応答は `Operation` で包まれず、`DataPoint` がそのまま返る (`name` ・ `dataSource` ・ `nutritionLog` のみで `create` の `response` と同じ形)。
@@ -764,7 +764,7 @@ node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-
 コマンド (上記 create で登録した記録のみが該当期間に存在した状態) は次のとおり。
 
 ```sh
-node "<scripts の絶対パス>/cli/datapoints.ts" nutrition-log --from 2026-10-13 --to 2026-10-14
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" nutrition-log --from 2026-10-13 --to 2026-10-14
 ```
 
 `{"dataPoints": [...]}` の形で、要素は `get` と同じ `DataPoint`。

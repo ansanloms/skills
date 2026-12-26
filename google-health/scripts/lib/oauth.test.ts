@@ -1,5 +1,4 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import {
   buildAuthUrl,
   DEFAULT_SCOPES,
@@ -17,32 +16,30 @@ test("buildAuthUrl: client_id・redirect_uri・response_type・access_type・pro
       state: "state-value",
     }),
   );
-  assert.deepEqual(
-    url.origin + url.pathname,
+  expect(url.origin + url.pathname).toStrictEqual(
     "https://accounts.google.com/o/oauth2/v2/auth",
   );
-  assert.deepEqual(url.searchParams.get("client_id"), "cid");
-  assert.deepEqual(
-    url.searchParams.get("redirect_uri"),
+  expect(url.searchParams.get("client_id")).toStrictEqual("cid");
+  expect(url.searchParams.get("redirect_uri")).toStrictEqual(
     "https://www.google.com",
   );
-  assert.deepEqual(url.searchParams.get("response_type"), "code");
-  assert.deepEqual(url.searchParams.get("access_type"), "offline");
-  assert.deepEqual(url.searchParams.get("prompt"), "consent");
-  assert.deepEqual(url.searchParams.get("scope"), DEFAULT_SCOPES.join(" "));
-  assert.deepEqual(url.searchParams.get("state"), "state-value");
+  expect(url.searchParams.get("response_type")).toStrictEqual("code");
+  expect(url.searchParams.get("access_type")).toStrictEqual("offline");
+  expect(url.searchParams.get("prompt")).toStrictEqual("consent");
+  expect(url.searchParams.get("scope")).toStrictEqual(DEFAULT_SCOPES.join(" "));
+  expect(url.searchParams.get("state")).toStrictEqual("state-value");
 });
 
 test("DEFAULT_SCOPES: 既定スコープは 4 系統 × readonly/writeonly の 8 つ", () => {
-  assert.deepEqual(DEFAULT_SCOPES.length, 8);
+  expect(DEFAULT_SCOPES.length).toStrictEqual(8);
 });
 
 test("generateState: 64 文字の hex 文字列で、呼ぶたびに異なる値になる", () => {
   const a = generateState();
   const b = generateState();
-  assert.deepEqual(/^[0-9a-f]{64}$/.test(a), true);
-  assert.deepEqual(/^[0-9a-f]{64}$/.test(b), true);
-  assert.deepEqual(a === b, false);
+  expect(/^[0-9a-f]{64}$/.test(a)).toStrictEqual(true);
+  expect(/^[0-9a-f]{64}$/.test(b)).toStrictEqual(true);
+  expect(a === b).toStrictEqual(false);
 });
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -52,11 +49,11 @@ function jsonResponse(body: unknown, status = 200): Response {
 test("exchangeCode: 正常系は access_token 等の全フィールドを返す", async () => {
   const fetchFn = (_url: string | URL | Request, init?: RequestInit) => {
     const body = new URLSearchParams(init?.body as string);
-    assert.deepEqual(body.get("grant_type"), "authorization_code");
-    assert.deepEqual(body.get("client_id"), "cid");
-    assert.deepEqual(body.get("client_secret"), "secret");
-    assert.deepEqual(body.get("redirect_uri"), "https://www.google.com");
-    assert.deepEqual(body.get("code"), "auth-code");
+    expect(body.get("grant_type")).toStrictEqual("authorization_code");
+    expect(body.get("client_id")).toStrictEqual("cid");
+    expect(body.get("client_secret")).toStrictEqual("secret");
+    expect(body.get("redirect_uri")).toStrictEqual("https://www.google.com");
+    expect(body.get("code")).toStrictEqual("auth-code");
     return Promise.resolve(
       jsonResponse({
         access_token: "at",
@@ -74,9 +71,9 @@ test("exchangeCode: 正常系は access_token 等の全フィールドを返す"
       redirectUri: "https://www.google.com",
       code: "auth-code",
     },
-    fetchFn as typeof fetch,
+    fetchFn as unknown as typeof fetch,
   );
-  assert.deepEqual(token, {
+  expect(token).toStrictEqual({
     access_token: "at",
     expires_in: 3600,
     refresh_token: "rt",
@@ -104,9 +101,9 @@ test("exchangeCode: レスポンスに余分なキーがあっても返り値に
       redirectUri: "https://www.google.com",
       code: "auth-code",
     },
-    fetchFn as typeof fetch,
+    fetchFn as unknown as typeof fetch,
   );
-  assert.deepEqual(token, {
+  expect(token).toStrictEqual({
     access_token: "at",
     expires_in: 3600,
     refresh_token: "rt",
@@ -118,46 +115,42 @@ test("exchangeCode: レスポンスに余分なキーがあっても返り値に
 test("exchangeCode: 非 2xx は HTTP ステータスとボディを含む例外", async () => {
   const fetchFn = () =>
     Promise.resolve(new Response("bad request body", { status: 400 }));
-  await assert.rejects(
-    () =>
-      exchangeCode(
-        {
-          clientId: "cid",
-          clientSecret: "secret",
-          redirectUri: "https://www.google.com",
-          code: "auth-code",
-        },
-        fetchFn as typeof fetch,
-      ),
-    /HTTP 400/,
-  );
+  await expect(
+    exchangeCode(
+      {
+        clientId: "cid",
+        clientSecret: "secret",
+        redirectUri: "https://www.google.com",
+        code: "auth-code",
+      },
+      fetchFn as unknown as typeof fetch,
+    ),
+  ).rejects.toThrow(/HTTP 400/);
 });
 
 test("exchangeCode: フィールド欠落は例外", async () => {
   const fetchFn = () => Promise.resolve(jsonResponse({ access_token: "at" }));
-  await assert.rejects(
-    () =>
-      exchangeCode(
-        {
-          clientId: "cid",
-          clientSecret: "secret",
-          redirectUri: "https://www.google.com",
-          code: "auth-code",
-        },
-        fetchFn as typeof fetch,
-      ),
-    /揃っていない/,
-  );
+  await expect(
+    exchangeCode(
+      {
+        clientId: "cid",
+        clientSecret: "secret",
+        redirectUri: "https://www.google.com",
+        code: "auth-code",
+      },
+      fetchFn as unknown as typeof fetch,
+    ),
+  ).rejects.toThrow(/揃っていない/);
 });
 
 test("refreshToken: 正常系は grant_type=refresh_token で交換する (redirect_uri は送らない)", async () => {
   const fetchFn = (_url: string | URL | Request, init?: RequestInit) => {
     const body = new URLSearchParams(init?.body as string);
-    assert.deepEqual(body.get("grant_type"), "refresh_token");
-    assert.deepEqual(body.get("client_id"), "cid");
-    assert.deepEqual(body.get("client_secret"), "secret");
-    assert.deepEqual(body.get("refresh_token"), "rt-old");
-    assert.deepEqual(body.get("redirect_uri"), null);
+    expect(body.get("grant_type")).toStrictEqual("refresh_token");
+    expect(body.get("client_id")).toStrictEqual("cid");
+    expect(body.get("client_secret")).toStrictEqual("secret");
+    expect(body.get("refresh_token")).toStrictEqual("rt-old");
+    expect(body.get("redirect_uri")).toStrictEqual(null);
     return Promise.resolve(
       jsonResponse({
         access_token: "at2",
@@ -172,9 +165,9 @@ test("refreshToken: 正常系は grant_type=refresh_token で交換する (redir
       clientSecret: "secret",
       refreshToken: "rt-old",
     },
-    fetchFn as typeof fetch,
+    fetchFn as unknown as typeof fetch,
   );
-  assert.deepEqual(token.access_token, "at2");
+  expect(token.access_token).toStrictEqual("at2");
 });
 
 test("refreshToken: レスポンスに refresh_token が無ければ省略される", async () => {
@@ -192,9 +185,9 @@ test("refreshToken: レスポンスに refresh_token が無ければ省略され
       clientSecret: "secret",
       refreshToken: "rt-old",
     },
-    fetchFn as typeof fetch,
+    fetchFn as unknown as typeof fetch,
   );
-  assert.deepEqual(token, {
+  expect(token).toStrictEqual({
     access_token: "at2",
     expires_in: 3600,
     refresh_token: undefined,
@@ -203,33 +196,29 @@ test("refreshToken: レスポンスに refresh_token が無ければ省略され
 
 test("refreshToken: access_token・expires_in が欠けていれば例外", async () => {
   const fetchFn = () => Promise.resolve(jsonResponse({ expires_in: 100 }));
-  await assert.rejects(
-    () =>
-      refreshToken(
-        {
-          clientId: "cid",
-          clientSecret: "secret",
-          refreshToken: "rt-old",
-        },
-        fetchFn as typeof fetch,
-      ),
-    /揃っていない/,
-  );
+  await expect(
+    refreshToken(
+      {
+        clientId: "cid",
+        clientSecret: "secret",
+        refreshToken: "rt-old",
+      },
+      fetchFn as unknown as typeof fetch,
+    ),
+  ).rejects.toThrow(/揃っていない/);
 });
 
 test("refreshToken: 非 2xx は HTTP ステータスとボディを含む例外", async () => {
   const fetchFn = () =>
     Promise.resolve(new Response("unauthorized", { status: 401 }));
-  await assert.rejects(
-    () =>
-      refreshToken(
-        {
-          clientId: "cid",
-          clientSecret: "secret",
-          refreshToken: "rt-old",
-        },
-        fetchFn as typeof fetch,
-      ),
-    /HTTP 401/,
-  );
+  await expect(
+    refreshToken(
+      {
+        clientId: "cid",
+        clientSecret: "secret",
+        refreshToken: "rt-old",
+      },
+      fetchFn as unknown as typeof fetch,
+    ),
+  ).rejects.toThrow(/HTTP 401/);
 });

@@ -1,5 +1,4 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import {
   buildDailyRollupRange,
   checkDailyRollupRangeLimit,
@@ -8,7 +7,7 @@ import {
 } from "./civil.ts";
 
 test("parseCivilDate: YYYY-MM-DD を分解する", () => {
-  assert.deepEqual(parseCivilDate("2026-03-03"), {
+  expect(parseCivilDate("2026-03-03")).toStrictEqual({
     year: 2026,
     month: 3,
     day: 3,
@@ -16,19 +15,19 @@ test("parseCivilDate: YYYY-MM-DD を分解する", () => {
 });
 
 test("parseCivilDate: 不正形式はエラー", () => {
-  assert.throws(() => parseCivilDate("2026/03/03"), /YYYY-MM-DD/);
+  expect(() => parseCivilDate("2026/03/03")).toThrow(/YYYY-MM-DD/);
 });
 
 test("parseCivilDate: 存在しない日付 (2026-02-31) はエラー", () => {
-  assert.throws(() => parseCivilDate("2026-02-31"), /存在しない/);
+  expect(() => parseCivilDate("2026-02-31")).toThrow(/存在しない/);
 });
 
 test("parseCivilDate: 存在しない日付 (2026-04-31、4 月は 30 日まで) はエラー", () => {
-  assert.throws(() => parseCivilDate("2026-04-31"), /存在しない/);
+  expect(() => parseCivilDate("2026-04-31")).toThrow(/存在しない/);
 });
 
 test("nextCivilDate: 月末をまたぐ", () => {
-  assert.deepEqual(nextCivilDate({ year: 2026, month: 1, day: 31 }), {
+  expect(nextCivilDate({ year: 2026, month: 1, day: 31 })).toStrictEqual({
     year: 2026,
     month: 2,
     day: 1,
@@ -36,7 +35,7 @@ test("nextCivilDate: 月末をまたぐ", () => {
 });
 
 test("nextCivilDate: 年末をまたぐ", () => {
-  assert.deepEqual(nextCivilDate({ year: 2026, month: 12, day: 31 }), {
+  expect(nextCivilDate({ year: 2026, month: 12, day: 31 })).toStrictEqual({
     year: 2027,
     month: 1,
     day: 1,
@@ -45,7 +44,7 @@ test("nextCivilDate: 年末をまたぐ", () => {
 
 test("buildDailyRollupRange: --to は inclusive として翌日 00:00:00 を end にする", () => {
   const range = buildDailyRollupRange("2026-03-03", "2026-03-05");
-  assert.deepEqual(range, {
+  expect(range).toStrictEqual({
     start: {
       date: { year: 2026, month: 3, day: 3 },
       time: { hours: 0, minutes: 0, seconds: 0, nanos: 0 },
@@ -64,8 +63,7 @@ test("checkDailyRollupRangeLimit: 対象 dataType で 14 日ちょうどは OK (
 
 test("checkDailyRollupRangeLimit: 対象 dataType で 15 日は NG (境界)", () => {
   const range = buildDailyRollupRange("2026-01-01", "2026-01-15");
-  assert.throws(
-    () => checkDailyRollupRangeLimit("total-calories", range),
+  expect(() => checkDailyRollupRangeLimit("total-calories", range)).toThrow(
     /14/,
   );
 });
@@ -77,13 +75,12 @@ test("checkDailyRollupRangeLimit: 対象外の dataType は日数に関係なく
 
 test("buildDailyRollupRange: from == to は許容する (inclusive の境界)", () => {
   const range = buildDailyRollupRange("2026-03-03", "2026-03-03");
-  assert.deepEqual(range.start.date, { year: 2026, month: 3, day: 3 });
-  assert.deepEqual(range.end.date, { year: 2026, month: 3, day: 4 });
+  expect(range.start.date).toStrictEqual({ year: 2026, month: 3, day: 3 });
+  expect(range.end.date).toStrictEqual({ year: 2026, month: 3, day: 4 });
 });
 
 test("buildDailyRollupRange: from が to より後だとエラー (どちらが逆かを書く)", () => {
-  assert.throws(
-    () => buildDailyRollupRange("2026-03-05", "2026-03-03"),
+  expect(() => buildDailyRollupRange("2026-03-05", "2026-03-03")).toThrow(
     /from=2026-03-05/,
   );
 });
