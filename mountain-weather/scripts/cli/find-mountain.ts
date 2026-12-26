@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-import { readFile, writeFile } from "node:fs/promises";
 import { parseCliArgs } from "./args.ts";
 import {
   BA_LIST,
@@ -52,13 +51,24 @@ async function updateAsset(): Promise<Asset> {
     source: `${BASE}?ba=<ba>&type=${TYPE}`,
     entries,
   };
-  await writeFile(ASSET_URL, JSON.stringify(asset, null, 2) + "\n");
+  // Bun.write は既存のファイルを空にせず上書きする。先に消さないと、書き込みが
+  // 途中で失敗したときに新旧が混ざった JSON が残り、readAsset がそれを読めてしまう。
+  const file = Bun.file(ASSET_URL);
+  try {
+    await file.delete();
+  } catch (e) {
+    // 既に無い場合 (初回の生成、並行する --update が先に消した場合) は消す必要が無い。
+    if ((e as { code?: string }).code !== "ENOENT") {
+      throw e;
+    }
+  }
+  await Bun.write(file, JSON.stringify(asset, null, 2) + "\n");
   return asset;
 }
 
 async function readAsset(): Promise<Asset> {
   try {
-    return JSON.parse(await readFile(ASSET_URL, "utf-8")) as Asset;
+    return JSON.parse(await Bun.file(ASSET_URL).text()) as Asset;
   } catch {
     throw new Error(
       "キャッシュ (assets/tenkura-mountains.json) が読めない。--update で生成する。",

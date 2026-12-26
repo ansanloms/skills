@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-import { readFile } from "node:fs/promises";
 import { parseCliArgs } from "./args.ts";
 import {
   type DayTable,
@@ -116,7 +115,7 @@ async function main(): Promise<void> {
 
   if (file !== undefined) {
     // オフライン: iconv で UTF-8 化済みのローカル HTML を解析する (fingerprint 比較・検証用)。
-    html = await readFile(file, "utf-8");
+    html = await Bun.file(file).text();
     note = "ローカルファイル";
     if (code === "") {
       code = html.match(/code=(\d+)/)?.[1] ?? "";

@@ -8,7 +8,7 @@
     "fix": "bun lint --no-script --fix && bun fmt"
   },
   "devDependencies": {
-    "@types/node": "26.6.12"
+    "@types/bun": "1.5.0"
   },
   "engines": {
     "bun": ">=1.5"

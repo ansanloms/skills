@@ -1,5 +1,4 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import { resolveMunicipality, stripAreaJson } from "./area.ts";
 
 const RAW = {
@@ -14,17 +13,20 @@ const RAW = {
 
 test("stripAreaJson: 必要フィールドのみ残し余分を落とす", () => {
   const data = stripAreaJson(RAW);
-  assert.deepEqual(data.offices["220000"], { name: "静岡県", parent: "" });
-  assert.deepEqual(data.class10s["220030"], { name: "東部", parent: "220000" });
+  expect(data.offices["220000"]).toStrictEqual({ name: "静岡県", parent: "" });
+  expect(data.class10s["220030"]).toStrictEqual({
+    name: "東部",
+    parent: "220000",
+  });
 });
 
 test("stripAreaJson: セクション欠落は例外 (構造変化)", () => {
-  assert.throws(() => stripAreaJson({ offices: {} }), /class10s/);
+  expect(() => stripAreaJson({ offices: {} })).toThrow(/class10s/);
 });
 
 test("resolveMunicipality: class20 → class15 → class10 → office を辿る", () => {
   const matches = resolveMunicipality(stripAreaJson(RAW), "富士宮");
-  assert.deepEqual(matches, [
+  expect(matches).toStrictEqual([
     {
       class20: { code: "2220700", name: "富士宮市" },
       class10: { code: "220030", name: "東部" },
@@ -34,11 +36,15 @@ test("resolveMunicipality: class20 → class15 → class10 → office を辿る"
 });
 
 test("resolveMunicipality: 親の欠けたエントリは候補から除く", () => {
-  assert.deepEqual(resolveMunicipality(stripAreaJson(RAW), "親の欠けた"), []);
+  expect(resolveMunicipality(stripAreaJson(RAW), "親の欠けた")).toStrictEqual(
+    [],
+  );
 });
 
 test("resolveMunicipality: 不一致は空配列", () => {
-  assert.deepEqual(resolveMunicipality(stripAreaJson(RAW), "存在しない市"), []);
+  expect(resolveMunicipality(stripAreaJson(RAW), "存在しない市")).toStrictEqual(
+    [],
+  );
 });
 
 test("resolveMunicipality: ヶ・ケ・が等の表記ゆれで一致し、name は元の表記のまま返す", () => {
@@ -53,13 +59,9 @@ test("resolveMunicipality: ヶ・ケ・が等の表記ゆれで一致し、name 
   };
   for (const q of ["茅ヶ崎", "茅ケ崎", "茅が崎", "茅ガ崎"]) {
     const matches = resolveMunicipality(stripAreaJson(raw), q);
-    assert.deepEqual(
-      matches.map((m) => m.class20.name),
-      ["茅ヶ崎市"],
-    );
+    expect(matches.map((m) => m.class20.name)).toStrictEqual(["茅ヶ崎市"]);
   }
-  assert.deepEqual(
+  expect(
     resolveMunicipality(stripAreaJson(raw), "藤沢").map((m) => m.class20.name),
-    ["藤沢市"],
-  );
+  ).toStrictEqual(["藤沢市"]);
 });
