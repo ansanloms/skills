@@ -26,7 +26,7 @@ AWS・Google Cloud・Azure のサービスアイコン、オンプレミス (汎
 
 ```sh
 cd scripts
-bun ci          # devDependencies (@types/node) を入れる
+bun ci          # devDependencies (@types/bun) を入れる
 bun test        # fixture は scripts/testdata/
 bun run lint    # bun lint・bun fmt --check・bun check
 bun run fix     # bun lint --fix と bun fmt で整形する

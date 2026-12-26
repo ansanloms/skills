@@ -29,8 +29,6 @@
  * 終了コード: ERROR 重大度の指摘が 1 件でもあれば 1、無ければ 0。
  */
 
-import { readFileSync } from "node:fs";
-
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -484,17 +482,17 @@ export function run(
 
 // ---- main ----------------------------------------------------------------
 
-function main() {
+async function main() {
   const { drawio, svg, json, legendId } = parseArgs(process.argv.slice(2));
   let xmlText: string;
   let svgText: string;
   try {
-    xmlText = readFileSync(drawio, "utf-8");
+    xmlText = await Bun.file(drawio).text();
   } catch {
     die(`cannot read drawio file: ${drawio}`);
   }
   try {
-    svgText = readFileSync(svg, "utf-8");
+    svgText = await Bun.file(svg).text();
   } catch {
     die(`cannot read svg file: ${svg}`);
   }
@@ -532,4 +530,4 @@ function main() {
   process.exitCode = errors.length > 0 ? 1 : 0;
 }
 
-if (import.meta.main) main();
+if (import.meta.main) await main();
