@@ -185,7 +185,9 @@ async function findingsFor(name: string): Promise<Finding[]> {
 
 function countByCheck(findings: Finding[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const f of findings) out[f.check] = (out[f.check] ?? 0) + 1;
+  for (const f of findings) {
+    out[f.check] = (out[f.check] ?? 0) + 1;
+  }
   return out;
 }
 

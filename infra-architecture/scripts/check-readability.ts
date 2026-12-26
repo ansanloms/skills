@@ -69,11 +69,17 @@ function parseArgs(argv: string[]): {
   let legendId = "legend";
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--drawio") drawio = argv[++i] ?? "";
-    else if (a === "--svg") svg = argv[++i] ?? "";
-    else if (a === "--json") json = true;
-    else if (a === "--legend-id") legendId = argv[++i] ?? "";
-    else die(`unknown argument: ${a}`);
+    if (a === "--drawio") {
+      drawio = argv[++i] ?? "";
+    } else if (a === "--svg") {
+      svg = argv[++i] ?? "";
+    } else if (a === "--json") {
+      json = true;
+    } else if (a === "--legend-id") {
+      legendId = argv[++i] ?? "";
+    } else {
+      die(`unknown argument: ${a}`);
+    }
   }
   if (!drawio || !svg) {
     die(
@@ -114,7 +120,9 @@ export function parseDrawio(xml: string): Map<string, Cell> {
   while ((m = tagRe.exec(xml)) !== null) {
     const tag = m[0];
     const id = attr(tag, "id");
-    if (!id) continue;
+    if (!id) {
+      continue;
+    }
     raw.push({
       id,
       style: attr(tag, "style") ?? "",
@@ -127,7 +135,11 @@ export function parseDrawio(xml: string): Map<string, Cell> {
   }
 
   const hasChildren = new Set<string>();
-  for (const c of raw) if (c.parent) hasChildren.add(c.parent);
+  for (const c of raw) {
+    if (c.parent) {
+      hasChildren.add(c.parent);
+    }
+  }
 
   for (const c of raw) {
     if (c.isEdge) {
@@ -140,7 +152,9 @@ export function parseDrawio(xml: string): Map<string, Cell> {
       });
       continue;
     }
-    if (!c.isVertex) continue; // root cells (0, 1) は対象外
+    if (!c.isVertex) {
+      continue; // root cells (0, 1) は対象外
+    }
     const looksGroup =
       /container=1/.test(c.style) ||
       /shape=[^;]*group/.test(c.style) ||
@@ -158,7 +172,9 @@ export function parseDrawio(xml: string): Map<string, Cell> {
 /** "translate(tx,ty)" / "translate(tx)" から平行移動量を取る。drawio export は translate のみ使う。 */
 export function parseTranslate(s: string): Point {
   const m = s.match(/translate\(\s*([-\d.]+)(?:\s*[, ]\s*([-\d.]+))?\s*\)/);
-  if (!m) return { x: 0, y: 0 };
+  if (!m) {
+    return { x: 0, y: 0 };
+  }
   return { x: parseFloat(m[1]), y: m[2] !== undefined ? parseFloat(m[2]) : 0 };
 }
 
@@ -183,10 +199,18 @@ export function bboxOfPath(d: string, off: Point): Rect {
   for (let i = 0; i + 1 < nums.length; i += 2) {
     const x = nums[i] + off.x;
     const y = nums[i + 1] + off.y;
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
+    if (x < minX) {
+      minX = x;
+    }
+    if (y < minY) {
+      minY = y;
+    }
+    if (x > maxX) {
+      maxX = x;
+    }
+    if (y > maxY) {
+      maxY = y;
+    }
   }
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
@@ -210,7 +234,9 @@ export function extractGeometry(
       )}"\\s*>\\s*<g transform="(translate\\([^)]*\\))"\\s*>\\s*(<rect\\b[^>]*>|<path\\b[^>]*>)`,
     );
     const m = svg.match(re);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const off = parseTranslate(m[1]);
     const el = m[2];
 
@@ -228,7 +254,9 @@ export function extractGeometry(
     const d = attr(el, "d") ?? "";
     if (cell.kind === "edge") {
       const pts = parsePolyline(d, off);
-      if (pts.length >= 2) polylines.set(id, pts);
+      if (pts.length >= 2) {
+        polylines.set(id, pts);
+      }
     } else {
       rects.set(id, bboxOfPath(d, off));
     }
@@ -261,7 +289,9 @@ export function segIntersect(
   if (Math.abs(rxs) < EPS && Math.abs(qpxr) < EPS) {
     // 共線。射影区間が正の長さで重なれば overlap。
     const rr = r.x * r.x + r.y * r.y;
-    if (rr < EPS) return "none";
+    if (rr < EPS) {
+      return "none";
+    }
     const t0 = (qp.x * r.x + qp.y * r.y) / rr;
     const t1 = t0 + (s.x * r.x + s.y * r.y) / rr;
     const lo = Math.min(t0, t1);
@@ -269,11 +299,15 @@ export function segIntersect(
     const overlap = Math.min(hi, 1) - Math.max(lo, 0);
     return overlap > EPS ? "collinear-overlap" : "none";
   }
-  if (Math.abs(rxs) < EPS) return "none"; // 平行で非共線
+  if (Math.abs(rxs) < EPS) {
+    return "none"; // 平行で非共線
+  }
 
   const t = cross(qp, s) / rxs;
   const u = qpxr / rxs;
-  if (t >= -EPS && t <= 1 + EPS && u >= -EPS && u <= 1 + EPS) return "cross";
+  if (t >= -EPS && t <= 1 + EPS && u >= -EPS && u <= 1 + EPS) {
+    return "cross";
+  }
   return "none";
 }
 
@@ -283,21 +317,33 @@ export function segEntersRect(p1: Point, p2: Point, rect: Rect): boolean {
   const ymin = rect.y + INSET;
   const xmax = rect.x + rect.w - INSET;
   const ymax = rect.y + rect.h - INSET;
-  if (xmax <= xmin || ymax <= ymin) return false;
+  if (xmax <= xmin || ymax <= ymin) {
+    return false;
+  }
 
   const dx = p2.x - p1.x;
   const dy = p2.y - p1.y;
   let t0 = 0;
   let t1 = 1;
   const clip = (p: number, q: number): boolean => {
-    if (Math.abs(p) < EPS) return q >= 0;
+    if (Math.abs(p) < EPS) {
+      return q >= 0;
+    }
     const r = q / p;
     if (p < 0) {
-      if (r > t1) return false;
-      if (r > t0) t0 = r;
+      if (r > t1) {
+        return false;
+      }
+      if (r > t0) {
+        t0 = r;
+      }
     } else {
-      if (r < t0) return false;
-      if (r < t1) t1 = r;
+      if (r < t0) {
+        return false;
+      }
+      if (r < t1) {
+        t1 = r;
+      }
     }
     return true;
   };
@@ -322,7 +368,9 @@ export function segCrossesBorder(p1: Point, p2: Point, rect: Rect): number {
   ];
   let n = 0;
   for (let i = 0; i < 4; i++) {
-    if (segIntersect(p1, p2, c[i], c[(i + 1) % 4]) !== "none") n++;
+    if (segIntersect(p1, p2, c[i], c[(i + 1) % 4]) !== "none") {
+      n++;
+    }
   }
   return n;
 }
@@ -340,7 +388,9 @@ export function pointInRect(p: Point, rect: Rect): boolean {
 
 function segmentsOf(pts: Point[]): [Point, Point][] {
   const segs: [Point, Point][] = [];
-  for (let i = 0; i + 1 < pts.length; i++) segs.push([pts[i], pts[i + 1]]);
+  for (let i = 0; i + 1 < pts.length; i++) {
+    segs.push([pts[i], pts[i + 1]]);
+  }
   return segs;
 }
 
@@ -381,8 +431,11 @@ export function run(
       for (const [a1, a2] of segmentsOf(a)) {
         for (const [b1, b2] of segmentsOf(b)) {
           const r = segIntersect(a1, a2, b1, b2);
-          if (r === "collinear-overlap") overlap = true;
-          else if (r === "cross") crossCount++;
+          if (r === "collinear-overlap") {
+            overlap = true;
+          } else if (r === "cross") {
+            crossCount++;
+          }
         }
       }
       if (overlap) {
@@ -430,7 +483,9 @@ export function run(
     const pts = polylines.get(e.id)!;
     const endpoints = new Set([e.source, e.target].filter(Boolean) as string[]);
     for (const n of nodes) {
-      if (endpoints.has(n.id)) continue;
+      if (endpoints.has(n.id)) {
+        continue;
+      }
       const rect = rects.get(n.id)!;
       const through = segmentsOf(pts).some(([p1, p2]) =>
         segEntersRect(p1, p2, rect),
@@ -458,11 +513,15 @@ export function run(
     for (const g of groups) {
       const rect = rects.get(g.id)!;
       // モデル上 source / target がこの枠の子孫なら正当。
-      if (srcAnc.has(g.id) || tgtAnc.has(g.id)) continue;
+      if (srcAnc.has(g.id) || tgtAnc.has(g.id)) {
+        continue;
+      }
       // 幾何上いずれかの端点が枠内なら正当 (帯など parent 化していない枠への接続)。
       const ep0 = pts[0];
       const epN = pts[pts.length - 1];
-      if (pointInRect(ep0, rect) || pointInRect(epN, rect)) continue;
+      if (pointInRect(ep0, rect) || pointInRect(epN, rect)) {
+        continue;
+      }
       const pierces = segmentsOf(pts).some(
         ([p1, p2]) => segCrossesBorder(p1, p2, rect) > 0,
       );
@@ -530,4 +589,6 @@ async function main() {
   process.exitCode = errors.length > 0 ? 1 : 0;
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  await main();
+}
