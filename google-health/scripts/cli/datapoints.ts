@@ -54,7 +54,7 @@ try {
     }
     filter = buildFilter(dataType, from, to);
   }
-  const config = loadTokenConfig();
+  const config = await loadTokenConfig();
   const token = await getValidToken(config);
 
   const url = new URL(

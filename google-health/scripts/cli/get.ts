@@ -17,7 +17,7 @@ if (name === undefined) {
 }
 
 try {
-  const config = loadTokenConfig();
+  const config = await loadTokenConfig();
   const token = await getValidToken(config);
   const url = `${API_BASE}/${name}`;
   const text = await request(url, token.access_token, "GET", undefined);

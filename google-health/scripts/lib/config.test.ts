@@ -19,10 +19,10 @@ const VARS = [
 ] as const;
 
 /** 対象の環境変数を退避し、テスト後に元へ戻す。 */
-function withEnv(
+async function withEnv(
   vars: Partial<Record<(typeof VARS)[number], string>>,
-  fn: () => void,
-): void {
+  fn: () => void | Promise<void>,
+): Promise<void> {
   const saved = new Map<string, string | undefined>();
   for (const name of VARS) {
     saved.set(name, process.env[name]);
@@ -36,7 +36,7 @@ function withEnv(
         process.env[name] = value;
       }
     }
-    fn();
+    await fn();
   } finally {
     for (const name of VARS) {
       const v = saved.get(name);
@@ -72,122 +72,125 @@ const CLIENT_JSON = JSON.stringify({
   installed: { client_id: "cid", client_secret: "secret" },
 });
 
-test("configDir: XDG_CONFIG_HOME が絶対パスならその下の google-health", () => {
-  withEnv({ XDG_CONFIG_HOME: "/tmp/xdg" }, () => {
+test("configDir: XDG_CONFIG_HOME が絶対パスならその下の google-health", async () => {
+  await withEnv({ XDG_CONFIG_HOME: "/tmp/xdg" }, () => {
     expect(configDir()).toBe("/tmp/xdg/google-health");
     expect(clientPath()).toBe("/tmp/xdg/google-health/client_credentials.json");
     expect(defaultTokenPath()).toBe("/tmp/xdg/google-health/token.json");
   });
 });
 
-test("configDir: XDG_CONFIG_HOME が未設定なら HOME 配下", () => {
-  withEnv({}, () => {
+test("configDir: XDG_CONFIG_HOME が未設定なら HOME 配下", async () => {
+  await withEnv({}, () => {
     expect(configDir()).toBe(join(homedir(), ".config", "google-health"));
   });
 });
 
-test("configDir: XDG_CONFIG_HOME が相対パスなら無視して HOME 配下", () => {
-  withEnv({ XDG_CONFIG_HOME: "relative/dir" }, () => {
+test("configDir: XDG_CONFIG_HOME が相対パスなら無視して HOME 配下", async () => {
+  await withEnv({ XDG_CONFIG_HOME: "relative/dir" }, () => {
     expect(configDir()).toBe(join(homedir(), ".config", "google-health"));
   });
 });
 
-test("clientPath: XDG_STATE_HOME を設定しても置き場所に影響しない", () => {
+test("clientPath: XDG_STATE_HOME を設定しても置き場所に影響しない", async () => {
   const stateHome = mkdtempSync(join(tmpdir(), "gh-state-"));
   tmpDirs.push(stateHome);
-  withEnv({ XDG_STATE_HOME: stateHome }, () => {
+  await withEnv({ XDG_STATE_HOME: stateHome }, () => {
     expect(clientPath()).toBe(
       join(homedir(), ".config", "google-health", "client_credentials.json"),
     );
   });
 });
 
-test("loadAuthUrlConfig: client ファイルが無ければ auth-setup を含む例外", () => {
-  withEnv({ XDG_CONFIG_HOME: makeConfigHome() }, () => {
-    expect(() => loadAuthUrlConfig()).toThrow(/auth-setup/);
+test("loadAuthUrlConfig: client ファイルが無ければ auth-setup を含む例外", async () => {
+  await withEnv({ XDG_CONFIG_HOME: makeConfigHome() }, async () => {
+    await expect(loadAuthUrlConfig()).rejects.toThrow(/auth-setup/);
   });
 });
 
-test("loadAuthUrlConfig: client ファイルから読める (redirectUri は既定 port から組み立て)", () => {
-  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
-    const config = loadAuthUrlConfig();
+test("loadAuthUrlConfig: client ファイルから読める (redirectUri は既定 port から組み立て)", async () => {
+  await withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, async () => {
+    const config = await loadAuthUrlConfig();
     expect(config.clientId).toStrictEqual("cid");
     expect(config.redirectUri).toStrictEqual("http://localhost:8765");
   });
 });
 
-test("loadAuthUrlConfig: port を渡すと redirectUri がその port になる", () => {
-  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
-    const config = loadAuthUrlConfig(9999);
+test("loadAuthUrlConfig: port を渡すと redirectUri がその port になる", async () => {
+  await withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, async () => {
+    const config = await loadAuthUrlConfig(9999);
     expect(config.redirectUri).toStrictEqual("http://localhost:9999");
   });
 });
 
-test("loadTokenConfig: client ファイルが無ければ auth-setup を含む例外", () => {
-  withEnv({ XDG_CONFIG_HOME: makeConfigHome() }, () => {
-    expect(() => loadTokenConfig()).toThrow(/auth-setup/);
+test("loadTokenConfig: client ファイルが無ければ auth-setup を含む例外", async () => {
+  await withEnv({ XDG_CONFIG_HOME: makeConfigHome() }, async () => {
+    await expect(loadTokenConfig()).rejects.toThrow(/auth-setup/);
   });
 });
 
-test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH 未設定なら <configDir>/token.json", () => {
+test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH 未設定なら <configDir>/token.json", async () => {
   const xdg = makeConfigHome(CLIENT_JSON);
-  withEnv({ XDG_CONFIG_HOME: xdg }, () => {
-    const config = loadTokenConfig();
+  await withEnv({ XDG_CONFIG_HOME: xdg }, async () => {
+    const config = await loadTokenConfig();
     expect(config.tokenPath).toStrictEqual(
       join(xdg, "google-health", "token.json"),
     );
   });
 });
 
-test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH を設定するとその値になる", () => {
-  withEnv(
+test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH を設定するとその値になる", async () => {
+  await withEnv(
     {
       XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON),
       GOOGLE_HEALTH_TOKEN_PATH: "/tmp/t.json",
     },
-    () => {
-      expect(loadTokenConfig().tokenPath).toStrictEqual("/tmp/t.json");
+    async () => {
+      expect((await loadTokenConfig()).tokenPath).toStrictEqual("/tmp/t.json");
     },
   );
 });
 
-test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH が空なら既定に戻る", () => {
+test("loadTokenConfig: GOOGLE_HEALTH_TOKEN_PATH が空なら既定に戻る", async () => {
   const xdg = makeConfigHome(CLIENT_JSON);
-  withEnv({ XDG_CONFIG_HOME: xdg, GOOGLE_HEALTH_TOKEN_PATH: "" }, () => {
-    expect(loadTokenConfig().tokenPath).toStrictEqual(
-      join(xdg, "google-health", "token.json"),
-    );
-  });
+  await withEnv(
+    { XDG_CONFIG_HOME: xdg, GOOGLE_HEALTH_TOKEN_PATH: "" },
+    async () => {
+      expect((await loadTokenConfig()).tokenPath).toStrictEqual(
+        join(xdg, "google-health", "token.json"),
+      );
+    },
+  );
 });
 
-test("loadTokenConfig: client ファイルから読める (redirectUri は既定 port から組み立て)", () => {
-  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
-    const config = loadTokenConfig();
+test("loadTokenConfig: client ファイルから読める (redirectUri は既定 port から組み立て)", async () => {
+  await withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, async () => {
+    const config = await loadTokenConfig();
     expect(config.clientId).toStrictEqual("cid");
     expect(config.clientSecret).toStrictEqual("secret");
     expect(config.redirectUri).toStrictEqual("http://localhost:8765");
   });
 });
 
-test("loadTokenConfig: port を渡すと redirectUri がその port になる", () => {
-  withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, () => {
-    const config = loadTokenConfig(9999);
+test("loadTokenConfig: port を渡すと redirectUri がその port になる", async () => {
+  await withEnv({ XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON) }, async () => {
+    const config = await loadTokenConfig(9999);
     expect(config.redirectUri).toStrictEqual("http://localhost:9999");
   });
 });
 
-test("loadTokenConfig: 旧環境変数を設定しても client ファイルの値が使われる", () => {
-  withEnv(
+test("loadTokenConfig: 旧環境変数を設定しても client ファイルの値が使われる", async () => {
+  await withEnv(
     {
       XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON),
       GOOGLE_HEALTH_CLIENT_ID: "old-id",
       GOOGLE_HEALTH_CLIENT_SECRET: "old-secret",
     },
-    () => {
-      const config = loadTokenConfig();
+    async () => {
+      const config = await loadTokenConfig();
       expect(config.clientId).toStrictEqual("cid");
       expect(config.clientSecret).toStrictEqual("secret");
-      expect(loadAuthUrlConfig().clientId).toStrictEqual("cid");
+      expect((await loadAuthUrlConfig()).clientId).toStrictEqual("cid");
     },
   );
 });

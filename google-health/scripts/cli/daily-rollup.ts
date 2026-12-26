@@ -38,7 +38,7 @@ try {
   const range = buildDailyRollupRange(from, to);
   checkDailyRollupRangeLimit(dataType, range);
 
-  const config = loadTokenConfig();
+  const config = await loadTokenConfig();
   const token = await getValidToken(config);
 
   const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints:dailyRollUp`;

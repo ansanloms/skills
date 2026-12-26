@@ -37,7 +37,7 @@ if (from === undefined || to === undefined || window === undefined) {
 try {
   validateRfc3339Range(from, to);
   const windowSize = normalizeWindowSize(window);
-  const config = loadTokenConfig();
+  const config = await loadTokenConfig();
   const token = await getValidToken(config);
 
   const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints:rollUp`;

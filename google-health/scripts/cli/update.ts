@@ -34,7 +34,7 @@ if (body === undefined) {
 try {
   const parsed = parseBodyArg(await readBodyArg(body));
 
-  const config = loadTokenConfig();
+  const config = await loadTokenConfig();
   const token = await getValidToken(config);
   const url = new URL(`${API_BASE}/${name}`);
   if (updateMask !== undefined) {

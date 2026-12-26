@@ -24,7 +24,7 @@ if (port === undefined) {
 }
 
 try {
-  const config = loadAuthUrlConfig(port);
+  const config = await loadAuthUrlConfig(port);
   const state = generateState();
   console.log(
     buildAuthUrl({
