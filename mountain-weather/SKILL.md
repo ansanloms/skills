@@ -15,15 +15,15 @@ description: >-
 
 ## scripts ディレクトリの絶対パスを確定する
 
-この skill の主軸は `find-mountain` ・ `fetch-index` ・ `find-area` ・ `fetch-openmeteo` の 4 コマンドで、使い方は「ソースごとの取得手順と読み方」が挙げるファイルにある。実体は `mountain-weather/scripts/cli/` の TypeScript で、`node "<scripts の絶対パス>/cli/<name>.ts" <args>` の形で実行する。パスは変数に代入せず、最初に 1 度だけ確定し、以降の各コマンド例ではその結果をそのままリテラルで書き下す。理由: エージェントのシェルはコール間で cwd ・変数を失う (詳細は `references/jma.md` 冒頭の DANGER 参照)。
+この skill の主軸は `find-mountain` ・ `fetch-index` ・ `find-area` ・ `fetch-openmeteo` の 4 コマンドで、使い方は「ソースごとの取得手順と読み方」が挙げるファイルにある。実体は `mountain-weather/scripts/cli/` の TypeScript である。`bun --config="<scripts の絶対パス>/bunfig.toml" "<scripts の絶対パス>/cli/<name>.ts" <args>` の形で実行する。`--config` で skill の `bunfig.toml` を指定する。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml` と `.env` を読むので、指定しないと利用者のプロジェクトの設定が CLI に適用される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。パスは変数に代入せず、最初に 1 度だけ確定し、以降の各コマンド例ではその結果をそのままリテラルで書き下す。理由: エージェントのシェルはコール間で cwd ・変数を失う (詳細は `references/jma.md` 冒頭の DANGER 参照)。
 
 `<scripts の絶対パス>` は、この `SKILL.md` があるディレクトリの下の `scripts` ディレクトリの絶対パスである。理由: 読んでいる `SKILL.md` と同じ場所の scripts を使うので、本文とスクリプトが食い違わない。使う前にそのディレクトリに `cli/find-mountain.ts` があることを確かめ、無ければ実際の配置先を確かめる。推測でパスを組み立てない。
 
-- `scripts/README.md` (内部動作の参照先) のコマンド例は、cwd が `scripts` ディレクトリ自身である前提の相対形式 (`node cli/<name>.ts <args>`) で書かれている。この SKILL.md と併読するときも、実行時はここで確定した絶対パスを使う (`scripts/README.md` の例をそのままコピーしない)。
+- `scripts/README.md` (内部動作の参照先) のコマンド例は、cwd が `scripts` ディレクトリ自身である前提の相対形式で書かれている。形は `bun cli/<name>.ts <args>` である。この SKILL.md と併読するときも、実行時はここで確定した絶対パスを使う (`scripts/README.md` の例をそのままコピーしない)。
 
 ## 実行環境
 
-Node.js 24 以上が必要。依存パッケージは無い。
+Bun 1.5 以上が必要。依存パッケージは無い。
 
 `--file` 等でファイルパスを渡すときは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
 
@@ -188,7 +188,7 @@ Open-Meteo が取得できない場合 (API 停止・ネットワーク断・`fe
 - この skill が扱うのは天気の判断のみ。開山期・登山道の開通/通行止め・入山規制・登山届などは天気とは別事項で、skill 側で開通可否を断定しない。該当しそうな場面 (例: 富士山の週末が開山前) では「天気とは別に開通状況を必ず確認する」と一言添えるに留める。
 - てんくら・気象庁のデータは明示的なオープンデータライセンスが確認できていない。取得した生データの無断の二次配布・公開はしない。Open-Meteo のデータは CC BY 4.0 で、ユーザへの提示時に出典 (Open-Meteo) を添える。
 - ヤマテン由来の内容はユーザ本人への回答にだけ出す。出してはならない先と、他人が読む文面を頼まれたときの扱いは `references/yamatenki.md` の「第三者へ出さない」。
-- scripts の実行は `node "<scripts の絶対パス>/cli/<name>.ts" <args>` で行い、stdout には CLI の出力だけが出る。
+- scripts の実行は `bun --config="<scripts の絶対パス>/bunfig.toml" "<scripts の絶対パス>/cli/<name>.ts" <args>` で行う。stdout には CLI の出力だけが出る。
 - 気象庁側で使う一時ファイル (`forecast.json`) は `mktemp -d` で実行ごとに一意なディレクトリを作りその中へ置く。理由: 固定パスは並行タスクに上書きされ、別対象のデータを掴む事故が起きる。
   - 後続の `jq` も同じ絶対パスを参照し、照合と値の抽出は同一コマンド内で行う。
   - 山コード検索 `find-mountain`・区域解決 `find-area`・てんくら取得 `fetch-index`・Open-Meteo 取得 `fetch-openmeteo` は一時ファイルを手で持たない。理由: script が一括で行う。

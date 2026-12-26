@@ -12,8 +12,8 @@
 - `<name>/SKILL.md` を 1 skill = 1 ディレクトリで配置する。これがこのリポジトリの提供する skill。
 - frontmatter は `name` と `description` が必須。`description` が skill の発動トリガになる。「何をするか + いつ発動するか」を具体的に書く。理由: 曖昧だと発動しない。
 - `<name>/README.md` は各 skill の人間向け説明で、SKILL.md の frontmatter を情報源にする。SKILL.md とは別に用意し、新設・更新時に追随させる (後述のフロー参照)。
-- 実行時の npm 依存を足す skill は、利用側が `npm ci` で依存を入れる前提で、`scripts/package-lock.json` を必ずコミットする。
-- `scripts/` に lint task を持つ skill を足したら、そのパスを `.github/workflows/lint.yml` の matrix に足し、`.github/dependabot.yml` にはそのパスを `directory` に持つ npm の update ブロックを 1 つ足す。理由: どちらも対象を直書きしており、足し忘れた skill は lint の CI と依存の更新から外れる。update ブロックを skill ごとに分ける理由: `directories` に複数のパスを並べると、group が全 skill をまたいで 1 つの PR に集約される。
+- 実行時の npm 依存を足す skill は、利用側が lockfile から依存を入れる前提で、lockfile を必ずコミットする。lockfile は bun へ移した skill では `scripts/bun.lock`、npm の skill では `scripts/package-lock.json` である。
+- `scripts/` に lint task を持つ skill を足したら、そのパスを `.github/workflows/lint.yml` の matrix に足し、`.github/dependabot.yml` にはそのパスを `directory` に持つ update ブロックを 1 つ足す。足し先はランタイムで分かれる。bun へ移した skill は job `lint-bun` の matrix と bun の update ブロックに足す。npm の skill は job `lint` の matrix と npm の update ブロックに足す。理由: どちらも対象を直書きしており、足し忘れた skill は lint の CI と依存の更新から外れる。update ブロックを skill ごとに分ける理由: `directories` に複数のパスを並べると、group が全 skill をまたいで 1 つの PR に集約される。
 - `<name>/references/` は、必要な場面でだけ読む詳細 (レスポンスの実サンプルや初回セットアップの手順等) を置く。SKILL.md から読む条件を添えて参照する。
 - `<name>/evals/` はテストケースと tuning の記録で、次の改訂で同じケースを回し直すためにコミットする。
   - ケースは `claude plugin eval` の形で置く。1 ケースが 1 ディレクトリで、`evals/<case>/` に `case.yaml`・`prompt.md` (依頼文)・`graders/NN-<slug>.md` (合格条件。1 本に 1 項目) を持つ。
@@ -97,13 +97,13 @@ empirical-prompt-tuning のシナリオと要件チェックリストは、`eval
 
 yomiyasu の lint スクリプトは Python 製で、実行には `python3` が要る。ja-tech-proofread は機械層 (textlint + oxfmt) を含む。既定の fix モードは修正を skill 内で完結させる (著者の判断が要る箇所はその場で確認される)。変更したファイルを列挙して渡す。一括で見たい場合も対象ファイルを列挙する (ディレクトリ走査はしない)。
 
-skill の `scripts/` (TS・設定) を変更したら、そのディレクトリの lint task を通す。lint task は `npm run lint` で実行する。
+skill の `scripts/` (TS・設定) を変更したら、そのディレクトリの lint task を通す。lint task は bun へ移した skill では `bun run lint`、npm の skill では `npm run lint` で実行する。
 
 機械層だけを直接使う場合の起動コマンドは `ja-tech-proofread/scripts/README.md` にある。
 
 rule の有効・無効と options は `ja-tech-proofread/scripts/.textlintrc.json` が定め、各値の理由は `ja-tech-proofread/scripts/README.md` にある。機械層の正本はリポジトリ内の `ja-tech-proofread/scripts`。依存 (textlint、4 preset、proofdict、oxfmt 等) は npm registry から入り、Dependabot が追う。preset のバージョンを上げるときは、rule 名が変わっていないかを確かめるため `ja-tech-proofread/scripts` で `npm test` を通す。
 
-TS を含む skill の `scripts/` は各ディレクトリの設定で自己完結している。各ディレクトリで `npm run lint`/`npm run fix` を実行する (初回はそのディレクトリで `npm ci` を実行して devDependencies を入れる)。root に共通の設定・task は無い。
+TS を含む skill の `scripts/` は各ディレクトリの設定で自己完結している。各ディレクトリで、bun へ移した skill は `bun run lint`/`bun run fix`、npm の skill は `npm run lint`/`npm run fix` を実行する。初回はそのディレクトリで `bun ci` または `npm ci` を実行して devDependencies を入れる。root に共通の設定・task は無い。
 
 textlint と markdown 記法が衝突しやすい点は次のとおり。
 

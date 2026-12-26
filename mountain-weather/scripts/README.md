@@ -2,9 +2,9 @@
 
 てんくらの登山指数 HTML と Open-Meteo の山頂数値予報を取得・解析し、山コード・気象庁区域コードを検索する CLI ツール。
 
-Node.js 24 以上が必要。依存パッケージは無い。
+Bun 1.5 以上が必要。依存パッケージは無い。
 
-CLI は `node cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレクトリの場合)。別の cwd からは `node "<scripts の絶対パス>/cli/<name>.ts" <args>`。`--file` 等のパスは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
+CLI は `bun cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレクトリの場合)。別の cwd からは `bun --config="<scripts の絶対パス>/bunfig.toml" "<scripts の絶対パス>/cli/<name>.ts" <args>`。`--file` 等のパスは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
 
 `find-mountain`・`find-area` は `../assets/` のキャッシュ (コミット済み) を検索する。キャッシュは各コマンドの `--update` で再生成する。
 
@@ -20,8 +20,8 @@ CLI は `node cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレ
 各オプションに短縮形がある。
 
 ```sh
-node cli/fetch-index.ts --code=<山のコード> [--type=15]   # -c / -t
-node cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライン (取得済み HTML を解析)
+bun cli/fetch-index.ts --code=<山のコード> [--type=15]   # -c / -t
+bun cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライン (取得済み HTML を解析)
 ```
 
 `--code` は `find-mountain` で引く (`references/tenkura.md` 参照)。`--type` は既定 15 (登山)。`--code` と `--file` のどちらも無ければ usage を出して exit 1。
@@ -73,8 +73,8 @@ node cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライ�
 - 出力の `pref` はコード先頭 2 桁から引いた都道府県名。同名の山の識別に使う。
 
 ```sh
-node cli/find-mountain.ts --name=<山名>   # -n。キャッシュを検索
-node cli/find-mountain.ts --update        # -u。キャッシュを再生成
+bun cli/find-mountain.ts --name=<山名>   # -n。キャッシュを検索
+bun cli/find-mountain.ts --update        # -u。キャッシュを再生成
 ```
 
 `--update` なしで 0 件のときは「キャッシュが古い可能性」を stderr に出して exit 1 で止まる (呼び出し側に `--update` での取り直しを促す)。`--update` 付きで 0 件なら確定的な空結果として exit 0 で空の `matches` を返す。
@@ -88,8 +88,8 @@ node cli/find-mountain.ts --update        # -u。キャッシュを再生成
 - 複数ヒットは全件返す。どれを使うかは呼び出し側の判断 (`references/jma.md` 参照)。
 
 ```sh
-node cli/find-area.ts --municipality=<市町村・地区名>   # -m。キャッシュを検索
-node cli/find-area.ts --update                          # -u。キャッシュを再生成
+bun cli/find-area.ts --municipality=<市町村・地区名>   # -m。キャッシュを検索
+bun cli/find-area.ts --update                          # -u。キャッシュを再生成
 ```
 
 0 件時の挙動は find-mountain と同じ (`--update` なしは exit 1、あわせて広い地名での引き直しを促す)。
@@ -108,7 +108,7 @@ node cli/find-area.ts --update                          # -u。キャッシュ�
 各オプションに短縮形がある。
 
 ```sh
-node cli/fetch-openmeteo.ts --lat=<緯度> --lon=<経度> --elevation=<山頂標高 m> [--days=<1..7>]
+bun cli/fetch-openmeteo.ts --lat=<緯度> --lon=<経度> --elevation=<山頂標高 m> [--days=<1..7>]
 # 短縮形: -a / -o / -e / -d。--days の既定は 3、最大 7
 ```
 

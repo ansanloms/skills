@@ -17,7 +17,7 @@
 対象の山の名前から、てんくらの山コード (`kad.html?code=` の数値) を `find-mountain` で引く。skill 内のキャッシュ (`assets/tenkura-mountains.json`。全 9 地域の山リスト `kasel.html` から生成済み) を検索するのでネットワーク不要。
 
 ```sh
-node "<scripts の絶対パス>/cli/find-mountain.ts" --name=旭岳
+bun --config="<scripts の絶対パス>/bunfig.toml" "<scripts の絶対パス>/cli/find-mountain.ts" --name=旭岳
 ```
 
 出力 (`query`・`fetchedAt`・`matches[]`) の実例は `references/responses.md` の「てんくら find-mountain」。`fetchedAt` はキャッシュ生成時刻で、実行日ではない。0 件のときは stdout が空で、stderr にメッセージを出して exit 1 で終わる (同節に実例)。
@@ -51,7 +51,7 @@ node "<scripts の絶対パス>/cli/find-mountain.ts" --name=旭岳
 
 ```sh
 # --code は前節 find-mountain で引いた対象の山のコード (下の 01150271 は別の山 = 青山の例。必ず引き直す)
-node "<scripts の絶対パス>/cli/fetch-index.ts" --code=01150271
+bun --config="<scripts の絶対パス>/bunfig.toml" "<scripts の絶対パス>/cli/fetch-index.ts" --code=01150271
 ```
 
 停止する場合 (存在しない `code` など) は、stdout が空で、stderr にメッセージを出して exit 1 で終わる。実例は `references/responses.md` の「てんくら fetch-index」。
