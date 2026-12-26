@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Google Health API の dataPoints (または --reconcile 指定時は dataPoints:reconcile) を取得し、全ページ結合した JSON を出力する
 import { parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";

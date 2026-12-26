@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Google Health API の dataPoints:dailyRollUp を取得し、全ページ結合した JSON を出力する (--to は inclusive)
 import { parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";

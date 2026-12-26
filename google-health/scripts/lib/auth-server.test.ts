@@ -1,5 +1,4 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import { runAuthServer } from "./auth-server.ts";
 
 /** port: 0 で listen し、実際に bind された port が確定するのを待つ。 */
@@ -34,18 +33,18 @@ test("runAuthServer: state が一致する /?code= を受けると exchangeCode 
 
   // favicon 等の他パスは 404 を返して listen を継続する。
   const notFound = await fetch(`http://127.0.0.1:${boundPort}/favicon.ico`);
-  assert.deepEqual(notFound.status, 404);
+  expect(notFound.status).toStrictEqual(404);
   await notFound.body?.cancel();
 
   const res = await fetch(
     `http://127.0.0.1:${boundPort}/?code=auth-code&state=expected-state`,
   );
-  assert.deepEqual(res.status, 200);
+  expect(res.status).toStrictEqual(200);
   await res.body?.cancel();
 
   const result = await resultPromise;
-  assert.deepEqual(result.ok, true);
-  assert.deepEqual(received, ["auth-code"]);
+  expect(result.ok).toStrictEqual(true);
+  expect(received).toStrictEqual(["auth-code"]);
 });
 
 test("runAuthServer: state が一致する /?error= を受けると ok:false (reason に error を含む) で終了する", async () => {
@@ -60,13 +59,13 @@ test("runAuthServer: state が一致する /?error= を受けると ok:false (re
   const res = await fetch(
     `http://127.0.0.1:${boundPort}/?error=access_denied&state=expected-state`,
   );
-  assert.deepEqual(res.status, 400);
+  expect(res.status).toStrictEqual(400);
   await res.body?.cancel();
 
   const result = await resultPromise;
-  assert.deepEqual(result.ok, false);
+  expect(result.ok).toStrictEqual(false);
   if (!result.ok) {
-    assert.deepEqual(result.reason.includes("access_denied"), true);
+    expect(result.reason.includes("access_denied")).toStrictEqual(true);
   }
 });
 
@@ -87,20 +86,20 @@ test("runAuthServer: state が不一致な /?code= は 400 を返して listen �
   const badRes = await fetch(
     `http://127.0.0.1:${boundPort}/?code=auth-code&state=wrong-state`,
   );
-  assert.deepEqual(badRes.status, 400);
+  expect(badRes.status).toStrictEqual(400);
   await badRes.body?.cancel();
-  assert.deepEqual(received, []);
+  expect(received).toStrictEqual([]);
 
   // state 不一致では settle しないため、正しい state で再送すれば交換が進む。
   const goodRes = await fetch(
     `http://127.0.0.1:${boundPort}/?code=auth-code&state=expected-state`,
   );
-  assert.deepEqual(goodRes.status, 200);
+  expect(goodRes.status).toStrictEqual(200);
   await goodRes.body?.cancel();
 
   const result = await resultPromise;
-  assert.deepEqual(result.ok, true);
-  assert.deepEqual(received, ["auth-code"]);
+  expect(result.ok).toStrictEqual(true);
+  expect(received).toStrictEqual(["auth-code"]);
 });
 
 test("runAuthServer: state が不一致な /?error= も 400 を返して listen を継続する", async () => {
@@ -115,17 +114,17 @@ test("runAuthServer: state が不一致な /?error= も 400 を返して listen 
   const badRes = await fetch(
     `http://127.0.0.1:${boundPort}/?error=access_denied&state=wrong-state`,
   );
-  assert.deepEqual(badRes.status, 400);
+  expect(badRes.status).toStrictEqual(400);
   await badRes.body?.cancel();
 
   const goodRes = await fetch(
     `http://127.0.0.1:${boundPort}/?error=access_denied&state=expected-state`,
   );
-  assert.deepEqual(goodRes.status, 400);
+  expect(goodRes.status).toStrictEqual(400);
   await goodRes.body?.cancel();
 
   const result = await resultPromise;
-  assert.deepEqual(result.ok, false);
+  expect(result.ok).toStrictEqual(false);
 });
 
 test("runAuthServer: state パラメータ自体が無い /?code= も 400 を返して listen を継続する", async () => {
@@ -140,13 +139,13 @@ test("runAuthServer: state パラメータ自体が無い /?code= も 400 を返
   const boundPort = await port;
 
   const badRes = await fetch(`http://127.0.0.1:${boundPort}/?code=auth-code`);
-  assert.deepEqual(badRes.status, 400);
+  expect(badRes.status).toStrictEqual(400);
   await badRes.body?.cancel();
 
   const result = await resultPromise;
-  assert.deepEqual(result.ok, false);
+  expect(result.ok).toStrictEqual(false);
   if (!result.ok) {
-    assert.deepEqual(result.reason.includes("タイムアウト"), true);
+    expect(result.reason.includes("タイムアウト")).toStrictEqual(true);
   }
 });
 
@@ -162,8 +161,8 @@ test("runAuthServer: code・error のどちらも来なければ timeoutMs で�
   await port;
 
   const result = await resultPromise;
-  assert.deepEqual(result.ok, false);
+  expect(result.ok).toStrictEqual(false);
   if (!result.ok) {
-    assert.deepEqual(result.reason.includes("タイムアウト"), true);
+    expect(result.reason.includes("タイムアウト")).toStrictEqual(true);
   }
 });

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Google Health API の dataPoints:batchDelete で複数件をまとめて削除する (応答は Operation。response.dataPoints に削除した DataPoint)
 import { parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";

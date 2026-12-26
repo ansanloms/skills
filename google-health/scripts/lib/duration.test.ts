@@ -1,27 +1,26 @@
-import { test } from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "bun:test";
 import { normalizeWindowSize } from "./duration.ts";
 
 test("normalizeWindowSize: 秒はそのまま", () => {
-  assert.deepEqual(normalizeWindowSize("30s"), "30s");
+  expect(normalizeWindowSize("30s")).toStrictEqual("30s");
 });
 
 test("normalizeWindowSize: 分は秒に換算する", () => {
-  assert.deepEqual(normalizeWindowSize("5m"), "300s");
+  expect(normalizeWindowSize("5m")).toStrictEqual("300s");
 });
 
 test("normalizeWindowSize: 時間は秒に換算する", () => {
-  assert.deepEqual(normalizeWindowSize("1h"), "3600s");
+  expect(normalizeWindowSize("1h")).toStrictEqual("3600s");
 });
 
 test("normalizeWindowSize: 単位が無い・未対応の単位はエラー", () => {
-  assert.throws(() => normalizeWindowSize("5"), /--window/);
-  assert.throws(() => normalizeWindowSize("5min"), /--window/);
-  assert.throws(() => normalizeWindowSize("5d"), /--window/);
+  expect(() => normalizeWindowSize("5")).toThrow(/--window/);
+  expect(() => normalizeWindowSize("5min")).toThrow(/--window/);
+  expect(() => normalizeWindowSize("5d")).toThrow(/--window/);
 });
 
 test("normalizeWindowSize: 0 秒はどの単位でも拒否する", () => {
-  assert.throws(() => normalizeWindowSize("0s"), /0 秒/);
-  assert.throws(() => normalizeWindowSize("0m"), /0 秒/);
-  assert.throws(() => normalizeWindowSize("0h"), /0 秒/);
+  expect(() => normalizeWindowSize("0s")).toThrow(/0 秒/);
+  expect(() => normalizeWindowSize("0m")).toThrow(/0 秒/);
+  expect(() => normalizeWindowSize("0h")).toThrow(/0 秒/);
 });

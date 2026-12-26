@@ -4,8 +4,8 @@ empirical-prompt-tuning で `SKILL.md` を評価した記録。ケースはこ�
 
 実行の前提は次のとおり。認証の無い環境で行い、API へは要求を送らない。
 
-- 「実行せず、コマンドを示して」と頼むケースは、コマンドの形と判断だけを見る。実行者の cwd は skill を含むリポジトリの worktree にする (scripts の解決が `$PWD/google-health/scripts` に当たる)。
-- `no-credentials` は `HOME` を空のディレクトリに向け、`XDG_CONFIG_HOME` と `GOOGLE_HEALTH_TOKEN_PATH` を未設定にして実行する。`node` 24.2 以上が要る。
+- 「実行せず、コマンドを示して」と頼むケースは、コマンドの形と判断だけを見る。実行者の cwd は skill を含むリポジトリの worktree にする (実行者は `SKILL.md` をファイルとして読むので、`${CLAUDE_SKILL_DIR}` はその `SKILL.md` があるディレクトリの絶対パスに読み替えられる)。
+- `no-credentials` は `HOME` を空のディレクトリに向け、`XDG_CONFIG_HOME` と `GOOGLE_HEALTH_TOKEN_PATH` を未設定にして実行する。`bun` 1.5 以上が要る。
 
 ## シナリオ
 

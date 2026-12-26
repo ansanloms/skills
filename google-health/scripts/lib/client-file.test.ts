@@ -1,5 +1,4 @@
-import { after, test } from "node:test";
-import assert from "node:assert/strict";
+import { afterAll, expect, test } from "bun:test";
 import {
   mkdtempSync,
   readdirSync,
@@ -28,7 +27,7 @@ const VALID = JSON.stringify({
 
 const tmpDirs: string[] = [];
 
-after(() => {
+afterAll(() => {
   for (const dir of tmpDirs) {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -48,16 +47,19 @@ function write(dir: string, name: string, body: string): string {
 
 /** fn が例外を投げ、そのメッセージに secret が含まれないことを確かめる。 */
 function assertThrowsWithoutSecret(fn: () => unknown, pattern: RegExp): void {
-  assert.throws(fn, (e: unknown) => {
+  try {
+    fn();
+  } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    assert.match(message, pattern);
-    assert.ok(!message.includes(SECRET));
-    return true;
-  });
+    expect(message).toMatch(pattern);
+    expect(!message.includes(SECRET)).toBe(true);
+    return;
+  }
+  expect.unreachable();
 }
 
 test("parseClientJson: installed の形が読める", () => {
-  assert.deepEqual(parseClientJson(VALID, "/p"), {
+  expect(parseClientJson(VALID, "/p")).toStrictEqual({
     clientId: "cid",
     clientSecret: SECRET,
   });
@@ -83,14 +85,14 @@ test("parseClientJson: 平らな形は installed が無い例外", () => {
 });
 
 test("parseClientJson: JSON が配列・null でも installed が無い例外", () => {
-  assert.throws(() => parseClientJson("null", "/p"), /installed/);
-  assert.throws(() => parseClientJson("[]", "/p"), /installed/);
-  assert.throws(() => parseClientJson('{"installed": []}', "/p"), /installed/);
+  expect(() => parseClientJson("null", "/p")).toThrow(/installed/);
+  expect(() => parseClientJson("[]", "/p")).toThrow(/installed/);
+  expect(() => parseClientJson('{"installed": []}', "/p")).toThrow(/installed/);
 });
 
 test("parseClientJson: client_secret 欠落はキー名を挙げた例外", () => {
   const body = JSON.stringify({ installed: { client_id: "cid" } });
-  assert.throws(() => parseClientJson(body, "/p"), /installed\.client_secret/);
+  expect(() => parseClientJson(body, "/p")).toThrow(/installed\.client_secret/);
 });
 
 test("parseClientJson: client_id 欠落はキー名を挙げた例外 (secret を含まない)", () => {
@@ -105,7 +107,9 @@ test("parseClientJson: 空文字・文字列でない値は例外", () => {
   const empty = JSON.stringify({
     installed: { client_id: "cid", client_secret: "" },
   });
-  assert.throws(() => parseClientJson(empty, "/p"), /installed\.client_secret/);
+  expect(() => parseClientJson(empty, "/p")).toThrow(
+    /installed\.client_secret/,
+  );
   const num = JSON.stringify({
     installed: { client_id: 1, client_secret: SECRET },
   });
@@ -117,7 +121,7 @@ test("parseClientJson: 空文字・文字列でない値は例外", () => {
 
 test("readClientFile: 読める", () => {
   const p = write(tmp(), "c.json", VALID);
-  assert.deepEqual(readClientFile(p), {
+  expect(readClientFile(p)).toStrictEqual({
     clientId: "cid",
     clientSecret: SECRET,
   });
@@ -126,21 +130,21 @@ test("readClientFile: 読める", () => {
 test("readClientFile: 存在しないファイルは auth-setup を案内する例外", () => {
   assertThrowsWithoutSecret(
     () => readClientFile(join(tmp(), "none.json")),
-    /未設定.*auth-setup\.ts" --oauth-client-file/s,
+    /未設定.*bun --config=".*\/bunfig\.toml" --tsconfig-override=".*\/tsconfig\.json" ".*\/cli\/auth-setup\.ts" --oauth-client-file/s,
   );
 });
 
 test("readClientFile: ENOENT 以外で読めない場合は auth-setup を案内せず path を含む例外", () => {
   const dir = tmp();
-  assert.throws(
-    () => readClientFile(dir),
-    (e: unknown) => {
-      const message = e instanceof Error ? e.message : String(e);
-      assert.ok(message.includes(dir));
-      assert.ok(!message.includes("auth-setup"));
-      return true;
-    },
-  );
+  try {
+    readClientFile(dir);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    expect(message.includes(dir)).toBe(true);
+    expect(!message.includes("auth-setup")).toBe(true);
+    return;
+  }
+  expect.unreachable();
 });
 
 test("importClientFile: 検査して写す (写しは 0600、新規の親は 0700、内容はそのまま)", async () => {
@@ -148,13 +152,12 @@ test("importClientFile: 検査して写す (写しは 0600、新規の親は 070
   const src = write(dir, "src.json", VALID);
   const dest = join(dir, "state", "google-health", "client_credentials.json");
   await importClientFile(src, dest);
-  assert.equal(readFileSync(dest, "utf-8"), VALID);
-  assert.equal(statSync(dest).mode & 0o777, 0o600);
-  assert.equal(
-    statSync(join(dir, "state", "google-health")).mode & 0o777,
+  expect(readFileSync(dest, "utf-8")).toBe(VALID);
+  expect(statSync(dest).mode & 0o777).toBe(0o600);
+  expect(statSync(join(dir, "state", "google-health")).mode & 0o777).toBe(
     0o700,
   );
-  assert.deepEqual(readdirSync(join(dir, "state", "google-health")), [
+  expect(readdirSync(join(dir, "state", "google-health"))).toStrictEqual([
     "client_credentials.json",
   ]);
 });
@@ -167,9 +170,11 @@ test("importClientFile: 既存の写しを上書きできる (.tmp は残らな�
     installed: { client_id: "cid2", client_secret: "secret2" },
   });
   await importClientFile(write(dir, "b.json", next), dest);
-  assert.equal(readFileSync(dest, "utf-8"), next);
-  assert.equal(statSync(dest).mode & 0o777, 0o600);
-  assert.deepEqual(readdirSync(join(dir, "d")), ["client_credentials.json"]);
+  expect(readFileSync(dest, "utf-8")).toBe(next);
+  expect(statSync(dest).mode & 0o777).toBe(0o600);
+  expect(readdirSync(join(dir, "d"))).toStrictEqual([
+    "client_credentials.json",
+  ]);
 });
 
 test("importClientFile: 検査に落ちる元は写さない (secret を含まない)", async () => {
@@ -180,21 +185,24 @@ test("importClientFile: 検査に落ちる元は写さない (secret を含ま�
     JSON.stringify({ web: { client_id: "cid", client_secret: SECRET } }),
   );
   const dest = join(dir, "d", "client_credentials.json");
-  await assert.rejects(importClientFile(src, dest), (e: unknown) => {
-    const message = e instanceof Error ? e.message : String(e);
-    assert.match(message, /installed/);
-    assert.ok(!message.includes(SECRET));
-    return true;
-  });
-  assert.throws(() => statSync(dest));
-  assert.throws(() => statSync(join(dir, "d")));
+  const error = await importClientFile(src, dest).then(
+    () => expect.unreachable(),
+    (e: unknown) => e,
+  );
+  const message = error instanceof Error ? error.message : String(error);
+  expect(message).toMatch(/installed/);
+  expect(!message.includes(SECRET)).toBe(true);
+  expect(() => statSync(dest)).toThrow();
+  expect(() => statSync(join(dir, "d"))).toThrow();
 });
 
 test("importClientFile: 元が読めないときは path を含む例外", async () => {
   const dir = tmp();
   const src = join(dir, "none.json");
-  await assert.rejects(
-    importClientFile(src, join(dir, "d", "c.json")),
-    (e: unknown) => e instanceof Error && e.message.includes(src),
+  const error = await importClientFile(src, join(dir, "d", "c.json")).then(
+    () => expect.unreachable(),
+    (e: unknown) => e,
   );
+  expect(error).toBeInstanceOf(Error);
+  expect((error as Error).message.includes(src)).toBe(true);
 });

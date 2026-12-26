@@ -5,7 +5,7 @@
 
 公開リポジトリのため、サンプル中の値・ID・日時はダミー値に置き換えている。構造と型は実物のまま。
 
-次のサンプルは、いずれも CLI の実出力。コマンドは `node "<scripts の絶対パス>/cli/<サブコマンド>.ts"` の形で示す。
+次のサンプルは、いずれも CLI の実出力。コマンドは `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/<サブコマンド>.ts"` の形で示す。
 
 ## create nutrition-log (公式ドキュメント掲載の例)
 
@@ -31,7 +31,7 @@
 
 ## create nutrition-log
 
-コマンド: `node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '<下記のリクエスト body>'`。
+コマンド: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '<下記のリクエスト body>'`。
 
 リクエスト body は次のとおり。`energy` ・ `totalCarbohydrate` ・ `totalFat` は公式例と同じ形で、`nutrients[]` の量は `quantity.grams`。`interval` には `startUtcOffset`/`endUtcOffset` を付けて JST を明示した。
 
@@ -117,8 +117,8 @@
 コマンド: 次の `create` で `users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>` を作成し、続けて `update` を実行した。
 
 ```sh
-node "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '{"nutritionLog": {"interval": {"startTime": "2026-10-13T03:00:00+09:00", "endTime": "2026-10-13T03:20:00+09:00"}, "mealType": "SNACK", "foodDisplayName": "サンプル食事 (update 試行)", "energy": {"kcal": 100}}}'
-node "<scripts の絶対パス>/cli/update.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID> --body '{"nutritionLog": {"energy": {"kcal": 120}}}'
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/create.ts" nutrition-log --body '{"nutritionLog": {"interval": {"startTime": "2026-10-13T03:00:00+09:00", "endTime": "2026-10-13T03:20:00+09:00"}, "mealType": "SNACK", "foodDisplayName": "サンプル食事 (update 試行)", "energy": {"kcal": 100}}}'
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/update.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID> --body '{"nutritionLog": {"energy": {"kcal": 120}}}'
 ```
 
 標準エラーに `PATCH <URL> 失敗 (HTTP 500): ` に続けて応答ボディが出力され、exit code 1 で終了する。応答ボディ (500) は次のとおり。
@@ -144,7 +144,7 @@ body を `{"dataPoint": {...}}` で包むと `Unknown name "dataPoint"` にな�
 コマンド (上記の記録を削除) は次のとおり。
 
 ```sh
-node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>
+bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>
 ```
 
 応答は `Operation` で、`response` に `BatchDeleteDataPointsResponse` (削除した `DataPoint` の配列。要素の形は `get` と同じ) が入る。
@@ -192,7 +192,7 @@ node "<scripts の絶対パス>/cli/batch-delete.ts" nutrition-log users/<USER_I
 }
 ```
 
-削除後の `get`: `node "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>`。標準エラーに `<URL> 取得失敗 (HTTP 404): ` に続けて応答ボディが出力され、exit code 1 で終了する。応答ボディ (404) は次のとおり。
+削除後の `get`: `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/get.ts" users/<USER_ID>/dataTypes/nutrition-log/dataPoints/<DATA_POINT_ID>`。標準エラーに `<URL> 取得失敗 (HTTP 404): ` に続けて応答ボディが出力され、exit code 1 で終了する。応答ボディ (404) は次のとおり。
 
 ```json
 {

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Google Health API の dataPoints (POST .../dataTypes/<type>/dataPoints) へ 1 件登録し、応答 (Operation) をそのまま標準出力へ出す
 import { parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
