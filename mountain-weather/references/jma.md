@@ -10,7 +10,7 @@ DANGER (実行): `forecast` の取得から照合・値の抽出までを 1 つ�
 
 ```sh
 # 登山口の市町村・地区名 (例: 富士宮市、松本市乗鞍上高地) から細分区と気象台を引く
-bun --config=/dev/null --no-env-file "<scripts の絶対パス>/cli/find-area.ts" --municipality=富士宮市
+bun --config="<scripts の絶対パス>/bunfig.toml" "<scripts の絶対パス>/cli/find-area.ts" --municipality=富士宮市
 ```
 
 出力 (`query`・`fetchedAt`・`matches[]`) の実例と 0 件のときの形は `references/responses.md` の「気象庁 find-area」。`fetchedAt` はキャッシュ生成時刻で、実行日ではない。

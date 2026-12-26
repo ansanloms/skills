@@ -1,3 +1,6 @@
+telemetry = false
+env = false
+
 [install]
 exact = true
 ignoreScripts = true
@@ -9,3 +12,4 @@ curly = "error"
 [fmt]
 printWidth = 80
 ignorePatterns = ["testdata/", "**/*.md"]
+sortPackageJson = true
