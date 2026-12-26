@@ -55,7 +55,7 @@ jgraph/drawio-mcp リポジトリは `shape-search/search-index.json` という 
 curl -sL https://raw.githubusercontent.com/jgraph/drawio-mcp/main/shape-search/search-index.json -o search-index.json
 ```
 
-`node -e` や `jq` で `title`/`tags`/`style` を検索する。索引は Web 版由来なので、手元の Desktop 版と差がある場合がある。最終判定は PNG 描画で行う (後述)。
+`bun -e` や `jq` で `title`/`tags`/`style` を検索する。索引は Web 版由来なので、手元の Desktop 版と差がある場合がある。最終判定は PNG 描画で行う (後述)。
 
 索引にある `image=data:image/svg+xml,...` 形式のインライン画像 style (GCP の新プロダクト用アイコン等) は 1 個あたり数 KB になるため、手書き XML には推奨しない。
 

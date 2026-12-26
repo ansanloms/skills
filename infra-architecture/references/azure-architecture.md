@@ -31,7 +31,7 @@ ai_machine_learning/app_services/compute/analytics/databases/networking/azure_ec
 `azure2` の `<category>/<Name>` を推測してはならない。無効な名前は空表示になる。一次情報源は jgraph/drawio-mcp の shape 索引 (`search-index.json`。取得方法は [icon-lookup.md](./icon-lookup.md))。`style` に `img/lib/azure2/` を含む要素の `title` を部分一致で引く例は次の通り。
 
 ```
-node -e '
+bun --config="<skill の絶対パス>/scripts/bunfig.toml" -e '
 const idx=JSON.parse(require("fs").readFileSync("search-index.json","utf8"));
 const az=idx.filter(s=>(s.style||"").includes("img/lib/azure2/"));
 for (const w of ["cosmos","virtual network gateway","postgresql","container apps"]) {

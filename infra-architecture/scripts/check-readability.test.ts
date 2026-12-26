@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { expect, test } from "bun:test";
 import {
   bboxOfPath,
   type Cell,
@@ -19,7 +17,7 @@ import {
 // ---- geometry primitives -------------------------------------------------
 
 test("segIntersect: transversal crossing", () => {
-  assert.deepEqual(
+  expect(
     segIntersect(
       { x: 0, y: 0 },
       { x: 10, y: 0 },
@@ -29,12 +27,11 @@ test("segIntersect: transversal crossing", () => {
         y: 5,
       },
     ),
-    "cross",
-  );
+  ).toStrictEqual("cross");
 });
 
 test("segIntersect: collinear overlap", () => {
-  assert.deepEqual(
+  expect(
     segIntersect(
       { x: 0, y: 0 },
       { x: 10, y: 0 },
@@ -44,12 +41,11 @@ test("segIntersect: collinear overlap", () => {
         y: 0,
       },
     ),
-    "collinear-overlap",
-  );
+  ).toStrictEqual("collinear-overlap");
 });
 
 test("segIntersect: collinear but disjoint", () => {
-  assert.deepEqual(
+  expect(
     segIntersect(
       { x: 0, y: 0 },
       { x: 10, y: 0 },
@@ -59,12 +55,11 @@ test("segIntersect: collinear but disjoint", () => {
         y: 0,
       },
     ),
-    "none",
-  );
+  ).toStrictEqual("none");
 });
 
 test("segIntersect: parallel non-collinear", () => {
-  assert.deepEqual(
+  expect(
     segIntersect(
       { x: 0, y: 0 },
       { x: 10, y: 0 },
@@ -74,19 +69,19 @@ test("segIntersect: parallel non-collinear", () => {
         y: 5,
       },
     ),
-    "none",
-  );
+  ).toStrictEqual("none");
 });
 
 test("segEntersRect: passes through interior", () => {
   const rect = { x: 0, y: 0, w: 10, h: 10 };
-  assert.deepEqual(segEntersRect({ x: 5, y: -5 }, { x: 5, y: 15 }, rect), true);
+  expect(segEntersRect({ x: 5, y: -5 }, { x: 5, y: 15 }, rect)).toStrictEqual(
+    true,
+  );
 });
 
 test("segEntersRect: fully outside", () => {
   const rect = { x: 0, y: 0, w: 10, h: 10 };
-  assert.deepEqual(
-    segEntersRect({ x: 20, y: 20 }, { x: 30, y: 30 }, rect),
+  expect(segEntersRect({ x: 20, y: 20 }, { x: 30, y: 30 }, rect)).toStrictEqual(
     false,
   );
 });
@@ -94,33 +89,37 @@ test("segEntersRect: fully outside", () => {
 test("segEntersRect: grazing the border is not entering (INSET)", () => {
   const rect = { x: 0, y: 0, w: 10, h: 10 };
   // y=0 ちょうどの線は内側マージン (INSET) の外なので貫通扱いにしない。
-  assert.deepEqual(
-    segEntersRect({ x: -5, y: 0 }, { x: 15, y: 0 }, rect),
+  expect(segEntersRect({ x: -5, y: 0 }, { x: 15, y: 0 }, rect)).toStrictEqual(
     false,
   );
 });
 
 test("segCrossesBorder: counts entry and exit edges", () => {
   const rect = { x: 0, y: 0, w: 10, h: 10 };
-  assert.deepEqual(segCrossesBorder({ x: 5, y: -5 }, { x: 5, y: 15 }, rect), 2);
+  expect(
+    segCrossesBorder({ x: 5, y: -5 }, { x: 5, y: 15 }, rect),
+  ).toStrictEqual(2);
 });
 
 test("pointInRect", () => {
   const rect = { x: 0, y: 0, w: 10, h: 10 };
-  assert.deepEqual(pointInRect({ x: 5, y: 5 }, rect), true);
-  assert.deepEqual(pointInRect({ x: 15, y: 5 }, rect), false);
+  expect(pointInRect({ x: 5, y: 5 }, rect)).toStrictEqual(true);
+  expect(pointInRect({ x: 15, y: 5 }, rect)).toStrictEqual(false);
 });
 
 // ---- parsing -------------------------------------------------------------
 
 test("parseTranslate: two args and one arg", () => {
-  assert.deepEqual(parseTranslate("translate(0.5,0.5)"), { x: 0.5, y: 0.5 });
-  assert.deepEqual(parseTranslate("translate(3)"), { x: 3, y: 0 });
+  expect(parseTranslate("translate(0.5,0.5)")).toStrictEqual({
+    x: 0.5,
+    y: 0.5,
+  });
+  expect(parseTranslate("translate(3)")).toStrictEqual({ x: 3, y: 0 });
 });
 
 test("parsePolyline: M/L vertices with offset", () => {
   const pts = parsePolyline("M 100 20 L 400 20 L 400 213.63", { x: 0, y: 0 });
-  assert.deepEqual(pts, [
+  expect(pts).toStrictEqual([
     { x: 100, y: 20 },
     { x: 400, y: 20 },
     { x: 400, y: 213.63 },
@@ -132,7 +131,7 @@ test("bboxOfPath: closed rectangle path", () => {
     x: 0,
     y: 0,
   });
-  assert.deepEqual(r, { x: 40, y: 240, w: 78, h: 78 });
+  expect(r).toStrictEqual({ x: 40, y: 240, w: 78, h: 78 });
 });
 
 test("parseDrawio: classifies edge / node / group", () => {
@@ -146,15 +145,15 @@ test("parseDrawio: classifies edge / node / group", () => {
       <mxCell id="e1" edge="1" source="ec2" target="rds" parent="1"><mxGeometry/></mxCell>
     </root>`;
   const cells = parseDrawio(xml);
-  assert.deepEqual(cells.get("vpc")?.kind, "group"); // container=1
-  assert.deepEqual(cells.get("ec2")?.kind, "node");
-  assert.deepEqual(cells.get("rds")?.kind, "node");
+  expect(cells.get("vpc")?.kind).toStrictEqual("group"); // container=1
+  expect(cells.get("ec2")?.kind).toStrictEqual("node");
+  expect(cells.get("rds")?.kind).toStrictEqual("node");
   const e1 = cells.get("e1");
-  assert.deepEqual(e1?.kind, "edge");
-  assert.deepEqual(e1?.source, "ec2");
-  assert.deepEqual(e1?.target, "rds");
+  expect(e1?.kind).toStrictEqual("edge");
+  expect(e1?.source).toStrictEqual("ec2");
+  expect(e1?.target).toStrictEqual("rds");
   // root cells (0, 1) are not tracked as vertices/edges
-  assert.deepEqual(cells.has("0"), false);
+  expect(cells.has("0")).toStrictEqual(false);
 });
 
 test("parseDrawio: vertex with children is treated as a group", () => {
@@ -166,21 +165,19 @@ test("parseDrawio: vertex with children is treated as a group", () => {
     </root>`;
   const cells = parseDrawio(xml);
   // band は container 指定が無くても、子を持つので枠とみなす。
-  assert.deepEqual(cells.get("band")?.kind, "group");
-  assert.deepEqual(cells.get("child")?.kind, "node");
+  expect(cells.get("band")?.kind).toStrictEqual("group");
+  expect(cells.get("child")?.kind).toStrictEqual("node");
 });
 
 // ---- integration over real drawio export fixtures ------------------------
 
-function findingsFor(name: string): Finding[] {
-  const xml = readFileSync(
+async function findingsFor(name: string): Promise<Finding[]> {
+  const xml = await Bun.file(
     new URL(`./testdata/${name}.drawio`, import.meta.url),
-    "utf-8",
-  );
-  const svg = readFileSync(
+  ).text();
+  const svg = await Bun.file(
     new URL(`./testdata/${name}.svg`, import.meta.url),
-    "utf-8",
-  );
+  ).text();
   const cells: Map<string, Cell> = parseDrawio(xml);
   const { rects, polylines } = extractGeometry(svg, cells);
   return run(cells, rects, polylines, "legend");
@@ -188,22 +185,24 @@ function findingsFor(name: string): Finding[] {
 
 function countByCheck(findings: Finding[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const f of findings) out[f.check] = (out[f.check] ?? 0) + 1;
+  for (const f of findings) {
+    out[f.check] = (out[f.check] ?? 0) + 1;
+  }
   return out;
 }
 
-test("integration: clean diagram has no findings", () => {
-  const findings = findingsFor("clean");
-  assert.deepEqual(findings, []);
+test("integration: clean diagram has no findings", async () => {
+  const findings = await findingsFor("clean");
+  expect(findings).toStrictEqual([]);
 });
 
-test("integration: bad diagram fires all four checks", () => {
-  const findings = findingsFor("bad");
+test("integration: bad diagram fires all four checks", async () => {
+  const findings = await findingsFor("bad");
   const errors = findings.filter((f) => f.severity === "error");
   const warns = findings.filter((f) => f.severity === "warn");
-  assert.deepEqual(errors.length, 5);
-  assert.deepEqual(warns.length, 0);
-  assert.deepEqual(countByCheck(errors), {
+  expect(errors.length).toStrictEqual(5);
+  expect(warns.length).toStrictEqual(0);
+  expect(countByCheck(errors)).toStrictEqual({
     overlaps: 1, // e_ab1 と e_ab2 の共線重なり
     "legend-hits": 1, // e_cd が凡例を横切る
     "node-cross": 2, // e_ab1 / e_ab2 が mid を貫く

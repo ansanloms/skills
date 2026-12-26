@@ -101,7 +101,7 @@ drawio -x -f xml -o diagram.drawio diagram.mmd
 `.drawio` の XML を圧縮・base64 エンコードして `https://app.diagrams.net/?grid=0&pv=0&border=10&edit=_blank#create=...` 形式の URL を作ると、draw.io Desktop 無しでブラウザから直接開ける。この手順は未確認。
 
 ```bash
-URL=$(node -e '
+URL=$(bun --config="<skill の絶対パス>/scripts/bunfig.toml" -e '
 const fs = require("fs");
 const zlib = require("zlib");
 const xml = fs.readFileSync(process.argv[1], "utf8");

@@ -1,13 +1,13 @@
 version: 2
 updates:
-  - package-ecosystem: "npm"
+  - package-ecosystem: "bun"
     directory: "/infra-architecture/scripts"
     schedule:
       interval: "weekly"
     cooldown:
       default-days: 7
     groups:
-      npm-dependencies:
+      bun-dependencies:
         patterns:
           - "*"
   - package-ecosystem: "bun"
