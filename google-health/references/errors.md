@@ -70,7 +70,7 @@ invalid_grant: OAuth token endpoint (`https://oauth2.googleapis.com/token`) に 
 unauthorized_client: `auth-setup` で OAuth client を取り込む前に取得したトークンファイルを `GOOGLE_HEALTH_TOKEN_PATH` で指す。アクセストークンの期限が切れた状態で `daily-rollup steps` を実行すると、トークン更新が HTTP 401 でこの本文を返す。取り込んだ client で認可し直したトークンファイルは、同じ手順で更新できる。コマンドは次のとおり。
 
 ```sh
-GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンファイル> bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/daily-rollup.ts" steps --from=2026-12-06 --to=2026-12-06
+GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンファイル> "<scripts の絶対パス>/run" daily-rollup steps --from=2026-12-06 --to=2026-12-06
 ```
 
 ```json
@@ -80,7 +80,7 @@ GOOGLE_HEALTH_TOKEN_PATH=<取り込み前に取得してあったトークンフ
 }
 ```
 
-403: Google Health API を有効化する前に `datapoints steps` を実行した際の応答。コマンドは `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/datapoints.ts" steps --from 2026-12-05 --to 2026-12-06`。`details` の 2 番目以降の要素は省略した。プロジェクト番号は `<project_number>` に置換してある。
+403: Google Health API を有効化する前に `datapoints steps` を実行した際の応答。コマンドは `"<scripts の絶対パス>/run" datapoints steps --from 2026-12-05 --to 2026-12-06`。`details` の 2 番目以降の要素は省略した。プロジェクト番号は `<project_number>` に置換してある。
 
 ```json
 {

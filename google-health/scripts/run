@@ -1,0 +1,20 @@
+#!/bin/sh
+# cli/<command>.ts を bun で起動する。呼び出し元の cwd にある bunfig.toml・.env・
+# tsconfig.json・.npmrc を読ませないためのオプションを、ここ 1 箇所にまとめる。
+# bun は --config を付けても cwd の tsconfig.json の paths でエントリのスクリプトを
+# 解決し、未解決の import があれば cwd の .npmrc のレジストリから auto-install する。
+set -eu
+dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+name=${1:-}
+case $name in
+  "" | */* | .* | -*)
+    echo "usage: run <command> [args]" >&2
+    exit 2
+    ;;
+esac
+if [ ! -f "$dir/cli/$name.ts" ]; then
+  echo "run: unknown command: $name" >&2
+  exit 2
+fi
+shift
+exec bun --config="$dir/bunfig.toml" --tsconfig-override="$dir/tsconfig.json" --no-install "$dir/cli/$name.ts" "$@"

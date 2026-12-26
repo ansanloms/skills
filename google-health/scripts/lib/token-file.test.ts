@@ -241,9 +241,7 @@ test("readTokenFile: 空ファイル (0 バイト) は未認可の案内付き�
   try {
     const path = join(dir, "token.json");
     await writeFile(path, "");
-    await expect(readTokenFile(path)).rejects.toThrow(
-      /bun --config=".*\/bunfig\.toml" --tsconfig-override=".*\/tsconfig\.json" ".*\/cli\/auth\.ts"/,
-    );
+    await expect(readTokenFile(path)).rejects.toThrow(/".*\/run" auth`/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

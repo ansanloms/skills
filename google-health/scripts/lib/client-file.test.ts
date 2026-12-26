@@ -130,7 +130,7 @@ test("readClientFile: 読める", () => {
 test("readClientFile: 存在しないファイルは auth-setup を案内する例外", () => {
   assertThrowsWithoutSecret(
     () => readClientFile(join(tmp(), "none.json")),
-    /未設定.*bun --config=".*\/bunfig\.toml" --tsconfig-override=".*\/tsconfig\.json" ".*\/cli\/auth-setup\.ts" --oauth-client-file/s,
+    /未設定.*".*\/run" auth-setup --oauth-client-file/s,
   );
 });
 

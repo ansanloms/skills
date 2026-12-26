@@ -4,7 +4,7 @@
 
 Bun 1.5 以上が必要。依存パッケージは無い。
 
-CLI は `bun cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレクトリの場合)。別の cwd からは `bun --config="<scripts の絶対パス>/bunfig.toml" "<scripts の絶対パス>/cli/<name>.ts" <args>`。`--file` 等のパスは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
+CLI は `bun cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレクトリの場合)。別の cwd からは `"<scripts の絶対パス>/run" <name> <args>`。`--file` 等のパスは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
 
 `find-mountain`・`find-area` は `../assets/` のキャッシュ (コミット済み) を検索する。キャッシュは各コマンドの `--update` で再生成する。
 
