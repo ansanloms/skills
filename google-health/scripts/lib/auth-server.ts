@@ -2,10 +2,6 @@
  * OAuth2 のリダイレクトを localhost で受け取る一時 HTTP サーバ (`auth` コマンドから使う)。
  * 認可コードの交換 (ネットワークアクセスを伴う) は呼び出し側から注入し、このモジュール自体はネットワーク非依存にする。
  */
-import { createServer } from "node:http";
-import type { ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
-
 /** 認可コード受信後の結果。ok: false のときは reason に失敗理由 (人が読める文言) を持つ。 */
 export type AuthServerOutcome = { ok: true } | { ok: false; reason: string };
 
@@ -44,17 +40,19 @@ function escapeHtml(text: string): string {
   );
 }
 
-function textResponse(res: ServerResponse, status: number, text: string) {
-  res.writeHead(status, { "content-type": "text/plain;charset=UTF-8" });
-  res.end(text);
+function textResponse(status: number, text: string): Response {
+  return new Response(text, {
+    status,
+    headers: { "content-type": "text/plain;charset=UTF-8" },
+  });
 }
 
-function htmlResponse(res: ServerResponse, status: number, message: string) {
-  res.writeHead(status, { "content-type": "text/html; charset=utf-8" });
-  res.end(
+function htmlResponse(status: number, message: string): Response {
+  return new Response(
     `<!doctype html><meta charset="utf-8"><title>Google Health 認可</title><p>${escapeHtml(
       message,
     )}</p>`,
+    { status, headers: { "content-type": "text/html; charset=utf-8" } },
   );
 }
 
@@ -76,63 +74,57 @@ export async function runAuthServer(
     settle = resolve;
   });
 
-  const server = createServer(async (req, res) => {
-    try {
-      const url = new URL(req.url ?? "/", "http://127.0.0.1");
-      if (url.pathname !== "/") {
-        textResponse(res, 404, "not found");
-        return;
-      }
-
-      const error = url.searchParams.get("error");
-      if (error !== null) {
-        if (url.searchParams.get("state") !== params.state) {
-          textResponse(res, 400, "bad request (invalid or missing state)");
-          return;
+  const server = Bun.serve({
+    hostname,
+    port: params.port,
+    // 既定の 10 秒では、exchangeCode を待つ間に接続が切られる。
+    idleTimeout: 0,
+    async fetch(req) {
+      try {
+        const url = new URL(req.url);
+        if (url.pathname !== "/") {
+          return textResponse(404, "not found");
         }
-        settle({
-          ok: false,
-          reason: `認可がエラーで終わった (error=${error})`,
-        });
-        htmlResponse(res, 400, "認可に失敗した。このタブは閉じてよい。");
-        return;
-      }
 
-      const code = url.searchParams.get("code");
-      if (code !== null) {
-        if (url.searchParams.get("state") !== params.state) {
-          textResponse(res, 400, "bad request (invalid or missing state)");
-          return;
+        const error = url.searchParams.get("error");
+        if (error !== null) {
+          if (url.searchParams.get("state") !== params.state) {
+            return textResponse(400, "bad request (invalid or missing state)");
+          }
+          settle({
+            ok: false,
+            reason: `認可がエラーで終わった (error=${error})`,
+          });
+          return htmlResponse(400, "認可に失敗した。このタブは閉じてよい。");
         }
-        try {
-          await params.exchangeCode(code);
-        } catch (e) {
-          const reason = e instanceof Error ? e.message : String(e);
-          settle({ ok: false, reason });
-          htmlResponse(
-            res,
-            400,
-            "認可コードの交換に失敗した。このタブは閉じてよい。",
-          );
-          return;
-        }
-        settle({ ok: true });
-        htmlResponse(res, 200, "認可完了。このタブは閉じてよい。");
-        return;
-      }
 
-      textResponse(res, 404, "not found");
-    } catch {
-      // 想定外の例外でプロセスを落とさず、500 を返して listen を継続する (settle は呼ばない)。
-      textResponse(res, 500, "internal error");
-    }
+        const code = url.searchParams.get("code");
+        if (code !== null) {
+          if (url.searchParams.get("state") !== params.state) {
+            return textResponse(400, "bad request (invalid or missing state)");
+          }
+          try {
+            await params.exchangeCode(code);
+          } catch (e) {
+            const reason = e instanceof Error ? e.message : String(e);
+            settle({ ok: false, reason });
+            return htmlResponse(
+              400,
+              "認可コードの交換に失敗した。このタブは閉じてよい。",
+            );
+          }
+          settle({ ok: true });
+          return htmlResponse(200, "認可完了。このタブは閉じてよい。");
+        }
+
+        return textResponse(404, "not found");
+      } catch {
+        // 想定外の例外でプロセスを落とさず、500 を返して listen を継続する (settle は呼ばない)。
+        return textResponse(500, "internal error");
+      }
+    },
   });
-
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(params.port, hostname, () => resolve());
-  });
-  const port = (server.address() as AddressInfo).port;
+  const port = server.port as number;
 
   const timer = setTimeout(() => {
     settle({
@@ -145,8 +137,7 @@ export async function runAuthServer(
 
   const result = await outcome;
   clearTimeout(timer);
-  // keep-alive の待機接続だけを切って close を即時に完了させる。処理中の要求は切らず完了まで待つ。
-  server.closeIdleConnections();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  // 引数なしの stop は、処理中の要求を切らず応答の完了を待つ。
+  await server.stop();
   return { port, ...result };
 }

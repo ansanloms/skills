@@ -1,14 +1,12 @@
-import { text as readStreamText } from "node:stream/consumers";
-
 /**
  * create/update サブコマンドの `--body` (JSON 文字列) の検証と、create の応答 (Operation) の `done` 検査。
  * ネットワークに出る前に JSON として不正な入力を弾くために分離してある。
  */
 
-/** `--body` の値を読む。`-` のときは標準入力を全部読む (ネットワーク非依存だが process.stdin に依存するためテスト対象外)。 */
+/** `--body` の値を読む。`-` のときは標準入力を全部読む (ネットワーク非依存だが Bun.stdin に依存するためテスト対象外)。 */
 export async function readBodyArg(value: string): Promise<string> {
   if (value === "-") {
-    return await readStreamText(process.stdin);
+    return await Bun.stdin.text();
   }
   return value;
 }
