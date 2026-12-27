@@ -1,16 +1,17 @@
 ---
 name: google-health
 description: >-
-  Google Health API (REST v4) から Fitbit・Pixel Watch の歩数・運動・消費カロリー・心拍・睡眠・体重・体脂肪率を取得し、食事の記録など書き込み系のデータ型を登録・削除する手順 (`update` は現状サーバ側の 500 で使えず、訂正は削除して再登録する)。
+  Google Health API (REST v4) から Fitbit・Pixel Watch の歩数・運動・消費カロリー・心拍・睡眠・体重・体脂肪率を取得し、食事の記録 (`nutrition-log`) を登録・削除する手順 (`update` は現状サーバ側の 500 で使えず、訂正は削除して再登録する)。
   表に無いデータ型も `--filter` 生指定・`get`・`rollup` で読める。
   「歩数」「今日の運動」「消費カロリー」「心拍」「睡眠時間」「体重」「体脂肪率」「Fitbit」「Pixel Watch」「Google Health」「食事の記録」「食事を登録」「食事を削除」「記録を消して」「摂取カロリー」などを聞かれた際に使う。
   初回は OAuth client の取り込み (`auth-setup`) と認可が必要。
   Fitbit Web API を直接叩く用途・Google Fit (廃止済み)・Health Connect (端末内 API でサーバから読めない) の代替ではない。ただし体重・体脂肪率は Health Connect 経由 (Health Planet アプリ由来) でも取得できる。データ源としての Fitbit 機器・Pixel Watch は対象。
+  Health Planet 本体の API・筋トレメニュー管理・PFC やカロリーの推定・プロフィールやペアリング済みデバイス情報の取得と変更には使わない。
 ---
 
 # Google Health のデータ取得・登録
 
-Google Health API (REST v4) から、Fitbit・Pixel Watch が記録した歩数・Active Minutes・Active Zone Minutes・距離・運動セッション・総消費カロリー・心拍・睡眠・体重・体脂肪率の記録を取得し、食事の記録 (`nutrition-log`) など書き込み系のデータ型を登録する手順。
+Google Health API (REST v4) でデータを取得し、食事の記録 (`nutrition-log`) を登録・削除する手順。取得するのは、Fitbit・Pixel Watch が記録した歩数・Active Minutes・Active Zone Minutes・距離・運動セッション・総消費カロリー・心拍・睡眠・体重・体脂肪率の記録である。
 
 ## 共通
 
@@ -58,8 +59,9 @@ GOOGLE_HEALTH_TOKEN_PATH=<既存のトークンファイルの絶対パス> \
 ### 認証
 
 - 全スコープが Restricted。OAuth 同意画面の user type は Personal (Personal mode) を前提にする。審査は不要で、認可できるのはアプリを作成した Google アカウント 1 つだけ。
-- 認可用の 4 コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token`) を除く各コマンドは、期限切れのアクセストークンは実行前に自動でリフレッシュする。更新後のトークンはトークンファイルへ書き戻す。
+- 認可用の 4 コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token`) を除く各コマンドは、期限切れのアクセストークンを実行前に自動でリフレッシュする。更新後のトークンはトークンファイルへ書き戻す。
 - OAuth client が未設定のエラーが出たとき、トークンファイルが無いとき、再認可を促されたとき、`SERVICE_DISABLED` (HTTP 403) が返ったときは、`references/setup.md` を読んで認可する。認可は人手のブラウザ操作を含む。
+- OAuth client の JSON が手元に無いときは、利用者が Cloud Console で行う作業と、続けて実行するコマンド (`auth-setup`、認可) を `references/setup.md` に沿って示し、そこで止まる。Cloud Console での作業には、OAuth client の作成と JSON のダウンロードを含める。聞かれた値 (歩数等) を推測で答えない。理由: 認可が済むまで値を取得できない。
 
 ### 制約
 
@@ -122,6 +124,7 @@ bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/daily-rollup.ts total-calories --fro
 
 注意は次のとおり。
 
+- 歩数などの 1 日ごとの合計を答えるときは `daily-rollup` を使い、個々の記録や時刻が要るときは `datapoints` を使う。理由: `daily-rollup` は暦日ごとの合計 (`steps` なら `countSum`) をそのまま返すので、記録を足し合わせずに済む。
 - 1 日窓は記録時のローカル時刻 (civil time) の暦日で区切られる。JST で記録されたデータなら JST の 1 日ごとに集計される。
 - `total-calories` ・ `heart-rate` ・ `active-minutes` ・ `calories-in-heart-rate-zone` は期間 (`--to` の翌日 - `--from`) が 14 日を超えるとリクエスト前にエラーになる。
 - `calories-in-heart-rate-zone` は公式リファレンスの上限リストに載る型。scope と filter メンバーは未確認。
@@ -202,8 +205,8 @@ bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/create.ts nutrition-log --body='<JSO
 登録済みの dataPoint を更新する。現状はサーバ側の 500 で機能しない。訂正は次の手順で、消して再 `create` する。
 
 1. `get` で元の記録を取得し、`--body` に使う値を控える。理由: 削除後は元の値を取り直せず、(2) と (3) の間で失敗すると記録が消えたままになる。
-2. `batch-delete` で元の記録を消す。
-3. 控えた値を写し、直す値だけ変えて `create` する。
+2. `batch-delete` で元の記録を消す。応答の `done` が `false` の場合に (3) へ進んでよいかは未確認。
+3. 控えた値を写して直す値だけ変えた body を `create` の節の形で組み、`create` する。`get` の応答にだけあるフィールド (`name` ・ `dataSource` ・ `civilStartTime` ・ `civilEndTime` 等) は写さない。`startTime`/`endTime` は応答の UTC のまま写さず、`create` の節の `interval` の決まりに合わせる。`create` が失敗したら、同じ body でもう一度 `create` する。理由: 記録は消えたままになっている。
 
 再登録した記録の `name` は元の記録のものから変わる。以後の `get` ・ `batch-delete` には `create` の応答の `name` を使う。
 
