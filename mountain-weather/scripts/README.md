@@ -4,7 +4,7 @@
 
 Bun 1.5 以上が必要。依存パッケージは無い。
 
-CLI は `bun cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレクトリの場合)。別の cwd からは `bun --config="<scripts の絶対パス>/bunfig.toml" --tsconfig-override="<scripts の絶対パス>/tsconfig.json" "<scripts の絶対パス>/cli/<name>.ts" <args>`。`--file` 等のパスは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
+CLI は `bun cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレクトリの場合)。別の cwd からは `bun --cwd="<scripts の絶対パス>" cli/<name>.ts <args>`。`--cwd` はスクリプト名より前に書く。理由: bun は cwd の `bunfig.toml`・`.env`・`tsconfig.json` を読み、スクリプト名より後ろの `--cwd` では cwd が切り替わらない。`--file` のパスは絶対パスで渡す (相対パスは usage エラーで止まる)。
 
 `find-mountain`・`find-area` は `../assets/` のキャッシュ (コミット済み) を検索する。キャッシュは各コマンドの `--update` で再生成する。
 
@@ -21,7 +21,7 @@ CLI は `bun cli/<name>.ts <args>` で実行する (cwd が `scripts` ディレ�
 
 ```sh
 bun cli/fetch-index.ts --code=<山のコード> [--type=15]   # -c / -t
-bun cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライン (取得済み HTML を解析)
+bun cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML の絶対パス>    # -f。オフライン (取得済み HTML を解析)
 ```
 
 `--code` は `find-mountain` で引く (`references/tenkura.md` 参照)。`--type` は既定 15 (登山)。`--code` と `--file` のどちらも無ければ usage を出して exit 1。
@@ -62,7 +62,7 @@ bun cli/fetch-index.ts --file=<iconv 済み UTF-8 HTML>    # -f。オフライ�
 
 ## エラー時の挙動
 
-`--code`/`--file` 未指定、取得物の検証失敗 (`alt="登山指数"` 0 件・`code=` 不一致)、テーブル抽出 0 件のいずれも stderr にメッセージを出力し exit code 1 で終了する。抽出 0 件は HTML 構造変化の可能性があるため、値を捏造せず停止する。
+`--code`/`--file` 未指定、値が空文字、`--file` が相対パスまたは読めない、取得物の検証失敗 (`alt="登山指数"` 0 件・`code=` 不一致)、テーブル抽出 0 件のいずれも stderr にメッセージを出力し exit code 1 で終了する。抽出 0 件は HTML 構造変化の可能性があるため、値を捏造せず停止する。
 
 ## find-mountain
 
@@ -144,4 +144,4 @@ bun cli/fetch-openmeteo.ts --lat=<緯度> --lon=<経度> --elevation=<山頂標�
 
 ### エラー時の挙動
 
-`--lat`/`--lon`/`--elevation` の未指定・数値でない・範囲外 (`--days` は 1〜7 の整数)、HTTP エラー、`error: true` のレスポンス、`elevation` の指定値との不一致、hourly の構造欠落・長さ不一致のいずれも stderr にメッセージを出力し exit code 1 で終了する。値の捏造・部分出力はしない。
+`--lat`/`--lon`/`--elevation` の未指定、値が空文字、数値でない・範囲外 (`--days` は 1〜7 の整数)、HTTP エラー、`error: true` のレスポンス、`elevation` の指定値との不一致、hourly の構造欠落・長さ不一致のいずれも stderr にメッセージを出力し exit code 1 で終了する。値の捏造・部分出力はしない。

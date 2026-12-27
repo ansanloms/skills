@@ -1,5 +1,6 @@
-#!/usr/bin/env bun
-import { parseCliArgs } from "./args.ts";
+import { isAbsolute } from "node:path";
+import { exitUsage, parseCliArgs } from "./args.ts";
+import { errorReason } from "./error.ts";
 import { cacheNonce, fetchDecoded } from "./http.ts";
 import {
   type DayTable,
@@ -9,7 +10,8 @@ import {
 } from "./parse.ts";
 
 const BASE = "https://tenkura.n-kishou.co.jp/tk/kanko/kad.html";
-const USAGE = "usage: fetch-index --code=<山のコード> | --file=<UTF-8 HTML>";
+const USAGE =
+  "usage: fetch-index --code=<山のコード> [--type=<カテゴリ>] | --file=<UTF-8 HTML>";
 
 type Result = {
   code: string;
@@ -102,7 +104,18 @@ async function main(): Promise<void> {
 
   if (file !== undefined) {
     // オフライン: iconv で UTF-8 化済みのローカル HTML を解析する (fingerprint 比較・検証用)。
-    html = await Bun.file(file).text();
+    if (!isAbsolute(file)) {
+      exitUsage(
+        `--file は絶対パスで指定する (cwd が scripts になるため): ${file}`,
+        USAGE,
+      );
+    }
+    try {
+      html = await Bun.file(file).text();
+    } catch (e) {
+      console.error(`--file が読めない (${errorReason(e)}): ${file}`);
+      process.exit(1);
+    }
     note = "ローカルファイル";
     if (code === "") {
       code = html.match(/code=(\d+)/)?.[1] ?? "";

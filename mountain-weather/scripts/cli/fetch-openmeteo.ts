@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 import { parseCliArgs } from "./args.ts";
 import {
   buildForecastUrl,

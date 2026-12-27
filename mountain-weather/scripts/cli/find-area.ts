@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 import { parseCliArgs } from "./args.ts";
 import { type AreaData, resolveMunicipality, stripAreaJson } from "./area.ts";
 import { readAsset, writeAsset } from "./asset.ts";
