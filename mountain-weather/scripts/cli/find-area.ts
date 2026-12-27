@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
 import { parseCliArgs } from "./args.ts";
 import { type AreaData, resolveMunicipality, stripAreaJson } from "./area.ts";
+import { readAsset, writeAsset } from "./asset.ts";
+import { cacheNonce } from "./http.ts";
 
 const USAGE =
   "usage: find-area --municipality=<市町村・地区名> [--update] | find-area --update";
@@ -13,8 +15,7 @@ type Asset = { fetchedAt: string; source: string } & AreaData;
 
 /** area.json を取得し、必要部分のみに正規化する。 */
 async function updateAsset(): Promise<Asset> {
-  const nonce = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
-  const res = await fetch(`${SOURCE}?_=${nonce}`, {
+  const res = await fetch(`${SOURCE}?_=${cacheNonce()}`, {
     headers: { "Cache-Control": "no-cache" },
   });
   if (!res.ok) {
@@ -26,29 +27,8 @@ async function updateAsset(): Promise<Asset> {
     source: SOURCE,
     ...data,
   };
-  // Bun.write は既存のファイルを空にせず上書きする。先に消さないと、書き込みが
-  // 途中で失敗したときに新旧が混ざった JSON が残り、readAsset がそれを読めてしまう。
-  const file = Bun.file(ASSET_URL);
-  try {
-    await file.delete();
-  } catch (e) {
-    // 既に無い場合 (初回の生成、並行する --update が先に消した場合) は消す必要が無い。
-    if ((e as { code?: string }).code !== "ENOENT") {
-      throw e;
-    }
-  }
-  await Bun.write(file, JSON.stringify(asset, null, 2) + "\n");
+  await writeAsset(ASSET_URL, asset);
   return asset;
-}
-
-async function readAsset(): Promise<Asset> {
-  try {
-    return JSON.parse(await Bun.file(ASSET_URL).text()) as Asset;
-  } catch {
-    throw new Error(
-      "キャッシュ (assets/jma-area.json) が読めない。--update で生成する。",
-    );
-  }
 }
 
 // 気象庁 area.json のキャッシュから、市町村・地区名で細分区 (class10) と気象台 (office) を検索する。
@@ -71,7 +51,9 @@ async function main(): Promise<void> {
   }
 
   try {
-    const asset = update ? await updateAsset() : await readAsset();
+    const asset = update
+      ? await updateAsset()
+      : await readAsset<Asset>(ASSET_URL, "jma-area.json");
 
     if (municipality === undefined) {
       console.log(

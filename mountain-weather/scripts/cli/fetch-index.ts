@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { parseCliArgs } from "./args.ts";
+import { cacheNonce, fetchDecoded } from "./http.ts";
 import {
   type DayTable,
   fingerprint,
@@ -8,7 +9,6 @@ import {
 } from "./parse.ts";
 
 const BASE = "https://tenkura.n-kishou.co.jp/tk/kanko/kad.html";
-const UA = "Mozilla/5.0";
 const USAGE = "usage: fetch-index --code=<山のコード> | --file=<UTF-8 HTML>";
 
 type Result = {
@@ -20,22 +20,9 @@ type Result = {
   tables: DayTable[];
 };
 
-/** Shift_JIS の kad.html を取得し UTF-8 文字列にデコードする。 */
-async function fetchDecoded(url: string): Promise<string> {
-  const res = await fetch(url, {
-    headers: { "User-Agent": UA, "Cache-Control": "no-cache" },
-  });
-  if (!res.ok) {
-    throw new Error(`取得失敗 (HTTP ${res.status}): ${url}`);
-  }
-  const buf = await res.arrayBuffer();
-  return new TextDecoder("shift-jis").decode(buf);
-}
-
 /** キャッシュ回避のためクエリを付けた URL を作る。 */
 function bustUrl(code: string, type: string): string {
-  const nonce = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
-  return `${BASE}?code=${code}&type=${type}&_=${nonce}`;
+  return `${BASE}?code=${code}&type=${type}&_=${cacheNonce()}`;
 }
 
 /** 取得物が要求した山の登山指数ページか検証する。違えば捏造せず停止する。 */
