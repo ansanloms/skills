@@ -114,10 +114,10 @@ curl -sS -G "${OWNTRACKS_RECORDER_URL:?}/api/0/locations" --data-urlencode 'user
 端末の OwnTracks に `setConfiguration` を MQTT で 1 回送り、位置を送る頻度を切り替える。送る設定は mode ごとに固定で、任意のキーは渡せない。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/monitoring.ts" <move|significant> --user <user> --device <device>
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" monitoring.ts <move|significant> --user <user> --device <device>
 ```
 
-`--config` で skill の `bunfig.toml` を、`--tsconfig-override` で skill の `tsconfig.json` を指定する。どちらも省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。指定しないと利用者のプロジェクトの設定が CLI に適用され、`tsconfig.json` の `paths` によっては CLI の代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みと依存の自動インストールは、skill の `bunfig.toml` の `env = false` と `auto = "disable"` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。
+`--cwd` で bun の cwd を skill の `scripts` にする。省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。付けないと利用者のプロジェクトの設定が CLI に適用され、`tsconfig.json` の `paths` によっては CLI の代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みと依存の自動インストールは、skill の `bunfig.toml` の `env = false` と `auto = "disable"` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。
 
 パスの先頭が `${` で始まる変数の形のまま見えている場合は、skill として読み込まれていない。その場合は `${CLAUDE_SKILL_DIR}` をこの `SKILL.md` があるディレクトリの絶対パスに読み替える。理由: その変数はシェルでは空になる。
 
@@ -153,7 +153,7 @@ curl -sS "${OWNTRACKS_RECORDER_URL:?}/api/0/last" | jq '.[] | {user: .username, 
 1. 次を実行する。依存の導入・env は「送信頻度の切替」と同じである。
 
    ```sh
-   bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/monitoring.ts" report --user <user> --device <device>
+   bun --cwd="${CLAUDE_SKILL_DIR}/scripts" monitoring.ts report --user <user> --device <device>
    ```
 
 2. 次で 20 秒待ってから 1 回だけ読み直す。
