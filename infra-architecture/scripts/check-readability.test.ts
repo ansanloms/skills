@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { fileURLToPath } from "node:url";
 import {
   bboxOfPath,
   type Cell,
@@ -209,3 +210,59 @@ test("integration: bad diagram fires all four checks", async () => {
     "group-cross": 1, // e_ef が vpc を貫く
   });
 });
+
+// ---- CLI -----------------------------------------------------------------
+
+const scriptsDir = fileURLToPath(new URL(".", import.meta.url));
+
+function cli(...args: string[]) {
+  const r = Bun.spawnSync([
+    process.execPath,
+    `--cwd=${scriptsDir}`,
+    "check-readability.ts",
+    ...args,
+  ]);
+  return {
+    exitCode: r.exitCode,
+    stdout: r.stdout.toString(),
+    stderr: r.stderr.toString(),
+  };
+}
+
+test("cli: accepts --option=value", () => {
+  const r = cli(
+    `--drawio=${scriptsDir}testdata/clean.drawio`,
+    `--svg=${scriptsDir}testdata/clean.svg`,
+  );
+  expect(r).toStrictEqual({
+    exitCode: 0,
+    stdout: "OK: 見やすさの幾何チェックで指摘なし\n",
+    stderr: "",
+  });
+});
+
+test.each(["--drawio", "--svg"])("cli: rejects a relative %s path", (flag) => {
+  const paths: Record<string, string> = {
+    "--drawio": `${scriptsDir}testdata/clean.drawio`,
+    "--svg": `${scriptsDir}testdata/clean.svg`,
+  };
+  paths[flag] = "testdata/clean.svg";
+  const r = cli(...Object.entries(paths).flat());
+  expect(r.exitCode).toStrictEqual(2);
+  expect(r.stdout).toStrictEqual("");
+  expect(r.stderr).toStartWith(`error: ${flag} must be an absolute path`);
+});
+
+test.each([[["--legend-id="]], [["--legend-id", ""]], [["--legend-id"]]])(
+  "cli: rejects an empty legend id (%j)",
+  (legend) => {
+    const r = cli(
+      `--drawio=${scriptsDir}testdata/clean.drawio`,
+      `--svg=${scriptsDir}testdata/clean.svg`,
+      ...legend,
+    );
+    expect(r.exitCode).toStrictEqual(2);
+    expect(r.stdout).toStrictEqual("");
+    expect(r.stderr).toStartWith("error: usage:");
+  },
+);

@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 /**
  * check-readability.ts
  *
@@ -21,13 +20,16 @@
  * .drawio の mxGeometry は auto-router の折れ曲がりを含まないため、幾何は必ず SVG から取る。
  * .drawio はセルの意味づけ (種別・接続・所属) だけに使い、両者を id (= data-cell-id) で突き合わせる。
  *
- * Usage:
- *   bun check-readability.ts --drawio diagram.drawio --svg diagram.drawio.svg
- *   bun check-readability.ts --drawio d.drawio --svg d.svg --json
- *   bun check-readability.ts --drawio d.drawio --svg d.svg --legend-id legend
+ * Usage (ファイルは絶対パスで渡す):
+ *   bun --cwd=<scripts> check-readability.ts --drawio /abs/d.drawio --svg /abs/d.drawio.svg
+ *   bun --cwd=<scripts> check-readability.ts --drawio /abs/d.drawio --svg /abs/d.svg --json
+ *   bun --cwd=<scripts> check-readability.ts --drawio /abs/d.drawio --svg /abs/d.svg --legend-id legend
  *
  * 終了コード: ERROR 重大度の指摘が 1 件でもあれば 1、無ければ 0。
  */
+
+import { isAbsolute } from "node:path";
+import { parseArgs } from "node:util";
 
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -57,7 +59,7 @@ function die(msg: string): never {
   process.exit(2);
 }
 
-function parseArgs(argv: string[]): {
+function parseCliArgs(argv: string[]): {
   drawio: string;
   svg: string;
   json: boolean;
@@ -67,24 +69,47 @@ function parseArgs(argv: string[]): {
   let svg = "";
   let json = false;
   let legendId = "legend";
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === "--drawio") {
-      drawio = argv[++i] ?? "";
-    } else if (a === "--svg") {
-      svg = argv[++i] ?? "";
-    } else if (a === "--json") {
+  // strict: true は "-" で始まる値を拒否し、エラー文も parseArgs のものになる。
+  const { tokens } = parseArgs({
+    args: argv,
+    options: {
+      drawio: { type: "string" },
+      svg: { type: "string" },
+      json: { type: "boolean" },
+      "legend-id": { type: "string" },
+    },
+    strict: false,
+    tokens: true,
+  });
+  for (const t of tokens) {
+    const name = t.kind === "option" ? t.name : undefined;
+    const value = t.kind === "option" ? (t.value ?? "") : "";
+    if (name === "drawio") {
+      drawio = value;
+    } else if (name === "svg") {
+      svg = value;
+    } else if (name === "json" && argv[t.index] === "--json") {
       json = true;
-    } else if (a === "--legend-id") {
-      legendId = argv[++i] ?? "";
+    } else if (name === "legend-id") {
+      legendId = value;
     } else {
-      die(`unknown argument: ${a}`);
+      die(`unknown argument: ${argv[t.index]}`);
     }
   }
-  if (!drawio || !svg) {
+  if (!drawio || !svg || !legendId) {
     die(
       "usage: --drawio <file.drawio> --svg <file.svg> [--json] [--legend-id <id>]",
     );
+  }
+  for (const [flag, path] of [
+    ["--drawio", drawio],
+    ["--svg", svg],
+  ]) {
+    if (!isAbsolute(path)) {
+      die(
+        `${flag} must be an absolute path (--cwd moves the working directory to scripts/): ${path}`,
+      );
+    }
   }
   return { drawio, svg, json, legendId };
 }
@@ -542,7 +567,7 @@ export function run(
 // ---- main ----------------------------------------------------------------
 
 async function main() {
-  const { drawio, svg, json, legendId } = parseArgs(process.argv.slice(2));
+  const { drawio, svg, json, legendId } = parseCliArgs(process.argv.slice(2));
   let xmlText: string;
   let svgText: string;
   try {

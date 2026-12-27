@@ -34,18 +34,13 @@ PNG 目視は描画の破綻 (アイコンの空表示・豆腐・テキスト�
 drawio -x -f svg -e -o diagram.drawio.svg diagram.drawio --disable-gpu --no-sandbox
 
 # 幾何チェック
-bun --config=scripts/bunfig.toml --tsconfig-override=scripts/tsconfig.json scripts/check-readability.ts \
-  --drawio diagram.drawio --svg diagram.drawio.svg
-```
-
-`--config` で skill の `bunfig.toml` を、`--tsconfig-override` で skill の `tsconfig.json` を指定する。どちらも省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。指定しないと、利用者のプロジェクトの設定がチェッカに適用される。`tsconfig.json` の `paths` によっては、チェッカの代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。
-
-スクリプトは skill 配下の絶対パス、対象ファイルは任意の絶対パスで渡せる。図が skill 外のディレクトリにある場合は両方とも絶対パスで指定する。cwd は呼び出し元のまま変わらず、`--drawio`/`--svg` の相対パスは呼び出し元基準で解決される。
-
-```bash
-bun --config="<skill の絶対パス>/scripts/bunfig.toml" --tsconfig-override="<skill の絶対パス>/scripts/tsconfig.json" "<skill の絶対パス>/scripts/check-readability.ts" \
+bun --cwd="<skill の絶対パス>/scripts" check-readability.ts \
   --drawio /path/to/diagram.drawio --svg /path/to/diagram.drawio.svg
 ```
+
+`--cwd` は省かず、スクリプト名より前に書く。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。`--cwd` で cwd を skill の `scripts` にすると、読まれるのは skill の設定になる。スクリプト名より後ろに書くと cwd は切り替わらず、呼び出し元の cwd にある同名のファイルが実行されうる。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。
+
+cwd が `scripts` に変わるため、`--drawio`/`--svg` は絶対パスで渡す。相対パスは終了コード 2 で拒否する。
 
 オプション。
 
@@ -56,13 +51,13 @@ bun --config="<skill の絶対パス>/scripts/bunfig.toml" --tsconfig-override="
 
 ## 出力例
 
-入力は `scripts/testdata/` の fixture で、`<skill>` は skill ディレクトリの絶対パス、cwd は `/tmp`。
+入力は `scripts/testdata/` の fixture。
 
 ### 指摘なし (終了コード 0)
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
-  --drawio <skill>/scripts/testdata/clean.drawio --svg <skill>/scripts/testdata/clean.svg
+bun --cwd="<skill の絶対パス>/scripts" check-readability.ts \
+  --drawio "<skill の絶対パス>/scripts/testdata/clean.drawio" --svg "<skill の絶対パス>/scripts/testdata/clean.svg"
 ```
 
 ```text
@@ -74,8 +69,8 @@ OK: 見やすさの幾何チェックで指摘なし
 `bad.drawio` は 4 観点すべてに違反する fixture。
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
-  --drawio <skill>/scripts/testdata/bad.drawio --svg <skill>/scripts/testdata/bad.svg
+bun --cwd="<skill の絶対パス>/scripts" check-readability.ts \
+  --drawio "<skill の絶対パス>/scripts/testdata/bad.drawio" --svg "<skill の絶対パス>/scripts/testdata/bad.svg"
 ```
 
 ```text
@@ -93,8 +88,8 @@ bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/
 上の `bad` に `--json` を付けた。`findings` は 5 件中 2 件だけを載せ、残りは省略した。
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
-  --drawio <skill>/scripts/testdata/bad.drawio --svg <skill>/scripts/testdata/bad.svg --json
+bun --cwd="<skill の絶対パス>/scripts" check-readability.ts \
+  --drawio "<skill の絶対パス>/scripts/testdata/bad.drawio" --svg "<skill の絶対パス>/scripts/testdata/bad.svg" --json
 ```
 
 ```json
@@ -121,10 +116,10 @@ bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/
 
 ### 入力エラー (終了コード 2)
 
-存在しないファイルを渡した場合と、引数が無い場合。error・warn の指摘による終了コード 1 とは区別される。
+存在しないファイルを渡した場合、相対パスを渡した場合、引数が無い場合。error・warn の指摘による終了コード 1 とは区別される。
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts" \
+bun --cwd="<skill の絶対パス>/scripts" check-readability.ts \
   --drawio /tmp/none.drawio --svg /tmp/none.svg
 ```
 
@@ -133,7 +128,16 @@ error: cannot read drawio file: /tmp/none.drawio
 ```
 
 ```bash
-bun --config="<skill>/scripts/bunfig.toml" --tsconfig-override="<skill>/scripts/tsconfig.json" "<skill>/scripts/check-readability.ts"
+bun --cwd="<skill の絶対パス>/scripts" check-readability.ts \
+  --drawio diagram.drawio --svg diagram.drawio.svg
+```
+
+```text
+error: --drawio must be an absolute path (--cwd moves the working directory to scripts/): diagram.drawio
+```
+
+```bash
+bun --cwd="<skill の絶対パス>/scripts" check-readability.ts
 ```
 
 ```text
