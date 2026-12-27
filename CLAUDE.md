@@ -97,13 +97,13 @@ empirical-prompt-tuning のシナリオと要件チェックリストは、`eval
 
 日本語の markdown は skill `yomiyasu` で推敲した後、skill `ja-tech-proofread` で推敲する。順序はこの通りに固定する。yomiyasu は文の構造と語の選び方を書き換え、ja-tech-proofread は textlint の表記規則で最終形を揃える。逆順にすると、yomiyasu の書き換えが持ち込んだ表記規則の違反が残る。
 
-yomiyasu の lint スクリプトは Python 製で、実行には `python3` が要る。ja-tech-proofread は機械層 (textlint + oxfmt) を含む。既定の fix モードは修正を skill 内で完結させる (著者の判断が要る箇所はその場で確認される)。変更したファイルを列挙して渡す。一括で見たい場合も対象ファイルを列挙する (ディレクトリ走査はしない)。
+yomiyasu の lint スクリプトは Python 製で、実行には `python3` が要る。ja-tech-proofread は機械層 (textlint + `bun fmt`) を含む。既定の fix モードは修正を skill 内で完結させる (著者の判断が要る箇所はその場で確認される)。変更したファイルを列挙して渡す。一括で見たい場合も対象ファイルを列挙する (ディレクトリ走査はしない)。
 
 skill の `scripts/` (TS・設定) を変更したら、そのディレクトリの lint task を通す。lint task は bun へ移した skill では `bun run lint`、npm の skill では `npm run lint` で実行する。
 
 機械層だけを直接使う場合の起動コマンドは `ja-tech-proofread/scripts/README.md` にある。
 
-rule の有効・無効と options は `ja-tech-proofread/scripts/.textlintrc.json` が定め、各値の理由は `ja-tech-proofread/scripts/README.md` にある。機械層の正本はリポジトリ内の `ja-tech-proofread/scripts`。依存 (textlint、4 preset、proofdict、oxfmt 等) は npm registry から入り、Dependabot が追う。preset のバージョンを上げるときは、rule 名が変わっていないかを確かめるため `ja-tech-proofread/scripts` で `npm test` を通す。
+rule の有効・無効と options は `ja-tech-proofread/scripts/.textlintrc.json` が定め、各値の理由は `ja-tech-proofread/scripts/README.md` にある。機械層の正本はリポジトリ内の `ja-tech-proofread/scripts`。依存 (textlint、4 preset、proofdict 等) は npm registry から入り、Dependabot が追う。preset のバージョンを上げるときは、rule 名が変わっていないかを確かめるため `ja-tech-proofread/scripts` で `bun test` を通す。
 
 TS を含む skill の `scripts/` は各ディレクトリの設定で自己完結している。各ディレクトリで、bun へ移した skill は `bun run lint`/`bun run fix`、npm の skill は `npm run lint`/`npm run fix` を実行する。初回はそのディレクトリで `bun ci` または `npm ci` を実行して devDependencies を入れる。root に共通の設定・task は無い。
 

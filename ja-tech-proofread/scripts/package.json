@@ -3,25 +3,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
-    "lint": "oxlint && oxfmt --check && tsc --noEmit",
-    "fix": "oxlint --fix && oxfmt"
+    "test": "bun test",
+    "lint": "bun lint --no-script && bun fmt --check && bun check",
+    "fix": "bun lint --no-script --fix && bun fmt"
   },
   "dependencies": {
     "@proofdict/textlint-rule-proofdict": "3.1.2",
     "@textlint-ja/textlint-rule-preset-ai-writing": "1.7.2",
-    "oxfmt": "0.83.0",
     "textlint": "16.1.4",
     "textlint-rule-preset-ja-spacing": "3.1.0",
     "textlint-rule-preset-ja-technical-writing": "12.1.0",
     "textlint-rule-preset-jtf-style": "3.1.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
-    "oxlint": "1.98.0",
-    "typescript": "7.0.2"
+    "@types/bun": "1.5.0"
   },
   "engines": {
-    "node": ">=24"
+    "bun": ">=1.5"
   }
 }
