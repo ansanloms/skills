@@ -11,7 +11,7 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "types": ["node"],
+    "types": ["bun"],
     "erasableSyntaxOnly": true
   },
   "include": ["*.ts"]

@@ -4,7 +4,7 @@ description: >-
   日本語で書かれた技術文書 (README・設計文書・ルール文書・skill 本文・PR 本文等の markdown) を、ファイルパスまたは貼り付け本文で受け取って推敲し、段落と論証の構成・箇条書き項目の書き方・行構造 (1 行 1 段落)・文の一義性・語彙・事実と意見の区別を点検する。
   既定 (fix モード) では修正を skill の中で完結させる。本文だけから決まる修正は構成の変更も含めて直接適用し、著者の判断が要る箇所はその場で選択肢を提示して確認してから適用する。args で lint モードを指定すると指摘のみを返す。
   「推敲して」「読みにくい箇所を指摘して」「文章をレビューして」と頼まれたとき、または文書を書き上げて確認する段階で使う。
-  表記・文法の機械判定と markdown の整形は skill 内のスクリプトが textlint (ja-technical-writing・ja-spacing・jtf-style・ai-writing の各 preset と proofdict) と oxfmt で実行して機械層として取り込み、実行できない場合は実行不可として報告して意味層だけを行う。
+  表記・文法の機械判定と markdown の整形は skill 内のスクリプトが textlint (ja-technical-writing・ja-spacing・jtf-style・ai-writing の各 preset と proofdict) と bun fmt で実行して機械層として取り込み、実行できない場合は実行不可として報告して意味層だけを行う。
   skill 自身による表記・文法の判定 (機械判定は上記のスクリプトが担う)、文体の指定、要約・翻訳・執筆の代行、コードやコメントのレビュー、英語文書には使わない。
 ---
 
@@ -35,41 +35,54 @@ Skill ツールの `args` を次の文法で解釈する。
 - `path...`: 対象ファイルの絶対パス。省略時は会話で指定された対象 (ファイルパスまたは貼り付けられた本文) を使う。
   - 出力先の指定: 依頼に報告の置き場所の指定があれば、「報告書式」節の「出力先」に従う (指定は常にディレクトリ)。
   - 複数対象: 複数渡された場合は、機械層の実行・推敲・報告をファイルごとに分けて行い、会話にはファイルごとに 1 行ずつ返す。
-  - 範囲指定: 見出し名や行範囲の指定があればその範囲だけを見る。範囲指定があっても機械層 (textlint と oxfmt) はファイル全体に効き、範囲外の自動修正も集計の M に含める。
+  - 範囲指定: 見出し名や行範囲の指定があればその範囲だけを見る。範囲指定があっても機械層 (textlint と `bun fmt`) はファイル全体に効き、範囲外の自動修正も集計の M に含める。
   - 貼り付け本文: 貼り付け本文が対象の場合は、報告ファイルと同じ出力ディレクトリ (「報告書式」節。1 回の実行で 1 回だけ確保する) に `input-<YYYYMMDD-HHMMSS>.md` として書き出し、以後はそのファイルを対象として扱う。報告の書き方は「報告書式」節の「貼り付け本文との差分」に従う。報告ファイルは同じタイムスタンプで `proofread-input-<YYYYMMDD-HHMMSS>.md` とする。
 
 description による自動発動で `args` が無い場合は、mode を `fix`、path を会話文脈から取る。
 
 ### スクリプトの場所
 
-機械層は `scripts/` の textlint で実行する。`<scripts の絶対パス>` は、この `SKILL.md` があるディレクトリの下の `scripts` ディレクトリの絶対パスである。理由: 読んでいる `SKILL.md` と同じ場所の `scripts` を使うので、隔離 worktree や配布先の複製でも、本文と機械層が同じ時点の内容で揃う。
+機械層は `scripts/` の textlint と `bun fmt` で実行する。`scripts` ディレクトリは `${CLAUDE_SKILL_DIR}/scripts` である。理由: 読んでいる `SKILL.md` と同じ場所の `scripts` を使うので、隔離 worktree や配布先の複製でも、本文と機械層が同じ時点の内容で揃う。`scripts/README.md` のコマンド例の `<scripts の絶対パス>` はこのディレクトリを指す。
 
-実行のたびに 1 回だけ解決し、以後は結果をリテラルで書き下す。理由: エージェントのシェルは呼び出しごとに cwd と変数を失う。使う前にそのディレクトリに `package.json` があることを確かめ、無ければ実際の配置先を確かめる。見つからないときは推測でパスを組み立てず、機械層を「実行不可 (scripts 未検出)」として手順 1 へ進む。内部動作は `scripts/README.md` を参照。
+パスの先頭が `${` で始まる変数の形のまま見えている場合は、skill として読み込まれていない。その場合は `${CLAUDE_SKILL_DIR}` をこの `SKILL.md` があるディレクトリの絶対パスに読み替える。理由: その変数はシェルでは空になる。
 
-実行環境: Node.js 24 以上が必要。依存 (textlint、rule、oxfmt) は `<scripts>/node_modules` が無いときに `npm ci --omit=dev --prefix "<scripts>"` で入れる。対象ファイルは絶対パスで渡す。
+パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルは呼び出しごとに cwd と変数を失う。使う前にそのディレクトリに `package.json` があることを確かめ、無ければ実際の配置先を確かめる。見つからないときは推測でパスを組み立てず、機械層を「実行不可 (scripts 未検出)」として手順 1 へ進む。内部動作は `scripts/README.md` を参照。
+
+textlint と整形の `--config="…/bunfig.toml"`、textlint の `--tsconfig-override`、整形の `--no-script` は省かない。`--config="…/bunfig.toml"` は `bun` の直後に、`--tsconfig-override` はスクリプトのパスより前に置く。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。`tsconfig.json` の `paths` によっては textlint の代わりに利用者のプロジェクトのファイルが実行される。`bunfig.toml` の `[fmt]` は `.oxfmtrc.json` より優先して整形に適用される。`bun fmt` は cwd の `package.json` に `fmt` script があると、整形の代わりにそれを実行する。
+
+実行環境: Bun 1.5 以上が必要。対象ファイルは絶対パスで渡す。
+
+依存 (textlint、rule) は `${CLAUDE_SKILL_DIR}/scripts/node_modules` が無いときに次のコマンドで入れる。導入は手順 0 の準備で Bun のバージョンを確かめた後に行う。理由: 1.5 未満の Bun で依存を入れない。
+
+```sh
+bun install --production --omit optional --cwd "${CLAUDE_SKILL_DIR}/scripts"
+```
 
 ## 手順
 
 0. 機械層。対象が複数なら path ごとに行う。
-   - 準備: `<scripts>/node_modules/textlint/package.json` の `version` (実際に読み込まれる版) を控え、報告ヘッダに使う。読めなければ機械層は実行不可 (依存未導入)。
-   - 出力: 出力 O・O1・O2 はコマンドの標準出力と標準エラーを合わせたもの (`2>&1`) とする。実行環境の警告行 (Node の DeprecationWarning 等) も含めてそのまま扱う。色などの ANSI 制御コードは除く。
+   - 準備:
+     - `bun --version` を 1 回実行し、出力 (`1.5.0` の形) のメジャーとマイナーを数値として比べる。1.5 未満なら機械層を「実行不可 (Bun のバージョン不足)」、`bun` が見つからなければ「実行不可 (bun 未検出)」とする。理由: 1.5 未満には組み込みの `bun fmt` が無いバージョンがあり、そのバージョンでは `bun fmt` が cwd の `package.json` の script として解釈される。
+     - 上の実行不可の場合は textlint も整形も呼ばず、報告に「実行不可 (理由)」、集計に「機械層 (実行不可)」と書いて手順 1 へ進む。
+     - `${CLAUDE_SKILL_DIR}/scripts/node_modules/textlint/package.json` の `version` (実際に読み込まれる版) を控え、報告ヘッダに使う。読めなければ機械層は実行不可 (依存未導入)。
+   - 出力: 出力 O・O1・O2 はコマンドの標準出力と標準エラーを合わせたもの (`2>&1`) とする。実行環境の警告行 (DeprecationWarning 等) も含めてそのまま扱う。色などの ANSI 制御コードは除く。
    - 取得形: 取得はパイプを使わず `<コマンド> > <一時ファイル> 2>&1; rc=$?` の形で行い、終了コードを先に確保してから一時ファイルの ANSI 制御コードを除く。理由: パイプに流すと終了コードを失う。
    - コマンドの記録: 実行したコマンドは実行順にすべて (`lint` は 2 本、`fix` は 3 本) 報告ヘッダに列挙する。略記せず、例と同じく全文で書く。理由: 報告だけを読む人が再実行できる。
-   - `lint` モード: (a) `npx --no --prefix "<scripts>" -- textlint --config "<scripts>/.textlintrc.json" --ignore-path "<scripts>/.ignore-none" <path>` を実行して出力 O と終了コードを得て、(b) `npx --no --prefix "<scripts>" -- oxfmt -c "<scripts>/.oxfmtrc.json" --ignore-path "<scripts>/.ignore-none" --check <path>` を実行して整形差分の有無を得る。自動修正の件数 M は 0。
+   - `lint` モード: (a) `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/node_modules/textlint/bin/textlint.js" --config "${CLAUDE_SKILL_DIR}/scripts/.textlintrc.json" --ignore-path "${CLAUDE_SKILL_DIR}/scripts/.ignore-none" <path>` を実行して出力 O と終了コードを得て、(b) `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" fmt --no-script --no-editorconfig --config="${CLAUDE_SKILL_DIR}/scripts/.oxfmtrc.json" --ignore-path="${CLAUDE_SKILL_DIR}/scripts/.ignore-none" --check <path>` を実行して整形差分の有無を得る。自動修正の件数 M は 0。
    - `fix` モード:
      - (a) `--fix` 付きの textlint を実行して出力 O1 から M を取る (`✔ Fixed N problem` または `✔ Fixed N problems` の行があれば N、無ければ 0。1 件のときは単数形で出る。例: `✔ Fixed 1 problem`)。O1 に該当行が無くても O1 はそのまま報告に貼り、末尾に「自動修正 0 件」と書く。
-     - (b) 対象のハッシュ (`md5sum`) を取ってから `npx --no --prefix "<scripts>" -- oxfmt -c "<scripts>/.oxfmtrc.json" --ignore-path "<scripts>/.ignore-none" <path>` を実行し、直後にもう 1 度ハッシュを取って整形の有無を決める。
-     - (c) `npx --no --prefix "<scripts>" -- textlint --config "<scripts>/.textlintrc.json" --ignore-path "<scripts>/.ignore-none" <path>` (`--fix` 無し) を実行して出力 O2 を得る。
-   - O1 の扱い: O1 は実行可否の判定にだけ使い、`No rules found` または `npx canceled due to missing packages` を含めば実行不可として (b) (c) は行わない。指摘件数の分類は O または O2 (それぞれ `lint`、`fix`) にだけ当てる。解釈・要約・再判定はしない。
-   - 実行不可: 出力に `No rules found` を含む、出力に `npx canceled due to missing packages` を含む (`<scripts>/node_modules` が無い。終了コードは 1)、または textlint の終了コードが 2 以上 (対象が見つからない場合の `Not found target files` 等)。終了コードを見るのは `lint` の (a) と `fix` の (c) だけで、`fix` の (a) は残件があっても 0 で終わるため、終了コードを判定に使わない。報告には「実行不可 (理由)」と書き、以降の手順は続行する。
+     - (b) 対象のハッシュ (`md5sum`) を取ってから `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" fmt --no-script --no-editorconfig --config="${CLAUDE_SKILL_DIR}/scripts/.oxfmtrc.json" --ignore-path="${CLAUDE_SKILL_DIR}/scripts/.ignore-none" <path>` を実行し、直後にもう 1 度ハッシュを取って整形の有無を決める。
+     - (c) `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/node_modules/textlint/bin/textlint.js" --config "${CLAUDE_SKILL_DIR}/scripts/.textlintrc.json" --ignore-path "${CLAUDE_SKILL_DIR}/scripts/.ignore-none" <path>` (`--fix` 無し) を実行して出力 O2 を得る。
+   - O1 の扱い: O1 は実行可否の判定にだけ使い、`No rules found` または `error: Module not found` を含めば実行不可として (b) (c) は行わない。指摘件数の分類は O または O2 (それぞれ `lint`、`fix`) にだけ当てる。解釈・要約・再判定はしない。
+   - 実行不可: 出力に `No rules found` を含む、出力に `error: Module not found` を含む (`${CLAUDE_SKILL_DIR}/scripts/node_modules` が無い。終了コードは 1)、または textlint の終了コードが 2 以上 (対象が見つからない場合の `Not found target files` 等)。終了コードを見るのは `lint` の (a) と `fix` の (c) だけである。`fix` の (a) の終了コードは判定に使わない。理由: 残件の有無を表さない (自動修正をして error が残れば 1、自動修正が 0 件なら残件があっても 0)。報告には「実行不可 (理由)」と書き、以降の手順は続行する。
    - 指摘あり: 上記以外で終了コードが 1。残り件数 K は `✖ N problem` または `✖ N problems` の行の N (1 件のときは単数形で出る)。
    - 0 件:
      - 終了コードが 0。warning や info の行だけが出ていても 0 件とする。K は 0。
      - 報告には出力をそのまま貼った上で「指摘 0 件 (終了コード 0)」と書く。
-   - 整形: `oxfmt` は skill 自身の設定 (`scripts/.oxfmtrc.json`。`proseWrap: preserve`、コードフェンス内は整形しない `embeddedLanguageFormatting: off`) で動き、対象が属するプロジェクトの fmt 設定と除外は見ない。書き込みモード (`--check` 無し) が 0 以外で終わった場合、`--check` が 0 と 1 以外の終了コードで終わった場合 (終了コード 2 は対象が見つからない等。`--check` の終了コード 1 は整形差分あり)、または出力に `npx canceled due to missing packages` を含む場合 (依存未導入) は、整形は実行不可とし「整形: 実行不可 (理由)」と書き、textlint の結果はそのまま扱う。対象が見つからない場合は、終了コード 2 で `Expected at least one target file. All matched files may have been excluded by ignore rules.` の行が出る。
+   - 整形: `bun fmt` は skill 自身の設定 (`scripts/.oxfmtrc.json`。`proseWrap: preserve`、コードフェンス内は整形しない `embeddedLanguageFormatting: off`) で動き、対象が属するプロジェクトの fmt 設定・`.editorconfig` と除外は見ない。書き込みモード (`--check` 無し) が 0 以外で終わった場合、`--check` が 0 と 1 以外の終了コードで終わった場合 (終了コード 2 は対象が見つからない等。`--check` の終了コード 1 は整形差分あり) は、整形は実行不可とし「整形: 実行不可 (理由)」と書き、textlint の結果はそのまま扱う。対象が見つからない場合は、終了コード 2 で `Expected at least one target file. All matched files may have been excluded by ignore rules.` の行が出る。
    - 集計:
      - 集計の機械層は「自動修正 M 件、整形あり、残り K 件」または「自動修正 M 件、整形なし、残り K 件」と書く。
-     - 整形の有無は `fix` モードでは (b) の前後のハッシュが異なれば「整形あり」とする。理由: 書き込みモードは変更を通知しない。`lint` モードでは、上の実行不可に当たらない場合に限り、`oxfmt --check` の終了コードが 1 なら「整形あり」、0 なら「整形なし」。
+     - 整形の有無は `fix` モードでは (b) の前後のハッシュが異なれば「整形あり」とする。理由: 書き込みモードは変更を通知しない。`lint` モードでは、上の実行不可に当たらない場合に限り、`bun fmt --check` の終了コードが 1 なら「整形あり」、0 なら「整形なし」。
      - 実行不可のときは「機械層 (実行不可)」と書く。整形の語はこの 2 値だけを使い、「整形差分あり」等の別表現は使わない。
      - 機械層の実行はこの手順 0 の 1 回だけで、報告の値はこの時点のもの。手順 4 の適用後に textlint を再実行してもよいが、その結果は報告に載せず、新たな指摘が出た場合は該当する適用を戻す。
 1. 節の分割と種別判定。
@@ -199,7 +212,7 @@ lint が意図的に開けた穴を意味の側から判定する群。lint の 
 集計: 機械層 (自動修正 2 件、整形なし、残り 2 件)、適用 2 件、要判断 1 件
 ```
 
-整形と提示手段 (エディタで開く等) は呼び出し側が決める。skill は報告ファイルを整形しない (oxfmt は対象ファイルにだけ掛ける)。表は markdown として成立していればよい。
+整形と提示手段 (エディタで開く等) は呼び出し側が決める。skill は報告ファイルを整形しない (`bun fmt` は対象ファイルにだけ掛ける)。表は markdown として成立していればよい。
 
 ### 例 (fix モード、ファイル対象)
 
@@ -212,9 +225,9 @@ lint が意図的に開けた穴を意味の側から判定する群。lint の 
 - モード: fix
 - 実行日時: 2026-11-25 15:33
 - 機械層 (実行順):
-  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- textlint --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" --fix /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
-  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- oxfmt -c "/home/user/dev/skills/ja-tech-proofread/scripts/.oxfmtrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
-  - `npx --no --prefix "/home/user/dev/skills/ja-tech-proofread/scripts" -- textlint --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `bun --config="/home/user/dev/skills/ja-tech-proofread/scripts/bunfig.toml" --tsconfig-override="/home/user/dev/skills/ja-tech-proofread/scripts/tsconfig.json" "/home/user/dev/skills/ja-tech-proofread/scripts/node_modules/textlint/bin/textlint.js" --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" --fix /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `bun --config="/home/user/dev/skills/ja-tech-proofread/scripts/bunfig.toml" fmt --no-script --no-editorconfig --config="/home/user/dev/skills/ja-tech-proofread/scripts/.oxfmtrc.json" --ignore-path="/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `bun --config="/home/user/dev/skills/ja-tech-proofread/scripts/bunfig.toml" --tsconfig-override="/home/user/dev/skills/ja-tech-proofread/scripts/tsconfig.json" "/home/user/dev/skills/ja-tech-proofread/scripts/node_modules/textlint/bin/textlint.js" --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
 - textlint: textlint@15.8.0
 - 集計: 機械層 (自動修正 2 件、整形なし、残り 2 件)、適用 2 件、要判断 1 件
 
@@ -290,8 +303,8 @@ L5 の削除した 1 文は、2 回目の textlint が出した 2 件 (`max-ten`
 
 ### lint モードとの差分
 
-- 「## 機械層」は「### 実行」と「### 整形」の 2 ブロックだけ。「### 実行」は textlint 1 回の出力と分類行、「### 整形」は `oxfmt --check` の出力と「整形あり」または「整形なし」を置く。「1 回目 (--fix)」「2 回目」は置かない。
-- ヘッダの「機械層 (実行順)」は textlint と `oxfmt --check` の 2 本。
+- 「## 機械層」は「### 実行」と「### 整形」の 2 ブロックだけ。「### 実行」は textlint 1 回の出力と分類行、「### 整形」は `bun fmt --check` の出力と「整形あり」または「整形なし」を置く。「1 回目 (--fix)」「2 回目」は置かない。
+- ヘッダの「機械層 (実行順)」は textlint と `bun fmt --check` の 2 本。
 - 「## 適用した修正」節を置かず、集計から「適用」を落として「集計: 機械層 (自動修正 0 件、整形なし、残り K 件)、指摘 U 件 (整形があれば「整形あり」)」とする。
 - 適用群 (L3〜L5・S・H・R) の指摘も「指摘 (未適用)」表に載せる。
 - 「指摘 (未適用)」表の列は箇所/節種別/ID/問題/修正案とする。

@@ -9,35 +9,6 @@ on:
 permissions: {}
 
 jobs:
-  lint:
-    name: lint (${{ matrix.dir }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        # scripts/ に lint task を持つ skill を足したら、ここと
-        # .github/dependabot.yml の npm の update ブロック (skill ごとに 1 つ) の両方に足す。
-        # bun へ移した skill は、lint-bun の matrix と bun の update ブロックに足す。
-        dir:
-          - ja-tech-proofread/scripts
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Install dependencies
-        run: npm ci
-        working-directory: ${{ matrix.dir }}
-      - name: Lint
-        run: npm run lint
-        working-directory: ${{ matrix.dir }}
-
   lint-bun:
     name: lint (${{ matrix.dir }})
     runs-on: ubuntu-latest
@@ -47,7 +18,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # scripts/ に lint task を持つ skill を足したら、ここと
+        # .github/dependabot.yml の bun の update ブロック (skill ごとに 1 つ) の両方に足す。
         dir:
+          - ja-tech-proofread/scripts
           - mountain-weather/scripts
           - infra-architecture/scripts
           - google-health/scripts

@@ -21,6 +21,16 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: "bun"
+    directory: "/ja-tech-proofread/scripts"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      bun-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: "bun"
     directory: "/mountain-weather/scripts"
     schedule:
       interval: "weekly"
@@ -38,16 +48,6 @@ updates:
       default-days: 7
     groups:
       bun-dependencies:
-        patterns:
-          - "*"
-  - package-ecosystem: "npm"
-    directory: "/ja-tech-proofread/scripts"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-    groups:
-      npm-dependencies:
         patterns:
           - "*"
   - package-ecosystem: "github-actions"
