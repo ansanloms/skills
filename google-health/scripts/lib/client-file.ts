@@ -5,10 +5,8 @@
  */
 import { mkdir, open, rename, unlink } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-
-/** この package の scripts ディレクトリ (エラー文のコマンド案内用)。 */
-const SCRIPTS_DIR = resolve(import.meta.dirname, "..");
+import { dirname } from "node:path";
+import { startCommand } from "./command.ts";
 
 export type ClientCredentials = {
   clientId: string;
@@ -62,7 +60,7 @@ export async function readClientFile(path: string): Promise<ClientCredentials> {
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
       throw new Error(
-        `OAuth client が未設定 (${path} が読めない)。先に \`bun --config="${SCRIPTS_DIR}/bunfig.toml" --tsconfig-override="${SCRIPTS_DIR}/tsconfig.json" "${SCRIPTS_DIR}/cli/auth-setup.ts" --oauth-client-file <ダウンロードした JSON>\` を実行する`,
+        `OAuth client が未設定 (${path} が読めない)。先に \`${startCommand("auth-setup")} --oauth-client-file <ダウンロードした JSON>\` を実行する`,
         { cause: e },
       );
     }

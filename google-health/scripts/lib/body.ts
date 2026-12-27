@@ -56,3 +56,12 @@ export function checkOperationDone(text: string): string | undefined {
   }
   return undefined;
 }
+
+/** Operation の応答本文を stdout へ出し、`done` が false なら警告を stderr へ出す。`error` があれば出力後に例外。 */
+export function printOperation(text: string): void {
+  console.log(text);
+  const warning = checkOperationDone(text);
+  if (warning !== undefined) {
+    console.error(warning);
+  }
+}

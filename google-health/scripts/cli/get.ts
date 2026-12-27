@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Google Health API の dataPoint 1 件 (GET <name>) を取得し、応答をそのまま標準出力へ出す
-import { parseCliArgs } from "../lib/args.ts";
+import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
 import { getValidToken } from "../lib/token-file.ts";
 import { API_BASE, request } from "../lib/api.ts";
@@ -12,8 +12,7 @@ const { positionals } = parseCliArgs({}, USAGE, true);
 
 const name = positionals[0];
 if (name === undefined) {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 
 try {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // Google Cloud からダウンロードした OAuth client の JSON (Desktop app 型) を検査し、以後のコマンドが読む場所へ取り込む。初回に 1 回だけ実行する
-import { parseCliArgs } from "../lib/args.ts";
+import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { clientPath } from "../lib/config.ts";
 import { importClientFile } from "../lib/client-file.ts";
 
@@ -16,8 +16,7 @@ const { values } = parseCliArgs(
 
 const src = values["oauth-client-file"];
 if (src === undefined || src === "") {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 
 try {

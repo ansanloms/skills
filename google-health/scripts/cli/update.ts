@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 // Google Health API の dataPoint 1 件を PATCH <name> で更新し、応答をそのまま標準出力へ出す
-import { parseCliArgs } from "../lib/args.ts";
+import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
 import { getValidToken } from "../lib/token-file.ts";
-import { checkOperationDone, parseBodyArg, readBodyArg } from "../lib/body.ts";
+import { parseBodyArg, printOperation, readBodyArg } from "../lib/body.ts";
 import { API_BASE, request } from "../lib/api.ts";
 
 const USAGE =
@@ -23,8 +23,7 @@ const { values, positionals } = parseCliArgs(
 const name = positionals[0];
 const { body, "update-mask": updateMask } = values;
 if (name === undefined) {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 if (body === undefined) {
   console.error("usage: --body は必須 ('-' で標準入力から読む)");
@@ -46,11 +45,7 @@ try {
     "PATCH",
     parsed,
   );
-  console.log(text);
-  const warning = checkOperationDone(text);
-  if (warning !== undefined) {
-    console.error(warning);
-  }
+  printOperation(text);
 } catch (e) {
   console.error(e instanceof Error ? e.message : String(e));
   process.exit(1);
