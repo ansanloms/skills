@@ -28,8 +28,7 @@ if (port === undefined) {
 
 const code = positionals[0];
 if (code === undefined) {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 
 try {

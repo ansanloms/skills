@@ -3,13 +3,11 @@
  */
 import { open, rename, unlink } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
+import { startCommand } from "./command.ts";
 import type { TokenConfig } from "./config.ts";
 import type { ExchangeCodeResponse, RefreshResponse } from "./oauth.ts";
 import { refreshToken as requestRefreshToken } from "./oauth.ts";
-
-/** この package の scripts ディレクトリ (エラー文のコマンド案内用)。 */
-const SCRIPTS_DIR = resolve(import.meta.dirname, "..");
 
 export type StoredToken = {
   access_token: string;
@@ -47,7 +45,7 @@ export async function readTokenFile(path: string): Promise<StoredToken> {
   }
   if (text.length === 0) {
     throw new Error(
-      `トークンファイル (${path}) が空。未認可の可能性がある。\`bun --config="${SCRIPTS_DIR}/bunfig.toml" --tsconfig-override="${SCRIPTS_DIR}/tsconfig.json" "${SCRIPTS_DIR}/cli/auth.ts"\` を実行する (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
+      `トークンファイル (${path}) が空。未認可の可能性がある。\`${startCommand("auth")}\` を実行する (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
     );
   }
   let body: unknown;
@@ -139,7 +137,7 @@ export async function writeTokenFile(
             { cause: e },
           );
         }
-        await new Promise((resolve) => setTimeout(resolve, intervalMs));
+        await Bun.sleep(intervalMs);
         continue;
       }
       throw new Error(
@@ -250,7 +248,7 @@ export async function getValidToken(
     throw new Error(
       `アクセストークンの更新に失敗した (${
         e instanceof Error ? e.message : String(e)
-      })。refresh_token が失効している可能性がある。\`bun --config="${SCRIPTS_DIR}/bunfig.toml" --tsconfig-override="${SCRIPTS_DIR}/tsconfig.json" "${SCRIPTS_DIR}/cli/auth.ts"\` で再認可すること (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
+      })。refresh_token が失効している可能性がある。\`${startCommand("auth")}\` で再認可すること (localhost に届かない端末では auth-url と token <code> の組み合わせ)。`,
       { cause: e },
     );
   }

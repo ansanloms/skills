@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 // Google Health API の dataPoints (POST .../dataTypes/<type>/dataPoints) へ 1 件登録し、応答 (Operation) をそのまま標準出力へ出す
-import { parseCliArgs } from "../lib/args.ts";
+import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
 import { getValidToken } from "../lib/token-file.ts";
-import { checkOperationDone, parseBodyArg, readBodyArg } from "../lib/body.ts";
-import { API_BASE, request } from "../lib/api.ts";
+import { parseBodyArg, printOperation, readBodyArg } from "../lib/body.ts";
+import { dataPointsUrl, request } from "../lib/api.ts";
 
 const USAGE = "usage: create <dataType> --body='<JSON>' (または --body=-)";
 
@@ -20,8 +20,7 @@ const { values, positionals } = parseCliArgs(
 const dataType = positionals[0];
 const { body } = values;
 if (dataType === undefined) {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 if (body === undefined) {
   console.error("usage: --body は必須 ('-' で標準入力から読む)");
@@ -33,14 +32,10 @@ try {
 
   const config = await loadTokenConfig();
   const token = await getValidToken(config);
-  const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints`;
+  const url = dataPointsUrl(dataType);
   const text = await request(url, token.access_token, "POST", parsed);
 
-  console.log(text);
-  const warning = checkOperationDone(text);
-  if (warning !== undefined) {
-    console.error(warning);
-  }
+  printOperation(text);
 } catch (e) {
   console.error(e instanceof Error ? e.message : String(e));
   process.exit(1);

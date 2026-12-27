@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 // Google Health API の dataPoints:rollUp を取得し、全ページ結合した JSON を出力する
-import { parseCliArgs } from "../lib/args.ts";
+import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
 import { getValidToken } from "../lib/token-file.ts";
 import { normalizeWindowSize } from "../lib/duration.ts";
 import { validateRfc3339Range } from "../lib/filter.ts";
-import { API_BASE, postPaginated } from "../lib/api.ts";
+import { dataPointsUrl, postPaginated } from "../lib/api.ts";
 
 const USAGE =
   "usage: rollup <dataType> --from=<RFC3339> --to=<RFC3339> --window=<30s|5m|1h>";
@@ -26,8 +26,7 @@ const { values, positionals } = parseCliArgs(
 const dataType = positionals[0];
 const { from, to, window } = values;
 if (dataType === undefined) {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 if (from === undefined || to === undefined || window === undefined) {
   console.error("usage: --from・--to・--window は必須");
@@ -40,7 +39,7 @@ try {
   const config = await loadTokenConfig();
   const token = await getValidToken(config);
 
-  const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints:rollUp`;
+  const url = dataPointsUrl(dataType, "rollUp");
   const rollupDataPoints = await postPaginated(
     url,
     token.access_token,

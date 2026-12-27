@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 // Google Health API の dataPoints (または --reconcile 指定時は dataPoints:reconcile) を取得し、全ページ結合した JSON を出力する
-import { parseCliArgs } from "../lib/args.ts";
+import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
 import { getValidToken } from "../lib/token-file.ts";
 import { buildFilter, DATA_TYPE_FILTER_FIELDS } from "../lib/filter.ts";
-import { API_BASE, getPaginated } from "../lib/api.ts";
+import { dataPointsUrl, getPaginated } from "../lib/api.ts";
 
 const USAGE = `usage: datapoints <${Object.keys(DATA_TYPE_FILTER_FIELDS).join("|")}|...> (--from=<...> --to=<...> | --filter=<AIP-160>) [--reconcile]`;
 
@@ -26,8 +26,7 @@ const { values, positionals } = parseCliArgs(
 const dataType = positionals[0];
 const { from, to, reconcile, filter: rawFilter } = values;
 if (dataType === undefined) {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 const known = Object.hasOwn(DATA_TYPE_FILTER_FIELDS, dataType);
 if (rawFilter === undefined && !known) {
@@ -58,9 +57,7 @@ try {
   const token = await getValidToken(config);
 
   const url = new URL(
-    reconcile
-      ? `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints:reconcile`
-      : `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints`,
+    dataPointsUrl(dataType, reconcile ? "reconcile" : undefined),
   );
   url.searchParams.set("filter", filter);
   // reconcile も list と同じ pageSize を受ける。表に無い dataType (--filter 生指定時) は pageSize を付けない。

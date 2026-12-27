@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { getPaginated, HttpError, request } from "./api.ts";
+import { dataPointsUrl, getPaginated, HttpError, request } from "./api.ts";
 
 /** Bun の `typeof fetch` は `preconnect` を要求するので、テストのモックはキャストして渡す。 */
 function asFetch(
@@ -221,4 +221,13 @@ test("getPaginated: JSON として解釈できないレスポンスは生の Syn
       getPaginated("https://health.googleapis.com/v4/x", "token", "dataPoints"),
     ),
   ).rejects.toThrow(/not json/);
+});
+
+test("dataPointsUrl: method の有無で URL を組み立てる", () => {
+  expect(dataPointsUrl("steps")).toStrictEqual(
+    "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints",
+  );
+  expect(dataPointsUrl("steps", "rollUp")).toStrictEqual(
+    "https://health.googleapis.com/v4/users/me/dataTypes/steps/dataPoints:rollUp",
+  );
 });

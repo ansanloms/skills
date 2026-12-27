@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 // Google Health API の dataPoints:dailyRollUp を取得し、全ページ結合した JSON を出力する (--to は inclusive)
-import { parseCliArgs } from "../lib/args.ts";
+import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
 import { getValidToken } from "../lib/token-file.ts";
 import {
   buildDailyRollupRange,
   checkDailyRollupRangeLimit,
 } from "../lib/civil.ts";
-import { API_BASE, postPaginated } from "../lib/api.ts";
+import { dataPointsUrl, postPaginated } from "../lib/api.ts";
 
 const USAGE =
   "usage: daily-rollup <dataType> --from=<YYYY-MM-DD> --to=<YYYY-MM-DD>";
@@ -26,8 +26,7 @@ const { values, positionals } = parseCliArgs(
 const dataType = positionals[0];
 const { from, to } = values;
 if (dataType === undefined) {
-  console.error(USAGE);
-  process.exit(1);
+  exitUsage(USAGE);
 }
 if (from === undefined || to === undefined) {
   console.error("usage: --from と --to は必須");
@@ -41,7 +40,7 @@ try {
   const config = await loadTokenConfig();
   const token = await getValidToken(config);
 
-  const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints:dailyRollUp`;
+  const url = dataPointsUrl(dataType, "dailyRollUp");
   const rollupDataPoints = await postPaginated(
     url,
     token.access_token,

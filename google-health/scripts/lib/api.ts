@@ -5,6 +5,12 @@
 
 export const API_BASE = "https://health.googleapis.com/v4";
 
+/** dataType の dataPoints コレクションの URL。method を渡すと `:<method>` を付ける。 */
+export function dataPointsUrl(dataType: string, method?: string): string {
+  const url = `${API_BASE}/users/me/dataTypes/${dataType}/dataPoints`;
+  return method === undefined ? url : `${url}:${method}`;
+}
+
 /** 非 2xx レスポンスを表す例外。HTTP ステータスと生ボディを保持する。 */
 export class HttpError extends Error {
   readonly status: number;
