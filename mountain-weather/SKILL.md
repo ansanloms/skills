@@ -15,17 +15,17 @@ description: >-
 
 ## scripts ディレクトリの絶対パスを確定する
 
-この skill の主軸は `find-mountain` ・ `fetch-index` ・ `find-area` ・ `fetch-openmeteo` の 4 コマンドで、使い方は「ソースごとの取得手順と読み方」が挙げるファイルにある。実体は `mountain-weather/scripts/cli/` の TypeScript である。`bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/<name>.ts" <args>` の形で実行する。`--config` で skill の `bunfig.toml` を、`--tsconfig-override` で skill の `tsconfig.json` を指定する。どちらも省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。指定しないと、利用者のプロジェクトの設定が CLI に適用される。`tsconfig.json` の `paths` によっては、CLI の代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd ・変数を失う (詳細は `references/jma.md` 冒頭の DANGER 参照)。
+この skill の主軸は `find-mountain` ・ `fetch-index` ・ `find-area` ・ `fetch-openmeteo` の 4 コマンドで、使い方は「ソースごとの取得手順と読み方」が挙げるファイルにある。実体は `mountain-weather/scripts/cli/` の TypeScript である。`bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/<name>.ts <args>` の形で実行する。`--cwd` で bun の cwd を skill の `scripts` にする。省かず、スクリプト名より前に書く。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。付けないと利用者のプロジェクトの設定が CLI に適用され、`tsconfig.json` の `paths` によっては CLI の代わりに利用者のプロジェクトのファイルが実行される。スクリプト名より後ろに書くと cwd は切り替わらない。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd ・変数を失う (詳細は `references/jma.md` 冒頭の DANGER 参照)。
 
 `references/` のコマンド例の `<scripts の絶対パス>` は `${CLAUDE_SKILL_DIR}/scripts` を指す。パスの先頭が `${` で始まる変数の形のまま見えている場合は、skill として読み込まれていない。その場合はこの `SKILL.md` があるディレクトリの絶対パスに読み替える。理由: その変数はシェルでは空になる。
 
-- `scripts/README.md` (内部動作の参照先) のコマンド例は、cwd が `scripts` ディレクトリ自身である前提の相対形式で書かれている。形は `bun cli/<name>.ts <args>` である。この SKILL.md と併読するときも、実行時は上の絶対パスを使う (`scripts/README.md` の例をそのままコピーしない)。
+- `scripts/README.md` (内部動作の参照先) のコマンド例は、cwd が `scripts` ディレクトリ自身である前提の相対形式で書かれている。形は `bun cli/<name>.ts <args>` である。この SKILL.md と併読するときも、実行時は上の `--cwd` を付けた形を使う (`scripts/README.md` の例をそのままコピーしない)。
 
 ## 実行環境
 
 Bun 1.5 以上が必要。依存パッケージは無い。
 
-`--file` 等でファイルパスを渡すときは絶対パスで渡す (相対パスは呼び出し元の cwd 基準で解決される)。
+`fetch-index --file` には絶対パスを渡す。理由: `--cwd` で cwd が `scripts` になり、相対パスは `scripts` 基準で解決される。相対パスは usage エラーで止まる。
 
 ## 前提: 何が取れて何が取れないか
 
