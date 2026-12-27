@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // Google Health API の認可 URL を組み立てて出力する (auth コマンドが使えない場合の退路。ブラウザで開いて認可コードを取得し、token コマンドへ渡す)
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { DEFAULT_PORT, loadAuthUrlConfig } from "../lib/config.ts";

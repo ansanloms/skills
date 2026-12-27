@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // Google Health API の dataPoints:dailyRollUp を取得し、全ページ結合した JSON を出力する (--to は inclusive)
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
@@ -29,8 +28,7 @@ if (dataType === undefined) {
   exitUsage(USAGE);
 }
 if (from === undefined || to === undefined) {
-  console.error("usage: --from と --to は必須");
-  process.exit(1);
+  exitUsage(USAGE, "--from と --to は必須");
 }
 
 try {

@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // Google Health API の dataPoints (または --reconcile 指定時は dataPoints:reconcile) を取得し、全ページ結合した JSON を出力する
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
@@ -30,16 +29,13 @@ if (dataType === undefined) {
 }
 const known = Object.hasOwn(DATA_TYPE_FILTER_FIELDS, dataType);
 if (rawFilter === undefined && !known) {
-  console.error(
-    `usage: 表に無い dataType (${dataType}) は --filter (AIP-160) を指定する (対応表: ${Object.keys(
-      DATA_TYPE_FILTER_FIELDS,
-    ).join(", ")})`,
+  exitUsage(
+    USAGE,
+    `表に無い dataType (${dataType}) は --filter (AIP-160) を指定する`,
   );
-  process.exit(1);
 }
 if (rawFilter !== undefined && (from !== undefined || to !== undefined)) {
-  console.error("usage: --filter と --from/--to は同時に指定できない");
-  process.exit(1);
+  exitUsage(USAGE, "--filter と --from/--to は同時に指定できない");
 }
 
 try {
@@ -48,8 +44,7 @@ try {
     filter = rawFilter;
   } else {
     if (from === undefined || to === undefined) {
-      console.error("usage: --from と --to は必須 (--filter 指定時は不要)");
-      process.exit(1);
+      exitUsage(USAGE, "--from と --to は必須 (--filter 指定時は不要)");
     }
     filter = buildFilter(dataType, from, to);
   }

@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // 認可コードをアクセストークン・リフレッシュトークンに交換し、トークンファイルへ保存する (認可から数分以内に実行する。auth-url と組み合わせて使う退路)
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { parsePort } from "../lib/port.ts";

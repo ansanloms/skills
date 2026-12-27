@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // Google Health API の dataPoint 1 件を PATCH <name> で更新し、応答をそのまま標準出力へ出す
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
@@ -26,8 +25,7 @@ if (name === undefined) {
   exitUsage(USAGE);
 }
 if (body === undefined) {
-  console.error("usage: --body は必須 ('-' で標準入力から読む)");
-  process.exit(1);
+  exitUsage(USAGE, "--body は必須 ('-' で標準入力から読む)");
 }
 
 try {

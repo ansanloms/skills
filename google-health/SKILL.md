@@ -19,10 +19,12 @@ Google Health API (REST v4) から、Fitbit・Pixel Watch が記録した歩数�
 コマンド (`auth-setup` ・ `auth` ・ `auth-url` ・ `token` ・ `datapoints` ・ `daily-rollup` ・ `get` ・ `rollup` ・ `create` ・ `update` ・ `batch-delete`) は、`google-health/scripts/cli/<コマンド>.ts` を `bun` で実行する。形は次のとおり。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/<コマンド>.ts" [引数]
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/<コマンド>.ts [引数]
 ```
 
-`--config` で skill の `bunfig.toml` を、`--tsconfig-override` で skill の `tsconfig.json` を指定する。どちらも省かない。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。指定しないと利用者のプロジェクトの設定が CLI に適用され、`tsconfig.json` の `paths` によっては CLI の代わりに利用者のプロジェクトのファイルが実行される。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。
+`--cwd` で bun の cwd を skill の `scripts` にする。省かず、スクリプト名より前に書く。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。付けないと利用者のプロジェクトの設定が CLI に適用され、`tsconfig.json` の `paths` によっては CLI の代わりに利用者のプロジェクトのファイルが実行される。スクリプト名より後ろに書くと cwd は切り替わらず、呼び出し元の cwd にある同名のファイルが実行されうる。`.env` の読み込みは skill の `bunfig.toml` の `env = false` で止めている。パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルはコール間で cwd・変数を失う。
+
+cwd が `scripts` に変わるため、ファイルのパスを取る引数 (`auth-setup` の `--oauth-client-file`) は絶対パスで渡す。相対パスは usage エラー (exit 1) で拒否する。
 
 `references/` のコマンド例の `<scripts の絶対パス>` は `${CLAUDE_SKILL_DIR}/scripts` を指す。パスの先頭が `${` で始まる変数の形のまま見えている場合は、skill として読み込まれていない。その場合はこの `SKILL.md` があるディレクトリの絶対パスに読み替える。理由: その変数はシェルでは空になる。
 
@@ -30,7 +32,7 @@ Bun 1.5 以上が要る。
 
 ### OAuth client と環境変数
 
-OAuth client (client_id・client_secret) は環境変数では渡さない。Google Cloud からダウンロードした client JSON (Desktop app 型) を、初回に `auth-setup --oauth-client-file <path>` で 1 回取り込む。以後のコマンドは取り込んだ写し `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/client_credentials.json` を読むので、環境変数もフラグも要らない。手順は `references/setup.md` にある。
+OAuth client (client_id・client_secret) は環境変数では渡さない。Google Cloud からダウンロードした client JSON (Desktop app 型) を、初回に `auth-setup --oauth-client-file <絶対パス>` で 1 回取り込む。以後のコマンドは取り込んだ写し `${XDG_CONFIG_HOME:-$HOME/.config}/google-health/client_credentials.json` を読むので、環境変数もフラグも要らない。手順は `references/setup.md` にある。
 
 `XDG_CONFIG_HOME` は絶対パスのときだけ使い、未設定・空・相対パスなら `$HOME/.config` を使う。置き場所には client_secret とリフレッシュトークンが入るので、同期対象に含めない。ディレクトリの作成と権限は `references/setup.md` の `auth-setup` 節にある。
 
@@ -42,13 +44,13 @@ OAuth client (client_id・client_secret) は環境変数では渡さない。Goo
 
 `redirect_uri` は port (既定 8765) から `http://localhost:<port>` を組み立ててスクリプト側で使うため、環境変数にはしない。
 
-`GOOGLE_HEALTH_TOKEN_PATH` で既定と別の場所を指すときは、cwd に依存しないよう絶対パスで設定する。スクリプトは値をそのままパスとして使い、`~` を展開しない。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。
+`GOOGLE_HEALTH_TOKEN_PATH` で既定と別の場所を指すときは絶対パスで設定する。相対パスはどのコマンドもエラーで終了する (exit 1)。スクリプトは値をそのままパスとして使い、`~` を展開しない。親ディレクトリは事前に作成しておく (`auth` ・ `token` は親ディレクトリを自動作成しない)。
 
 既存のトークンファイルを使い続けられるのは、そのトークンを取得したときの OAuth client の JSON を `auth-setup` で取り込んだ場合に限る。その場合は、各コマンドの前に `GOOGLE_HEALTH_TOKEN_PATH` を次の形で前置する。認可し直すときの `auth` ・ `token` にも同じ前置きを付ける。理由: 前置きが無いと、新しいトークンは既定の `token.json` に保存される。
 
 ```sh
 GOOGLE_HEALTH_TOKEN_PATH=<既存のトークンファイルの絶対パス> \
-  bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/<コマンド>.ts" [引数]
+  bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/<コマンド>.ts [引数]
 ```
 
 トークンファイルは取り込んだ OAuth client で取得したものを使う。アクセストークンの更新が HTTP 401 (`unauthorized_client`) で失敗したら、`references/setup.md` を読み、取り込んだ client で認可し直す。
@@ -75,7 +77,7 @@ GOOGLE_HEALTH_TOKEN_PATH=<既存のトークンファイルの絶対パス> \
 dataPoint を期間指定で一覧取得する。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/datapoints.ts" steps --from=2026-04-20 --to=2026-04-21
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/datapoints.ts steps --from=2026-04-20 --to=2026-04-21
 ```
 
 | 引数          | 必須 | 意味                                                                                                                                                                                                                                                            |
@@ -109,7 +111,7 @@ bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CL
 dataType を 1 日窓 (`windowSizeDays: 1`) で集計する。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/daily-rollup.ts" total-calories --from=2026-04-01 --to=2026-04-14
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/daily-rollup.ts total-calories --from=2026-04-01 --to=2026-04-14
 ```
 
 | 引数     | 必須 | 意味                                                                                                                                                                      |
@@ -132,7 +134,7 @@ bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CL
 dataPoint 1 件を取得する。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/get.ts" users/me/dataTypes/steps/dataPoints/<id>
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/get.ts users/me/dataTypes/steps/dataPoints/<id>
 ```
 
 | 引数     | 必須 | 意味                                                                                          |
@@ -150,7 +152,7 @@ bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CL
 任意の窓幅で dataType を集計する。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/rollup.ts" steps --from=2026-04-20T00:00:00Z --to=2026-04-21T00:00:00Z --window=5m
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/rollup.ts steps --from=2026-04-20T00:00:00Z --to=2026-04-21T00:00:00Z --window=5m
 ```
 
 | 引数       | 必須 | 意味                                                                                                          |
@@ -172,7 +174,7 @@ bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CL
 書き込み系のデータ型を 1 件登録する。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/create.ts" nutrition-log --body='<JSON>'
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/create.ts nutrition-log --body='<JSON>'
 ```
 
 | 引数     | 必須 | 意味                                                                  |
@@ -206,7 +208,7 @@ bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CL
 再登録した記録の `name` は元の記録のものから変わる。以後の `get` ・ `batch-delete` には `create` の応答の `name` を使う。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/update.ts" users/me/dataTypes/nutrition-log/dataPoints/<id> --body='<JSON>'
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/update.ts users/me/dataTypes/nutrition-log/dataPoints/<id> --body='<JSON>'
 ```
 
 | 引数            | 必須 | 意味                                                                        |
@@ -227,7 +229,7 @@ bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CL
 dataPoint を 1 件以上まとめて削除する。
 
 ```sh
-bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/batch-delete.ts" nutrition-log users/me/dataTypes/nutrition-log/dataPoints/<id1> users/me/dataTypes/nutrition-log/dataPoints/<id2>
+bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/batch-delete.ts nutrition-log users/me/dataTypes/nutrition-log/dataPoints/<id1> users/me/dataTypes/nutrition-log/dataPoints/<id2>
 ```
 
 | 引数     | 必須 | 意味                                                         |
@@ -267,7 +269,7 @@ bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CL
 ## エラー時の挙動
 
 - 認可用を除く各コマンドと `/token` へのリクエストのいずれも、非 2xx レスポンス (429 を含む) は HTTP ステータスと生のレスポンスボディを stderr に出力し、exit code 1 で終了する。リトライしない。値を捏造しない。
-- アクセストークンの更新 (refresh) に失敗した場合 (リフレッシュトークンの取り消し、取り込んだ OAuth client で取得していないトークンファイル等) は、リフレッシュトークンが失効している可能性がある旨と `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/cli/auth.ts"` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。再認可の手順は `references/setup.md` にある。
+- アクセストークンの更新 (refresh) に失敗した場合 (リフレッシュトークンの取り消し、取り込んだ OAuth client で取得していないトークンファイル等) は、リフレッシュトークンが失効している可能性がある旨と `bun --cwd="${CLAUDE_SKILL_DIR}/scripts" cli/auth.ts` での再認可が必要な旨 (localhost に届かない端末では `auth-url` と `token <code>`) を stderr に出力し、exit code 1 で終了する。再認可の手順は `references/setup.md` にある。
 - 非 2xx の応答ボディの実例 (401・400・`invalid_grant`・`unauthorized_client`・403・429) は `references/errors.md` にある。
 
 ## 対象外

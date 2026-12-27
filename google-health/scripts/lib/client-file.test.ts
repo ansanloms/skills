@@ -139,7 +139,7 @@ test("readClientFile: 読める", async () => {
 test("readClientFile: 存在しないファイルは auth-setup を案内する例外", async () => {
   await assertThrowsWithoutSecret(
     () => readClientFile(join(tmp(), "none.json")),
-    /未設定.*bun --config=".*\/bunfig\.toml" --tsconfig-override=".*\/tsconfig\.json" ".*\/cli\/auth-setup\.ts" --oauth-client-file/s,
+    /未設定.*bun --cwd=".*\/scripts" cli\/auth-setup\.ts --oauth-client-file <ダウンロードした JSON の絶対パス>/s,
   );
 });
 
