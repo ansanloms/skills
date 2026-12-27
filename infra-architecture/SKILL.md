@@ -10,7 +10,11 @@ description: >-
 
 ## 引数
 
-この skill は引数を受け取らない。呼び出しは `/infra-architecture` のみで使用する。
+この skill は引数を受け取らない。スラッシュコマンドで呼び出すときは `/infra-architecture` だけを入力する。
+
+## 対象外の依頼
+
+`description` の対象外に当たる依頼では、`.drawio` を作らず、draw.io CLI も実行しない。対象外であることを伝え、mermaid 等の別の手段を案内する。その場で mermaid の図を書いてよい。理由: この skill の手順はベンダーアイコンを使う構成図を前提にしている。
 
 ## 前提
 
@@ -45,10 +49,10 @@ EC2 と RDS を矢印で繋ぐ最小構成の例。
     <mxGraphModel>
       <root>
         <mxCell id="0"/><mxCell id="1" parent="0"/>
-        <mxCell id="ec2" value="EC2" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fillColor=#ED7100;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="ec2" value="Web Server" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fillColor=#ED7100;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="100" y="100" width="78" height="78" as="geometry"/>
         </mxCell>
-        <mxCell id="rds" value="RDS" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;fillColor=#2E73B8;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
+        <mxCell id="rds" value="Primary DB" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.rds;fillColor=#2E73B8;strokeColor=#ffffff;aspect=fixed;verticalLabelPosition=bottom;labelPerimeter=1;verticalAlign=top;fontSize=12;fontFamily=Helvetica;" vertex="1" parent="1">
           <mxGeometry x="300" y="100" width="78" height="78" as="geometry"/>
         </mxCell>
         <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;" edge="1" source="ec2" target="rds" parent="1">
