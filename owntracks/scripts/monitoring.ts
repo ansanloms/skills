@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // 端末の OwnTracks へ、送信頻度の切替 (setConfiguration) と位置の催促 (reportLocation) の cmd を MQTT で送る。
 import { parseArgs } from "node:util";
 import * as v from "valibot";

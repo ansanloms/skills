@@ -12,5 +12,5 @@ curly = "error"
 
 [fmt]
 printWidth = 80
-ignorePatterns = ["fixtures/", "**/*.md"]
+ignorePatterns = ["**/*.md"]
 sortPackageJson = true
