@@ -44,7 +44,12 @@ skill の実行方法・CLI 引数・出力・exit code を変える変更は、
   - 挙動がツールのバージョンで変わる場合は、そのバージョンを書く。
 - 同じ内容を複数の箇所に書かない。1 箇所に置き、他からは参照する。
 - skill に同梱するファイルのパスは、`SKILL.md` では `${CLAUDE_SKILL_DIR}` で書く。`references/` 等の同梱ファイルではプレースホルダで書き、何を指すかを `SKILL.md` の 1 箇所に書く。理由: Claude Code が置換するのは `SKILL.md` の本文だけで、同梱ファイルの中は置換されず、シェルの環境変数にもならない。
-- Bun で動く skill の CLI を起動するコマンドには、`--config="<scripts>/bunfig.toml"` と `--tsconfig-override="<scripts>/tsconfig.json"` を付ける。文書でもエラー文でも、スクリプトのパスより前に書く。`--tsconfig-override` を付けなくてよいのは、`bun -e` のスニペットと、cwd を `scripts` にして実行する開発者向けの例だけである。理由: bun は `--config` を付けても、呼び出し元の cwd にある `tsconfig.json` の `paths` でエントリのスクリプトを解決する。CLI の代わりに利用者のプロジェクトのファイルが実行される。`bunfig.toml` に同じ指定を書くキーは無い。
+- Bun で動く skill の CLI を起動するコマンドは、`bun --cwd="<scripts>" <scripts からの相対パス>` の形で書く。文書でもエラー文でも、`--cwd` はスクリプトのパスより前に書く。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。`tsconfig.json` の `paths` によっては、CLI の代わりに利用者のプロジェクトのファイルが実行される。スクリプトのパスより後ろに書いた `--cwd` では cwd が切り替わらない。
+  - パスを受け取る引数は絶対パスだけを受け付け、相対パスは usage エラーにする。理由: `--cwd` で cwd が `scripts` になり、相対パスが `scripts` 基準で解決される。
+  - 相対パスを拒否できないツール (textlint・`bun fmt` 等) を `--cwd` で起動する文書には、対象を絶対パスで渡す指示とその理由を書く。
+  - エントリのスクリプトには shebang と実行ビットを付けない。理由: 直接実行すると、呼び出し元の cwd にある `bunfig.toml` の preload が実行され、CLI が動かないまま終了コード 0 で終わる。
+  - `bun -e` のスニペットには `--cwd` を付けず、`--config="<scripts>/bunfig.toml"` を付ける。理由: スニペットは呼び出し元の cwd にあるファイルを相対パスで読む。
+  - cwd を `scripts` にして実行する開発者向けの例には、`--cwd` を付けなくてよい。
 - 指示には理由を添える。MUST 等の強調を並べて理由の代わりにしない。
 - `description` には使う場面と使わない場面を具体的に書く。skill-creator の「発動しやすいよう押し気味に書く」指針は採らない。理由: 誤発動を抑えるため。
 
