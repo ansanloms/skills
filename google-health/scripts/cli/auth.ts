@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // 認可 URL を表示し、127.0.0.1:<port> でリダイレクトを待ち受けて認可コードを自動で受信・交換・保存する (ブラウザが実行環境の localhost に届く場合のみ使える。届かない場合は auth-url と token を使う)
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { DEFAULT_PORT, loadTokenConfig } from "../lib/config.ts";

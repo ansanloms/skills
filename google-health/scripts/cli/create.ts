@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // Google Health API の dataPoints (POST .../dataTypes/<type>/dataPoints) へ 1 件登録し、応答 (Operation) をそのまま標準出力へ出す
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";
@@ -23,8 +22,7 @@ if (dataType === undefined) {
   exitUsage(USAGE);
 }
 if (body === undefined) {
-  console.error("usage: --body は必須 ('-' で標準入力から読む)");
-  process.exit(1);
+  exitUsage(USAGE, "--body は必須 ('-' で標準入力から読む)");
 }
 
 try {

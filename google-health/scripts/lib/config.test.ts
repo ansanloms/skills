@@ -194,3 +194,37 @@ test("loadTokenConfig: 旧環境変数を設定しても client ファイルの�
     },
   );
 });
+
+test("configDir: GOOGLE_HEALTH_TOKEN_PATH が相対パスなら例外", async () => {
+  await withEnv(
+    {
+      XDG_CONFIG_HOME: makeConfigHome(CLIENT_JSON),
+      GOOGLE_HEALTH_TOKEN_PATH: "rel/token.json",
+    },
+    async () => {
+      const message =
+        "GOOGLE_HEALTH_TOKEN_PATH は絶対パスで設定する (相対パスは scripts ディレクトリ基準で解決されるため): rel/token.json";
+      expect(() => configDir()).toThrow(message);
+      await expect(loadTokenConfig()).rejects.toThrow(message);
+      await expect(loadAuthUrlConfig()).rejects.toThrow(message);
+    },
+  );
+});
+
+test("configDir: HOME が相対パスで XDG_CONFIG_HOME が使えなければ例外", () => {
+  // homedir() は実行中の process.env.HOME の変更を反映しないので、別プロセスで評価する。
+  const module = JSON.stringify(join(import.meta.dirname, "config.ts"));
+  const result = Bun.spawnSync(
+    [
+      process.execPath,
+      "-e",
+      `const { configDir } = await import(${module});
+try { console.log(configDir()); } catch (e) { console.log(e.message); }`,
+    ],
+    // Bun 自身が相対の HOME の下へキャッシュを書くので、cwd は一時ディレクトリにする。
+    { cwd: makeConfigHome(), env: { HOME: "relative-home" } },
+  );
+  expect(result.stdout.toString()).toStrictEqual(
+    "HOME は絶対パスで設定する (相対パスは scripts ディレクトリ基準で解決されるため): relative-home\n",
+  );
+});

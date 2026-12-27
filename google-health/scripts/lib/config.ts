@@ -18,15 +18,33 @@ export function redirectUriForPort(port: number): string {
   return `http://localhost:${port}`;
 }
 
+/** 秘密のファイルの置き場所を決める値が絶対パスでなければ例外。相対パスは `--cwd` の起動で scripts の中を指す。 */
+function assertAbsolute(name: string, value: string): void {
+  if (!isAbsolute(value)) {
+    throw new Error(
+      `${name} は絶対パスで設定する (相対パスは scripts ディレクトリ基準で解決されるため): ${value}`,
+    );
+  }
+}
+
 /**
  * client ファイル・トークンファイルを置くディレクトリ。
  * XDG_CONFIG_HOME が絶対パスならその下、それ以外 (未設定・空・相対パス) は `~/.config` の下の google-health。
+ * HOME 由来の結果が相対パス、または GOOGLE_HEALTH_TOKEN_PATH が相対パスなら例外。
  */
 export function configDir(): string {
+  // 全コマンドがここを通る。client の取り込みより前に止めるため、トークンの置き場所もここで検査する。
+  const tokenPath = process.env["GOOGLE_HEALTH_TOKEN_PATH"];
+  if (tokenPath !== undefined && tokenPath !== "") {
+    assertAbsolute("GOOGLE_HEALTH_TOKEN_PATH", tokenPath);
+  }
   const xdg = process.env["XDG_CONFIG_HOME"];
-  const base =
-    xdg !== undefined && isAbsolute(xdg) ? xdg : join(homedir(), ".config");
-  return join(base, "google-health");
+  if (xdg !== undefined && isAbsolute(xdg)) {
+    return join(xdg, "google-health");
+  }
+  const home = homedir();
+  assertAbsolute("HOME", home);
+  return join(home, ".config", "google-health");
 }
 
 /** `auth-setup` が取り込んだ OAuth client ファイルの場所。 */

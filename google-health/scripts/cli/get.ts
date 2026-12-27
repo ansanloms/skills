@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 // Google Health API の dataPoint 1 件 (GET <name>) を取得し、応答をそのまま標準出力へ出す
 import { exitUsage, parseCliArgs } from "../lib/args.ts";
 import { loadTokenConfig } from "../lib/config.ts";

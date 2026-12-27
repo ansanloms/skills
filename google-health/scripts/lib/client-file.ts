@@ -60,7 +60,7 @@ export async function readClientFile(path: string): Promise<ClientCredentials> {
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
       throw new Error(
-        `OAuth client が未設定 (${path} が読めない)。先に \`${startCommand("auth-setup")} --oauth-client-file <ダウンロードした JSON>\` を実行する`,
+        `OAuth client が未設定 (${path} が読めない)。先に \`${startCommand("auth-setup")} --oauth-client-file <ダウンロードした JSON の絶対パス>\` を実行する`,
         { cause: e },
       );
     }
