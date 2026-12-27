@@ -48,9 +48,9 @@ description による自動発動で `args` が無い場合は、mode を `fix`�
 
 パスは変数に代入せず、各コマンドにリテラルで書き下す。理由: エージェントのシェルは呼び出しごとに cwd と変数を失う。使う前にそのディレクトリに `package.json` があることを確かめ、無ければ実際の配置先を確かめる。見つからないときは推測でパスを組み立てず、機械層を「実行不可 (scripts 未検出)」として手順 1 へ進む。内部動作は `scripts/README.md` を参照。
 
-textlint と整形の `--config="…/bunfig.toml"`、textlint の `--tsconfig-override`、整形の `--no-script` は省かない。`--config="…/bunfig.toml"` は `bun` の直後に、`--tsconfig-override` はスクリプトのパスより前に置く。理由: bun は既定で呼び出し元の cwd にある `bunfig.toml`・`.env`・`tsconfig.json` を読む。`tsconfig.json` の `paths` によっては textlint の代わりに利用者のプロジェクトのファイルが実行される。`bunfig.toml` の `[fmt]` は `.oxfmtrc.json` より優先して整形に適用される。`bun fmt` は cwd の `package.json` に `fmt` script があると、整形の代わりにそれを実行する。
+textlint と整形の `--cwd="…/scripts"`、整形の `--config=.oxfmtrc.json` と `--no-script` は省かない。`--cwd` は `bun` の直後に置く。理由: bun は cwd の `bunfig.toml`・`.env`・`tsconfig.json` を読むため、`--cwd` を省くと利用者のプロジェクトの設定が読まれる。`tsconfig.json` の `paths` によっては textlint の代わりに利用者のプロジェクトのファイルが実行される。スクリプトのパスより後ろに置いた `--cwd` は、bun ではなくスクリプトの引数になる。`--config=.oxfmtrc.json` を省くと skill の整形設定が適用されない。`--no-script` を省くと、`scripts/package.json` に `fmt` script がある場合に整形の代わりにそれが実行される。
 
-実行環境: Bun 1.5 以上が必要。対象ファイルは絶対パスで渡す。
+実行環境: Bun 1.5 以上が必要。対象ファイルは絶対パスで渡す。理由: `--cwd` で cwd が `scripts` になり、相対パスは `scripts` 基準で解決される。`scripts` に同じ名前のファイル (`README.md` 等) があると、エラーにならずにそのファイルが検査と整形の対象になる。
 
 依存 (textlint、rule) は `${CLAUDE_SKILL_DIR}/scripts/node_modules` が無いときに次のコマンドで入れる。導入は手順 0 の準備で Bun のバージョンを確かめた後に行う。理由: 1.5 未満の Bun で依存を入れない。
 
@@ -68,11 +68,11 @@ bun install --production --omit optional --cwd "${CLAUDE_SKILL_DIR}/scripts"
    - 出力: 出力 O・O1・O2 はコマンドの標準出力と標準エラーを合わせたもの (`2>&1`) とする。実行環境の警告行 (DeprecationWarning 等) も含めてそのまま扱う。色などの ANSI 制御コードは除く。
    - 取得形: 取得はパイプを使わず `<コマンド> > <一時ファイル> 2>&1; rc=$?` の形で行い、終了コードを先に確保してから一時ファイルの ANSI 制御コードを除く。理由: パイプに流すと終了コードを失う。
    - コマンドの記録: 実行したコマンドは実行順にすべて (`lint` は 2 本、`fix` は 3 本) 報告ヘッダに列挙する。略記せず、例と同じく全文で書く。理由: 報告だけを読む人が再実行できる。
-   - `lint` モード: (a) `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/node_modules/textlint/bin/textlint.js" --config "${CLAUDE_SKILL_DIR}/scripts/.textlintrc.json" --ignore-path "${CLAUDE_SKILL_DIR}/scripts/.ignore-none" <path>` を実行して出力 O と終了コードを得て、(b) `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" fmt --no-script --no-editorconfig --config="${CLAUDE_SKILL_DIR}/scripts/.oxfmtrc.json" --ignore-path="${CLAUDE_SKILL_DIR}/scripts/.ignore-none" --check <path>` を実行して整形差分の有無を得る。自動修正の件数 M は 0。
+   - `lint` モード: (a) `bun --cwd="${CLAUDE_SKILL_DIR}/scripts" node_modules/textlint/bin/textlint.js --config .textlintrc.json --ignore-path .ignore-none <path>` を実行して出力 O と終了コードを得て、(b) `bun --cwd="${CLAUDE_SKILL_DIR}/scripts" fmt --no-script --no-editorconfig --config=.oxfmtrc.json --ignore-path=.ignore-none --check <path>` を実行して整形差分の有無を得る。自動修正の件数 M は 0。
    - `fix` モード:
      - (a) `--fix` 付きの textlint を実行して出力 O1 から M を取る (`✔ Fixed N problem` または `✔ Fixed N problems` の行があれば N、無ければ 0。1 件のときは単数形で出る。例: `✔ Fixed 1 problem`)。O1 に該当行が無くても O1 はそのまま報告に貼り、末尾に「自動修正 0 件」と書く。
-     - (b) 対象のハッシュ (`md5sum`) を取ってから `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" fmt --no-script --no-editorconfig --config="${CLAUDE_SKILL_DIR}/scripts/.oxfmtrc.json" --ignore-path="${CLAUDE_SKILL_DIR}/scripts/.ignore-none" <path>` を実行し、直後にもう 1 度ハッシュを取って整形の有無を決める。
-     - (c) `bun --config="${CLAUDE_SKILL_DIR}/scripts/bunfig.toml" --tsconfig-override="${CLAUDE_SKILL_DIR}/scripts/tsconfig.json" "${CLAUDE_SKILL_DIR}/scripts/node_modules/textlint/bin/textlint.js" --config "${CLAUDE_SKILL_DIR}/scripts/.textlintrc.json" --ignore-path "${CLAUDE_SKILL_DIR}/scripts/.ignore-none" <path>` (`--fix` 無し) を実行して出力 O2 を得る。
+     - (b) 対象のハッシュ (`md5sum`) を取ってから `bun --cwd="${CLAUDE_SKILL_DIR}/scripts" fmt --no-script --no-editorconfig --config=.oxfmtrc.json --ignore-path=.ignore-none <path>` を実行し、直後にもう 1 度ハッシュを取って整形の有無を決める。
+     - (c) `bun --cwd="${CLAUDE_SKILL_DIR}/scripts" node_modules/textlint/bin/textlint.js --config .textlintrc.json --ignore-path .ignore-none <path>` (`--fix` 無し) を実行して出力 O2 を得る。
    - O1 の扱い: O1 は実行可否の判定にだけ使い、`No rules found` または `error: Module not found` を含めば実行不可として (b) (c) は行わない。指摘件数の分類は O または O2 (それぞれ `lint`、`fix`) にだけ当てる。解釈・要約・再判定はしない。
    - 実行不可: 出力に `No rules found` を含む、出力に `error: Module not found` を含む (`${CLAUDE_SKILL_DIR}/scripts/node_modules` が無い。終了コードは 1)、または textlint の終了コードが 2 以上 (対象が見つからない場合の `Not found target files` 等)。終了コードを見るのは `lint` の (a) と `fix` の (c) だけである。`fix` の (a) の終了コードは判定に使わない。理由: 残件の有無を表さない (自動修正をして error が残れば 1、自動修正が 0 件なら残件があっても 0)。報告には「実行不可 (理由)」と書き、以降の手順は続行する。
    - 指摘あり: 上記以外で終了コードが 1。残り件数 K は `✖ N problem` または `✖ N problems` の行の N (1 件のときは単数形で出る)。
@@ -225,9 +225,9 @@ lint が意図的に開けた穴を意味の側から判定する群。lint の 
 - モード: fix
 - 実行日時: 2026-11-25 15:33
 - 機械層 (実行順):
-  - `bun --config="/home/user/dev/skills/ja-tech-proofread/scripts/bunfig.toml" --tsconfig-override="/home/user/dev/skills/ja-tech-proofread/scripts/tsconfig.json" "/home/user/dev/skills/ja-tech-proofread/scripts/node_modules/textlint/bin/textlint.js" --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" --fix /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
-  - `bun --config="/home/user/dev/skills/ja-tech-proofread/scripts/bunfig.toml" fmt --no-script --no-editorconfig --config="/home/user/dev/skills/ja-tech-proofread/scripts/.oxfmtrc.json" --ignore-path="/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
-  - `bun --config="/home/user/dev/skills/ja-tech-proofread/scripts/bunfig.toml" --tsconfig-override="/home/user/dev/skills/ja-tech-proofread/scripts/tsconfig.json" "/home/user/dev/skills/ja-tech-proofread/scripts/node_modules/textlint/bin/textlint.js" --config "/home/user/dev/skills/ja-tech-proofread/scripts/.textlintrc.json" --ignore-path "/home/user/dev/skills/ja-tech-proofread/scripts/.ignore-none" /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `bun --cwd="/home/user/dev/skills/ja-tech-proofread/scripts" node_modules/textlint/bin/textlint.js --config .textlintrc.json --ignore-path .ignore-none --fix /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `bun --cwd="/home/user/dev/skills/ja-tech-proofread/scripts" fmt --no-script --no-editorconfig --config=.oxfmtrc.json --ignore-path=.ignore-none /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
+  - `bun --cwd="/home/user/dev/skills/ja-tech-proofread/scripts" node_modules/textlint/bin/textlint.js --config .textlintrc.json --ignore-path .ignore-none /home/user/.claude/jobs/ce913ece/tmp/example/nvim-rule.md`
 - textlint: textlint@15.8.0
 - 集計: 機械層 (自動修正 2 件、整形なし、残り 2 件)、適用 2 件、要判断 1 件
 
