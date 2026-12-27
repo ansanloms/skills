@@ -101,13 +101,13 @@ provider に依存しない構成図の原則 (粒度・帯・コネクタの色
 <mxCell id="legend" value="凡例" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#AAB7B8;verticalAlign=top;align=left;spacingLeft=8;spacingTop=6;fontFamily=Helvetica;fontSize=12;fontStyle=1;" vertex="1" parent="1">
   <mxGeometry x="800" y="400" width="220" height="80" as="geometry" />
 </mxCell>
-<mxCell id="legend-s1" value="" style="fillColor=#545B64;strokeColor=#545B64;html=1;" vertex="1" parent="legend">
+<mxCell id="legend-s1" value="" style="fillColor=#545B64;strokeColor=#545B64;html=1;fontFamily=Helvetica;" vertex="1" parent="legend">
   <mxGeometry x="12" y="34" width="36" height="4" as="geometry" />
 </mxCell>
 <mxCell id="legend-t1" value="公開リクエスト経路" style="text;html=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="legend">
   <mxGeometry x="55" y="26" width="150" height="20" as="geometry" />
 </mxCell>
-<mxCell id="legend-s2" value="" style="fillColor=#2E73B8;strokeColor=#2E73B8;html=1;" vertex="1" parent="legend">
+<mxCell id="legend-s2" value="" style="fillColor=#2E73B8;strokeColor=#2E73B8;html=1;fontFamily=Helvetica;" vertex="1" parent="legend">
   <mxGeometry x="12" y="58" width="36" height="4" as="geometry" />
 </mxCell>
 <mxCell id="legend-t2" value="データ層アクセス" style="text;html=1;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=12;" vertex="1" parent="legend">
